@@ -16,6 +16,8 @@ import Wishlist from './pages/Wishlist'
 import Admin from './pages/Admin'
 import Contact from './pages/Contact'
 import About from './pages/About'
+import BecomeVendor from './pages/BecomeVendor'
+import VendorDashboard from './pages/VendorDashboard'
 
 export default function App() {
   return (
@@ -40,6 +42,8 @@ export default function App() {
                   <Route path="/admin" element={<Admin />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/about" element={<About />} />
+                  <Route path="/become-vendor" element={<BecomeVendor />} />
+                  <Route path="/vendor-dashboard" element={<VendorDashboard />} />
                 </Routes>
               </main>
               <Footer />

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ShoppingBag, User, Menu, X, Heart, Globe, Settings } from 'lucide-react'
+import { ShoppingBag, User, Menu, X, Heart, Globe, Settings, Store } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isVendor, setIsVendor] = useState(false)
   const { user, signOut } = useAuth()
   const { itemCount } = useCart()
   const { items: wishlistItems } = useWishlist()
@@ -17,16 +18,26 @@ export default function Header() {
   const location = useLocation()
 
   useEffect(() => {
-    const checkAdmin = async () => {
+    const checkRoles = async () => {
       if (!user) return
-      const { data } = await supabase
+
+      // Check admin
+      const { data: adminData } = await supabase
         .from('admin_users')
         .select('*')
         .eq('user_id', user.id)
         .single()
-      setIsAdmin(!!data)
+      setIsAdmin(!!adminData)
+
+      // Check vendor
+      const { data: vendorData } = await supabase
+        .from('vendors')
+        .select('*')
+        .eq('user_id', user.id)
+        .single()
+      setIsVendor(!!vendorData)
     }
-    checkAdmin()
+    checkRoles()
   }, [user])
 
   const isActive = (path: string) => location.pathname === path
@@ -203,6 +214,25 @@ export default function Header() {
                     title="Admin Dashboard"
                   >
                     <Settings size={20} color="var(--primary-600)" />
+                  </button>
+                </Link>
+              )}
+              {isVendor && !isAdmin && (
+                <Link to="/vendor-dashboard">
+                  <button style={{
+                    padding: '0.5rem',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'background 0.2s',
+                    background: 'var(--gray-100)'
+                  }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--gray-200)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'var(--gray-100)'}
+                    title="Vendor Dashboard"
+                  >
+                    <Store size={20} />
                   </button>
                 </Link>
               )}

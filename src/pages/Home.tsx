@@ -39,18 +39,6 @@ export default function Home() {
 
   return (
     <div>
-      {/* Free delivery banner */}
-      <div style={{
-        background: 'var(--primary-700)',
-        color: 'white',
-        padding: '0.75rem 0',
-        textAlign: 'center',
-        fontSize: '0.875rem'
-      }}>
-        <Truck size={16} style={{ display: 'inline', marginRight: '0.5rem', verticalAlign: 'middle' }} />
-        Free delivery in Addis Ababa on orders over 2,000 ETB
-      </div>
-
       {/* Hero Section */}
       <section style={{
         background: 'linear-gradient(135deg, #faf9f7 0%, #f5f3f0 100%)',
@@ -117,12 +105,17 @@ export default function Home() {
               position: 'relative',
               borderRadius: '24px',
               overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)'
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
+              aspectRatio: '4/3',
+              background: 'linear-gradient(135deg, var(--primary-100), var(--secondary-100))'
             }}>
               <img
-                src="https://images.unsplash.com/photo-1495474476071-2b1b82f8b42c?w=800"
-                alt="Ethiopian marketplace"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
+                src="https://images.unsplash.com/photo-1511537190424-039f31c5334d?w=800"
+                alt="Ethiopian marketplace with coffee baskets and traditional goods"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
               />
             </div>
           </div>
@@ -161,6 +154,7 @@ export default function Home() {
                     borderRadius: '12px',
                     overflow: 'hidden',
                     height: '140px',
+                    background: 'var(--gray-100)',
                     transition: 'transform 0.2s'
                   }}
                   onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
@@ -169,6 +163,9 @@ export default function Home() {
                       src={category.image_url}
                       alt={category.name}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
                     />
                     <div style={{
                       position: 'absolute',
@@ -200,7 +197,7 @@ export default function Home() {
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
             gap: '1.5rem'
           }}>
             {loading ? (
@@ -210,7 +207,7 @@ export default function Home() {
                   borderRadius: '16px',
                   overflow: 'hidden'
                 }}>
-                  <div style={{ height: '220px', background: 'var(--gray-200)' }} />
+                  <div style={{ height: '200px', background: 'var(--gray-200)' }} />
                   <div style={{ padding: '1.25rem' }}>
                     <div style={{ height: '1rem', background: 'var(--gray-200)', marginBottom: '0.5rem', borderRadius: '4px' }} />
                     <div style={{ height: '1.5rem', width: '60%', background: 'var(--gray-200)', borderRadius: '4px' }} />
@@ -241,7 +238,7 @@ export default function Home() {
                       e.currentTarget.style.boxShadow = 'none'
                     }}>
                       <div style={{
-                        height: '220px',
+                        height: '240px',
                         overflow: 'hidden',
                         position: 'relative',
                         background: '#f5f5f5'
@@ -254,6 +251,9 @@ export default function Home() {
                             height: '100%',
                             objectFit: 'cover',
                             transition: 'transform 0.3s'
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.src = 'https://images.unsplash.com/photo-1511537190424-039f31c5334d?w=400'
                           }}
                         />
                         {hasDiscount && (
@@ -271,27 +271,12 @@ export default function Home() {
                             -{discountPercent}%
                           </span>
                         )}
-                        {product.stock < 10 && product.stock > 0 && (
-                          <span style={{
-                            position: 'absolute',
-                            top: '12px',
-                            right: '12px',
-                            background: 'var(--warning-500)',
-                            color: 'white',
-                            padding: '4px 10px',
-                            borderRadius: '20px',
-                            fontSize: '0.7rem',
-                            fontWeight: 600
-                          }}>
-                            Low Stock
-                          </span>
-                        )}
                       </div>
                       <div style={{ padding: '1.25rem' }}>
                         <p style={{
                           color: 'var(--gray-500)',
                           fontSize: '0.75rem',
-                          marginBottom: '0.25rem',
+                          marginBottom: '0.5rem',
                           textTransform: 'uppercase',
                           letterSpacing: '0.5px'
                         }}>
@@ -302,7 +287,8 @@ export default function Home() {
                           marginBottom: '0.75rem',
                           color: 'var(--gray-900)',
                           fontSize: '1rem',
-                          lineHeight: 1.4
+                          lineHeight: 1.4,
+                          minHeight: '2.8rem'
                         }}>
                           {product.name}
                         </h3>
@@ -385,7 +371,14 @@ export default function Home() {
                   overflow: 'hidden',
                   flexShrink: 0
                 }}>
-                  <img src={vendor.image} alt={vendor.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img
+                    src={vendor.image}
+                    alt={vendor.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
                 </div>
                 <div>
                   <h3 style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{vendor.name}</h3>
@@ -418,16 +411,19 @@ export default function Home() {
           }}>
             Join over 1,200 vendors reaching customers across Ethiopia. Open your shop, list products, and start selling in minutes.
           </p>
-          <button style={{
-            padding: '1rem 2rem',
-            background: 'white',
-            color: 'var(--gray-900)',
-            borderRadius: '8px',
-            fontWeight: 600,
-            fontSize: '1rem'
-          }}>
-            Become a Vendor
-          </button>
+          <Link to="/become-vendor">
+            <button style={{
+              padding: '1rem 2rem',
+              background: 'white',
+              color: 'var(--gray-900)',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '1rem',
+              cursor: 'pointer'
+            }}>
+              Become a Vendor
+            </button>
+          </Link>
         </div>
       </section>
 
@@ -442,8 +438,8 @@ export default function Home() {
           }}>
             <div>
               <Truck size={28} style={{ marginBottom: '0.75rem', color: 'var(--gray-600)' }} />
-              <h3 style={{ fontWeight: 600, marginBottom: '0.25rem', fontSize: '1rem' }}>Free Delivery</h3>
-              <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>Addis Ababa over 2,000 ETB</p>
+              <h3 style={{ fontWeight: 600, marginBottom: '0.25rem', fontSize: '1rem' }}>Fast Delivery</h3>
+              <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>Nationwide shipping</p>
             </div>
             <div>
               <Shield size={28} style={{ marginBottom: '0.75rem', color: 'var(--gray-600)' }} />

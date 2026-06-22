@@ -1,20 +1,21 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, Edit2, Trash2, Plus, X, Check } from 'lucide-react'
+import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, Edit2, Trash2, Plus, X, Check, Store, Users } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
-import type { Product, Category, Order } from '../types/database'
+import type { Product, Category, Order, Vendor } from '../types/database'
 
-type TabType = 'overview' | 'products' | 'orders' | 'categories'
+type TabType = 'overview' | 'products' | 'orders' | 'categories' | 'vendors'
 
 export default function Admin() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, pendingOrders: 0 })
+  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, pendingOrders: 0, vendors: 0, pendingVendors: 0 })
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [vendors, setVendors] = useState<Vendor[]>([])
   const [showProductModal, setShowProductModal] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [productForm, setProductForm] = useState({
@@ -47,10 +48,11 @@ export default function Admin() {
   }
 
   const fetchData = async () => {
-    const [productsRes, ordersRes, categoriesRes] = await Promise.all([
-      supabase.from('products').select('*, category:categories(*)'),
+    const [productsRes, ordersRes, categoriesRes, vendorsRes] = await Promise.all([
+      supabase.from('products').select('*, category:categories(*), vendor:vendors(*)'),
       supabase.from('orders').select('*, user:profiles(full_name, email)'),
-      supabase.from('categories').select('*')
+      supabase.from('categories').select('*'),
+      supabase.from('vendors').select('*')
     ])
 
     if (productsRes.data) {
@@ -67,6 +69,14 @@ export default function Admin() {
       }))
     }
     if (categoriesRes.data) setCategories(categoriesRes.data)
+    if (vendorsRes.data) {
+      setVendors(vendorsRes.data)
+      setStats(prev => ({
+        ...prev,
+        vendors: vendorsRes.data.length,
+        pendingVendors: vendorsRes.data.filter(v => !v.is_approved).length
+      }))
+    }
     setLoading(false)
   }
 
@@ -167,8 +177,18 @@ export default function Admin() {
     { label: 'Total Products', value: stats.products, icon: Package, color: 'var(--primary-600)' },
     { label: 'Total Orders', value: stats.orders, icon: ShoppingCart, color: 'var(--secondary-600)' },
     { label: 'Total Revenue', value: formatPrice(stats.revenue), icon: DollarSign, color: 'var(--success-500)' },
-    { label: 'Pending Orders', value: stats.pendingOrders, icon: TrendingUp, color: 'var(--warning-500)' }
+    { label: 'Vendors', value: stats.vendors, icon: Store, color: 'var(--info-500)' },
+    { label: 'Pending Orders', value: stats.pendingOrders, icon: TrendingUp, color: 'var(--warning-500)' },
+    { label: 'Pending Vendors', value: stats.pendingVendors, icon: Users, color: 'var(--error-500)' }
   ]
+
+  const handleApproveVendor = async (vendorId: string, approve: boolean) => {
+    await supabase
+      .from('vendors')
+      .update({ is_approved: approve })
+      .eq('id', vendorId)
+    fetchData()
+  }
 
   return (
     <div style={{ padding: '2rem 0', background: 'var(--gray-100)', minHeight: '100vh' }}>
@@ -176,7 +196,7 @@ export default function Admin() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Admin Dashboard</h1>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {(['overview', 'products', 'orders', 'categories'] as TabType[]).map(tab => (
+            {(['overview', 'products', 'orders', 'categories', 'vendors'] as TabType[]).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -512,6 +532,95 @@ export default function Admin() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Vendors Tab */}
+        {activeTab === 'vendors' && (
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '1.5rem',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+          }}>
+            <h2 style={{ fontWeight: 600, marginBottom: '1.5rem' }}>
+              Vendors ({vendors.length}) · {stats.pendingVendors} pending approval
+            </h2>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Shop</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Location</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Products</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Sales</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Status</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vendors.map(vendor => (
+                    <tr key={vendor.id} style={{ borderBottom: '1px solid var(--gray-100)' }}>
+                      <td style={{ padding: '0.75rem' }}>
+                        <div>
+                          <p style={{ fontWeight: 500 }}>{vendor.shop_name}</p>
+                          <p style={{ fontSize: '0.75rem', color: 'var(--gray-500)' }}>{vendor.email}</p>
+                        </div>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>{vendor.city}</td>
+                      <td style={{ padding: '0.75rem' }}>
+                        {products.filter(p => p.vendor_id === vendor.id).length}
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        {vendor.total_sales.toLocaleString()} ETB
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        <span style={{
+                          padding: '0.25rem 0.75rem',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: 500,
+                          background: vendor.is_approved ? 'var(--success-500)20' : 'var(--warning-500)20',
+                          color: vendor.is_approved ? 'var(--success-600)' : 'var(--warning-600)'
+                        }}>
+                          {vendor.is_approved ? 'Approved' : 'Pending'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        {!vendor.is_approved && (
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              onClick={() => handleApproveVendor(vendor.id, true)}
+                              style={{
+                                padding: '0.5rem',
+                                background: 'var(--success-100)',
+                                borderRadius: '6px',
+                                color: 'var(--success-600)'
+                              }}
+                              title="Approve"
+                            >
+                              <Check size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleApproveVendor(vendor.id, false)}
+                              style={{
+                                padding: '0.5rem',
+                                background: 'var(--error-100)',
+                                borderRadius: '6px',
+                                color: 'var(--error-600)'
+                              }}
+                              title="Reject"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

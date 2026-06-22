@@ -6,12 +6,59 @@ export interface Product {
   compare_at_price?: number
   image_url: string
   category_id: string
+  vendor_id?: string
   stock: number
   created_at: string
   category?: Category
+  vendor?: Vendor
   reviews?: Review[]
   avg_rating?: number
   review_count?: number
+}
+
+export interface Vendor {
+  id: string
+  user_id: string
+  shop_name: string
+  shop_slug: string
+  description?: string
+  logo_url?: string
+  banner_url?: string
+  location?: string
+  city: string
+  phone?: string
+  email?: string
+  is_approved: boolean
+  is_active: boolean
+  commission_rate: number
+  total_sales: number
+  total_orders: number
+  rating: number
+  review_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface VendorBankDetails {
+  id: string
+  vendor_id: string
+  bank_name?: string
+  account_name?: string
+  account_number?: string
+  mobile_money_provider?: string
+  mobile_money_number?: string
+  created_at: string
+}
+
+export interface VendorPayout {
+  id: string
+  vendor_id: string
+  amount: number
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  payment_method?: string
+  payment_reference?: string
+  created_at: string
+  processed_at?: string
 }
 
 export interface Category {
@@ -45,6 +92,8 @@ export interface Order {
   id: string
   user_id: string
   total: number
+  vendor_earnings?: number
+  platform_fee?: number
   status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
   shipping_address: string
   city: string
