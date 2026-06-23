@@ -18,6 +18,9 @@ import Contact from './pages/Contact'
 import About from './pages/About'
 import BecomeVendor from './pages/BecomeVendor'
 import VendorDashboard from './pages/VendorDashboard'
+import OrderConfirmation from './pages/OrderConfirmation'
+import OrderTracking from './pages/OrderTracking'
+import VendorShop from './pages/VendorShop'
 
 export default function App() {
   return (
@@ -36,6 +39,8 @@ export default function App() {
                   <Route path="/categories/:category" element={<Products />} />
                   <Route path="/cart" element={<Cart />} />
                   <Route path="/checkout" element={<Checkout />} />
+                  <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+                  <Route path="/order-tracking" element={<OrderTracking />} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/account" element={<Account />} />
                   <Route path="/wishlist" element={<Wishlist />} />
@@ -44,6 +49,7 @@ export default function App() {
                   <Route path="/about" element={<About />} />
                   <Route path="/become-vendor" element={<BecomeVendor />} />
                   <Route path="/vendor-dashboard" element={<VendorDashboard />} />
+                  <Route path="/vendor/:slug" element={<VendorShop />} />
                 </Routes>
               </main>
               <Footer />

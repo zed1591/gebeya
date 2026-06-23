@@ -5,6 +5,7 @@ export interface Product {
   price: number
   compare_at_price?: number
   image_url: string
+  video_url?: string
   category_id: string
   vendor_id?: string
   stock: number

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, Edit2, Trash2, Plus, X, Check, Store, Users } from 'lucide-react'
+import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, X, Check, Store, Users, RefreshCw, Plus, Edit2, Trash2, Save } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import type { Product, Category, Order, Vendor } from '../types/database'
 
-type TabType = 'overview' | 'products' | 'orders' | 'categories' | 'vendors'
+type TabType = 'overview' | 'orders' | 'categories' | 'vendors' | 'users'
 
 export default function Admin() {
   const { user } = useAuth()
@@ -16,16 +16,6 @@ export default function Admin() {
   const [orders, setOrders] = useState<Order[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
-  const [showProductModal, setShowProductModal] = useState(false)
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null)
-  const [productForm, setProductForm] = useState({
-    name: '',
-    description: '',
-    price: '',
-    image_url: '',
-    category_id: '',
-    stock: ''
-  })
   const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
@@ -86,41 +76,6 @@ export default function Admin() {
       currency: 'ETB',
       minimumFractionDigits: 0
     }).format(price)
-  }
-
-  const handleSaveProduct = async () => {
-    if (!productForm.name || !productForm.price || !productForm.category_id) return
-
-    const productData = {
-      name: productForm.name,
-      description: productForm.description,
-      price: parseFloat(productForm.price),
-      image_url: productForm.image_url || 'https://images.pexels.com/photos/169505/pexels-photo-169505.jpeg',
-      category_id: productForm.category_id,
-      stock: parseInt(productForm.stock) || 0
-    }
-
-    if (editingProduct) {
-      await supabase
-        .from('products')
-        .update(productData)
-        .eq('id', editingProduct.id)
-    } else {
-      await supabase
-        .from('products')
-        .insert(productData)
-    }
-
-    setShowProductModal(false)
-    setEditingProduct(null)
-    setProductForm({ name: '', description: '', price: '', image_url: '', category_id: '', stock: '' })
-    fetchData()
-  }
-
-  const handleDeleteProduct = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return
-    await supabase.from('products').delete().eq('id', id)
-    fetchData()
   }
 
   const handleUpdateOrderStatus = async (orderId: string, status: string) => {
@@ -195,8 +150,22 @@ export default function Admin() {
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Admin Dashboard</h1>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {(['overview', 'products', 'orders', 'categories', 'vendors'] as TabType[]).map(tab => (
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <button
+              onClick={fetchData}
+              style={{
+                padding: '0.5rem',
+                borderRadius: '6px',
+                background: 'white',
+                color: 'var(--gray-600)',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+              title="Refresh data"
+            >
+              <RefreshCw size={18} />
+            </button>
+            {(['overview', 'orders', 'categories', 'vendors'] as TabType[]).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -262,7 +231,7 @@ export default function Admin() {
             }}>
               <h2 style={{ fontWeight: 600, marginBottom: '1rem' }}>Recent Orders</h2>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '700px' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
                       <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Order ID</th>
@@ -299,126 +268,6 @@ export default function Admin() {
           </>
         )}
 
-        {/* Products Tab */}
-        {activeTab === 'products' && (
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '1.5rem',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontWeight: 600 }}>Products ({products.length})</h2>
-              <button
-                onClick={() => {
-                  setEditingProduct(null)
-                  setProductForm({ name: '', description: '', price: '', image_url: '', category_id: '', stock: '' })
-                  setShowProductModal(true)
-                }}
-                style={{
-                  padding: '0.5rem 1rem',
-                  background: 'var(--primary-600)',
-                  color: 'white',
-                  borderRadius: '6px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem'
-                }}
-              >
-                <Plus size={18} />
-                Add Product
-              </button>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Product</th>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Category</th>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Price</th>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Stock</th>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map(product => (
-                    <tr key={product.id} style={{ borderBottom: '1px solid var(--gray-100)' }}>
-                      <td style={{ padding: '0.75rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <div style={{
-                            width: '50px',
-                            height: '50px',
-                            borderRadius: '6px',
-                            overflow: 'hidden'
-                          }}>
-                            <img
-                              src={product.image_url}
-                              alt={product.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                          </div>
-                          <span style={{ fontWeight: 500 }}>{product.name}</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '0.75rem', color: 'var(--gray-600)' }}>{product.category?.name}</td>
-                      <td style={{ padding: '0.75rem' }}>{formatPrice(product.price)}</td>
-                      <td style={{ padding: '0.75rem' }}>
-                        <span style={{
-                          padding: '0.25rem 0.5rem',
-                          borderRadius: '4px',
-                          background: product.stock > 0 ? 'var(--success-500)20' : 'var(--error-500)20',
-                          color: product.stock > 0 ? 'var(--success-500)' : 'var(--error-500)',
-                          fontSize: '0.875rem'
-                        }}>
-                          {product.stock}
-                        </span>
-                      </td>
-                      <td style={{ padding: '0.75rem' }}>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button
-                            onClick={() => {
-                              setEditingProduct(product)
-                              setProductForm({
-                                name: product.name,
-                                description: product.description || '',
-                                price: product.price.toString(),
-                                image_url: product.image_url || '',
-                                category_id: product.category_id || '',
-                                stock: product.stock.toString()
-                              })
-                              setShowProductModal(true)
-                            }}
-                            style={{
-                              padding: '0.5rem',
-                              background: 'var(--primary-100)',
-                              borderRadius: '6px',
-                              color: 'var(--primary-600)'
-                            }}
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteProduct(product.id)}
-                            style={{
-                              padding: '0.5rem',
-                              background: 'var(--error-500)20',
-                              borderRadius: '6px',
-                              color: 'var(--error-500)'
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
         {/* Orders Tab */}
         {activeTab === 'orders' && (
           <div style={{
@@ -429,7 +278,7 @@ export default function Admin() {
           }}>
             <h2 style={{ fontWeight: 600, marginBottom: '1.5rem' }}>Orders ({orders.length})</h2>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
                     <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Order ID</th>
@@ -548,7 +397,7 @@ export default function Admin() {
               Vendors ({vendors.length}) · {stats.pendingVendors} pending approval
             </h2>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
                     <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Shop</th>
@@ -625,179 +474,6 @@ export default function Admin() {
           </div>
         )}
       </div>
-
-      {/* Product Modal */}
-      {showProductModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem',
-          zIndex: 100
-        }}>
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '2rem',
-            width: '100%',
-            maxWidth: '500px',
-            maxHeight: '90vh',
-            overflowY: 'auto'
-          }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.5rem'
-            }}>
-              <h2 style={{ fontWeight: 600, fontSize: '1.25rem' }}>
-                {editingProduct ? 'Edit Product' : 'Add New Product'}
-              </h2>
-              <button onClick={() => setShowProductModal(false)}>
-                <X size={24} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Name *</label>
-                <input
-                  type="text"
-                  value={productForm.name}
-                  onChange={e => setProductForm({ ...productForm, name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                  placeholder="Product name"
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Category *</label>
-                <select
-                  value={productForm.category_id}
-                  onChange={e => setProductForm({ ...productForm, category_id: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                >
-                  <option value="">Select category</option>
-                  {categories.map(cat => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Price (ETB) *</label>
-                <input
-                  type="number"
-                  value={productForm.price}
-                  onChange={e => setProductForm({ ...productForm, price: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                  placeholder="0"
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Stock</label>
-                <input
-                  type="number"
-                  value={productForm.stock}
-                  onChange={e => setProductForm({ ...productForm, stock: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                  placeholder="0"
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Image URL</label>
-                <input
-                  type="url"
-                  value={productForm.image_url}
-                  onChange={e => setProductForm({ ...productForm, image_url: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                  placeholder="https://..."
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Description</label>
-                <textarea
-                  value={productForm.description}
-                  onChange={e => setProductForm({ ...productForm, description: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px',
-                    minHeight: '100px',
-                    resize: 'vertical'
-                  }}
-                  placeholder="Product description..."
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <button
-                  onClick={() => setShowProductModal(false)}
-                  style={{
-                    flex: 1,
-                    padding: '0.75rem',
-                    background: 'var(--gray-200)',
-                    borderRadius: '6px',
-                    fontWeight: 500
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveProduct}
-                  style={{
-                    flex: 1,
-                    padding: '0.75rem',
-                    background: 'var(--primary-600)',
-                    color: 'white',
-                    borderRadius: '6px',
-                    fontWeight: 500,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem'
-                  }}
-                >
-                  <Check size={18} />
-                  Save Product
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <style>{`
         @keyframes pulse {

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Package, DollarSign, ShoppingBag, TrendingUp, Edit, Eye, Store } from 'lucide-react'
+import { Package, DollarSign, ShoppingBag, TrendingUp, Edit, Eye, Store, Plus, X, Upload, Video } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import type { Vendor, Product } from '../types/database'
@@ -12,6 +12,20 @@ export default function VendorDashboard() {
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
+  const [showProductModal, setShowProductModal] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [productForm, setProductForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    image_url: '',
+    video_url: '',
+    category_id: '',
+    stock: ''
+  })
+  const [categories, setCategories] = useState<any[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!user) return
@@ -51,6 +65,10 @@ export default function VendorDashboard() {
         if (ordersData) setOrders(ordersData)
       }
 
+      // Get categories
+      const { data: cats } = await supabase.from('categories').select('*')
+      if (cats) setCategories(cats)
+
       setLoading(false)
     }
 
@@ -70,6 +88,100 @@ export default function VendorDashboard() {
         </p>
       </div>
     )
+  }
+
+  const handleImageUpload = async (file: File) => {
+    setUploading(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
+      const filePath = `products/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(filePath)
+
+      setProductForm(prev => ({ ...prev, image_url: publicUrl }))
+    } catch (err) {
+      console.error('Upload error:', err)
+      alert('Failed to upload image. Please try again.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const handleSaveProduct = async () => {
+    if (!productForm.name || !productForm.price || !productForm.category_id) return
+    if (!vendor) return
+
+    const productData = {
+      name: productForm.name,
+      description: productForm.description,
+      price: parseFloat(productForm.price),
+      image_url: productForm.image_url || 'https://images.unsplash.com/photo-1511537190424-039f31c5334d?w=400',
+      video_url: productForm.video_url || null,
+      category_id: productForm.category_id,
+      vendor_id: vendor.id,
+      stock: parseInt(productForm.stock) || 0
+    }
+
+    if (editingProduct) {
+      const { error } = await supabase
+        .from('products')
+        .update(productData)
+        .eq('id', editingProduct.id)
+      if (error) { alert('Failed to update product: ' + error.message); return }
+    } else {
+      const { error } = await supabase
+        .from('products')
+        .insert(productData)
+      if (error) { alert('Failed to create product: ' + error.message); return }
+    }
+
+    setShowProductModal(false)
+    setEditingProduct(null)
+    setProductForm({ name: '', description: '', price: '', image_url: '', video_url: '', category_id: '', stock: '' })
+
+    // Refresh products
+    const { data: productsData } = await supabase
+      .from('products')
+      .select('*, category:categories(*)')
+      .eq('vendor_id', vendor.id)
+      .order('created_at', { ascending: false })
+    if (productsData) setProducts(productsData)
+  }
+
+  const openAddProduct = () => {
+    setEditingProduct(null)
+    setProductForm({ name: '', description: '', price: '', image_url: '', video_url: '', category_id: '', stock: '' })
+    setShowProductModal(true)
+  }
+
+  const openEditProduct = (product: Product) => {
+    setEditingProduct(product)
+    setProductForm({
+      name: product.name,
+      description: product.description || '',
+      price: product.price.toString(),
+      image_url: product.image_url || '',
+      video_url: (product as any).video_url || '',
+      category_id: product.category_id || '',
+      stock: product.stock.toString()
+    })
+    setShowProductModal(true)
+  }
+
+  const handleDeleteProduct = async (productId: string) => {
+    if (!confirm('Are you sure you want to delete this product?')) return
+    const { error } = await supabase.from('products').delete().eq('id', productId)
+    if (error) { alert('Failed to delete: ' + error.message); return }
+    setProducts(prev => prev.filter(p => p.id !== productId))
   }
 
   const stats = [
@@ -96,8 +208,9 @@ export default function VendorDashboard() {
             <p style={{ color: 'var(--gray-500)' }}>{vendor.shop_name}</p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <Link to="/vendor-dashboard/add-product">
-              <button style={{
+            <button
+              onClick={openAddProduct}
+              style={{
                 padding: '0.75rem 1.25rem',
                 background: 'var(--primary-600)',
                 color: 'white',
@@ -107,10 +220,10 @@ export default function VendorDashboard() {
                 alignItems: 'center',
                 gap: '0.5rem'
               }}
-              >
-                Add Product
-              </button>
-            </Link>
+            >
+              <Plus size={18} />
+              Add Product
+            </button>
             <Link to={`/vendor/${vendor.shop_slug}`}>
               <button style={{
                 padding: '0.75rem 1.25rem',
@@ -137,7 +250,8 @@ export default function VendorDashboard() {
           background: 'white',
           padding: '0.5rem',
           borderRadius: '12px',
-          width: 'fit-content'
+          overflowX: 'auto',
+          width: '100%'
         }}>
           {['overview', 'products', 'orders', 'settings'].map(tab => (
             <button
@@ -201,7 +315,7 @@ export default function VendorDashboard() {
                 </p>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', fontSize: '0.875rem' }}>
+                  <table style={{ width: '100%', fontSize: '0.875rem', minWidth: '600px' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--gray-200)' }}>
                         <th style={{ textAlign: 'left', padding: '0.75rem' }}>Order ID</th>
@@ -250,37 +364,41 @@ export default function VendorDashboard() {
               marginBottom: '1.5rem'
             }}>
               <h3>Your Products ({products.length})</h3>
-              <Link to="/vendor-dashboard/add-product">
-                <button style={{
+              <button
+                onClick={openAddProduct}
+                style={{
                   padding: '0.5rem 1rem',
                   background: 'var(--primary-600)',
                   color: 'white',
                   borderRadius: '6px',
                   fontWeight: 500,
-                  fontSize: '0.875rem'
+                  fontSize: '0.875rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.375rem'
                 }}
-                >
-                  Add New
-                </button>
-              </Link>
+              >
+                <Plus size={16} />
+                Add New
+              </button>
             </div>
 
             {products.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '3rem' }}>
                 <Package size={48} style={{ marginBottom: '1rem', color: 'var(--gray-400)' }} />
                 <p style={{ color: 'var(--gray-500)', marginBottom: '1rem' }}>No products yet</p>
-                <Link to="/vendor-dashboard/add-product">
-                  <button style={{
+                <button
+                  onClick={openAddProduct}
+                  style={{
                     padding: '0.75rem 1.5rem',
                     background: 'var(--primary-600)',
                     color: 'white',
                     borderRadius: '8px',
                     fontWeight: 500
                   }}
-                  >
-                    Add Your First Product
-                  </button>
-                </Link>
+                >
+                  Add Your First Product
+                </button>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: '1rem' }}>
@@ -297,6 +415,7 @@ export default function VendorDashboard() {
                       src={product.image_url}
                       alt={product.name}
                       style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: '6px' }}
+                      onError={e => { e.currentTarget.style.display = 'none' }}
                     />
                     <div style={{ flex: 1 }}>
                       <h4 style={{ fontWeight: 500, marginBottom: '0.25rem' }}>{product.name}</h4>
@@ -304,15 +423,29 @@ export default function VendorDashboard() {
                         {product.price.toLocaleString()} ETB · {product.stock} in stock
                       </p>
                     </div>
-                    <Link to={`/product/${product.id}/edit`}>
-                      <button style={{
-                        padding: '0.5rem',
-                        background: 'var(--gray-100)',
-                        borderRadius: '6px'
-                      }}>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        onClick={() => openEditProduct(product)}
+                        style={{
+                          padding: '0.5rem',
+                          background: 'var(--gray-100)',
+                          borderRadius: '6px'
+                        }}
+                      >
                         <Edit size={16} />
                       </button>
-                    </Link>
+                      <button
+                        onClick={() => handleDeleteProduct(product.id)}
+                        style={{
+                          padding: '0.5rem',
+                          background: '#fee2e2',
+                          borderRadius: '6px',
+                          color: 'var(--error-500)'
+                        }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -364,6 +497,232 @@ export default function VendorDashboard() {
           </div>
         )}
       </div>
+
+      {/* Product Modal */}
+      {showProductModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1rem',
+          zIndex: 100
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '2rem',
+            width: '100%',
+            maxWidth: '500px',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1.5rem'
+            }}>
+              <h2 style={{ fontWeight: 600, fontSize: '1.25rem' }}>
+                {editingProduct ? 'Edit Product' : 'Add New Product'}
+              </h2>
+              <button onClick={() => setShowProductModal(false)}>
+                <X size={24} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Name *</label>
+                <input
+                  type="text"
+                  value={productForm.name}
+                  onChange={e => setProductForm({ ...productForm, name: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px'
+                  }}
+                  placeholder="Product name"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Category *</label>
+                <select
+                  value={productForm.category_id}
+                  onChange={e => setProductForm({ ...productForm, category_id: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px'
+                  }}
+                >
+                  <option value="">Select category</option>
+                  {categories.map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Price (ETB) *</label>
+                <input
+                  type="number"
+                  value={productForm.price}
+                  onChange={e => setProductForm({ ...productForm, price: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px'
+                  }}
+                  placeholder="0"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Stock</label>
+                <input
+                  type="number"
+                  value={productForm.stock}
+                  onChange={e => setProductForm({ ...productForm, stock: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px'
+                  }}
+                  placeholder="0"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Product Image</label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (file) handleImageUpload(file)
+                    }}
+                  />
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    style={{
+                      padding: '0.75rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '6px',
+                      background: 'white',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem'
+                    }}
+                  >
+                    <Upload size={16} />
+                    {uploading ? 'Uploading...' : 'Upload Image'}
+                  </button>
+                  <input
+                    type="url"
+                    value={productForm.image_url}
+                    onChange={e => setProductForm({ ...productForm, image_url: e.target.value })}
+                    style={{
+                      flex: 1,
+                      padding: '0.75rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '6px'
+                    }}
+                    placeholder="Or enter image URL"
+                  />
+                </div>
+                {productForm.image_url && (
+                  <div style={{ marginTop: '0.5rem', width: '80px', height: '80px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--gray-200)' }}>
+                    <img src={productForm.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={e => { e.currentTarget.style.display = 'none' }} />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                  <Video size={14} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle' }} />
+                  Product Video URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={productForm.video_url}
+                  onChange={e => setProductForm({ ...productForm, video_url: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px'
+                  }}
+                  placeholder="https://youtube.com/..."
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Description</label>
+                <textarea
+                  value={productForm.description}
+                  onChange={e => setProductForm({ ...productForm, description: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '6px',
+                    minHeight: '100px',
+                    resize: 'vertical'
+                  }}
+                  placeholder="Product description..."
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
+                <button
+                  onClick={() => setShowProductModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    background: 'var(--gray-200)',
+                    borderRadius: '6px',
+                    fontWeight: 500
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveProduct}
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    background: 'var(--primary-600)',
+                    color: 'white',
+                    borderRadius: '6px',
+                    fontWeight: 500,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem'
+                  }}
+                >
+                  <Plus size={18} />
+                  {editingProduct ? 'Update Product' : 'Add Product'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
