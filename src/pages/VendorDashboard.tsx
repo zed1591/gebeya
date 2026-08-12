@@ -1,15 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Package, DollarSign, ShoppingBag, TrendingUp, Edit, Eye, Store, Plus, X, Upload, Video } from 'lucide-react'
+import { Package, DollarSign, ShoppingBag, TrendingUp, Edit, Eye, Store, Plus, X, Upload, Video, AlertCircle } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
-import type { Vendor, Product } from '../types/database'
+import { useToast } from '../hooks/useToast'
+import ImageWithFallback from '../components/ImageWithFallback'
+import type { Vendor, Product, Order, OrderItem } from '../types/database'
 
 export default function VendorDashboard() {
   const { user } = useAuth()
+  const { showToast } = useToast()
   const [vendor, setVendor] = useState<Vendor | null>(null)
   const [products, setProducts] = useState<Product[]>([])
-  const [orders, setOrders] = useState<any[]>([])
+  const [orders, setOrders] = useState<(OrderItem & { order: Order })[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
   const [showProductModal, setShowProductModal] = useState(false)
@@ -24,7 +27,8 @@ export default function VendorDashboard() {
     category_id: '',
     stock: ''
   })
-  const [categories, setCategories] = useState<any[]>([])
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [settingsForm, setSettingsForm] = useState({ shop_name: '', description: '', phone: '', email: '', location: '', city: '' })
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -40,6 +44,14 @@ export default function VendorDashboard() {
 
       if (vendorData) {
         setVendor(vendorData)
+        setSettingsForm({
+          shop_name: vendorData.shop_name || '',
+          description: vendorData.description || '',
+          phone: vendorData.phone || '',
+          email: vendorData.email || '',
+          location: vendorData.location || '',
+          city: vendorData.city || ''
+        })
 
         // Get vendor's products
         const { data: productsData } = await supabase
@@ -51,22 +63,19 @@ export default function VendorDashboard() {
         if (productsData) setProducts(productsData)
 
         // Get orders containing vendor's products
-        const { data: ordersData } = await supabase
+        const { data: orderItemsData } = await supabase
           .from('order_items')
           .select(`
             *,
-            order:orders(*),
-            product:products!inner(vendor_id)
+            order:orders(*)
           `)
-          .eq('product.vendor_id', vendorData.id)
-          .order('created_at', { ascending: false })
-          .limit(10)
+          .in('product_id', productsData?.map(p => p.id) || [])
 
-        if (ordersData) setOrders(ordersData)
+        if (orderItemsData) setOrders(orderItemsData as (OrderItem & { order: Order })[])
       }
 
       // Get categories
-      const { data: cats } = await supabase.from('categories').select('*')
+      const { data: cats } = await supabase.from('categories').select('id, name')
       if (cats) setCategories(cats)
 
       setLoading(false)
@@ -78,14 +87,37 @@ export default function VendorDashboard() {
   if (!user) return <Navigate to="/auth" />
   if (loading) return <div style={{ padding: '4rem', textAlign: 'center' }}>Loading...</div>
   if (!vendor) return <Navigate to="/become-vendor" />
-  if (!vendor.is_approved) {
+  if (!vendor.is_approved || vendor.status === 'rejected') {
+    const isRejected = vendor.status === 'rejected'
     return (
-      <div style={{ padding: '4rem', textAlign: 'center', maxWidth: '500px', margin: '0 auto' }}>
-        <Store size={48} style={{ marginBottom: '1rem', color: 'var(--gray-400)' }} />
-        <h2>Application Under Review</h2>
-        <p style={{ color: 'var(--gray-500)', marginTop: '0.5rem' }}>
-          Your vendor application is being reviewed. You will be notified once approved.
-        </p>
+      <div style={{ padding: '4rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
+        {isRejected ? (
+          <>
+            <div style={{
+              width: '64px', height: '64px', background: 'var(--error-500)',
+              borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              margin: '0 auto 1.5rem'
+            }}>
+              <AlertCircle size={32} color="white" />
+            </div>
+            <h2 style={{ color: 'var(--error-600)', marginBottom: '1rem' }}>Application Rejected</h2>
+            <p style={{ color: 'var(--gray-500)', marginTop: '0.5rem', lineHeight: 1.6 }}>
+              Your vendor application was not approved.
+              {vendor.rejection_reason && <><br /><strong>Reason:</strong> {vendor.rejection_reason}</>}
+            </p>
+            <p style={{ color: 'var(--gray-500)', marginTop: '1rem', fontSize: '0.875rem' }}>
+              Please update your application and try again, or contact support.
+            </p>
+          </>
+        ) : (
+          <>
+            <Store size={48} style={{ marginBottom: '1rem', color: 'var(--gray-400)' }} />
+            <h2>Application Under Review</h2>
+            <p style={{ color: 'var(--gray-500)', marginTop: '0.5rem' }}>
+              Your vendor application is being reviewed. You will be notified once approved.
+            </p>
+          </>
+        )}
       </div>
     )
   }
@@ -110,7 +142,7 @@ export default function VendorDashboard() {
       setProductForm(prev => ({ ...prev, image_url: publicUrl }))
     } catch (err) {
       console.error('Upload error:', err)
-      alert('Failed to upload image. Please try again.')
+      showToast('error', 'Failed to upload image. Please try again.')
     } finally {
       setUploading(false)
     }
@@ -136,12 +168,14 @@ export default function VendorDashboard() {
         .from('products')
         .update(productData)
         .eq('id', editingProduct.id)
-      if (error) { alert('Failed to update product: ' + error.message); return }
+      if (error) { showToast('error', 'Failed to update product: ' + error.message); return }
+      showToast('success', 'Product updated')
     } else {
       const { error } = await supabase
         .from('products')
         .insert(productData)
-      if (error) { alert('Failed to create product: ' + error.message); return }
+      if (error) { showToast('error', 'Failed to create product: ' + error.message); return }
+      showToast('success', 'Product created')
     }
 
     setShowProductModal(false)
@@ -180,8 +214,32 @@ export default function VendorDashboard() {
   const handleDeleteProduct = async (productId: string) => {
     if (!confirm('Are you sure you want to delete this product?')) return
     const { error } = await supabase.from('products').delete().eq('id', productId)
-    if (error) { alert('Failed to delete: ' + error.message); return }
+    if (error) { showToast('error', 'Failed to delete: ' + error.message); return }
     setProducts(prev => prev.filter(p => p.id !== productId))
+    showToast('success', 'Product deleted')
+  }
+
+  const handleSaveSettings = async () => {
+    if (!vendor) return
+    const { error } = await supabase
+      .from('vendors')
+      .update({
+        shop_name: settingsForm.shop_name,
+        description: settingsForm.description,
+        phone: settingsForm.phone,
+        email: settingsForm.email,
+        location: settingsForm.location,
+        city: settingsForm.city
+      })
+      .eq('id', vendor.id)
+
+    if (error) {
+      showToast('error', 'Failed to save settings: ' + error.message)
+      return
+    }
+
+    setVendor(prev => prev ? { ...prev, ...settingsForm } : prev)
+    showToast('success', 'Shop settings saved')
   }
 
   const stats = [
@@ -411,11 +469,10 @@ export default function VendorDashboard() {
                     borderRadius: '8px',
                     alignItems: 'center'
                   }}>
-                    <img
+                    <ImageWithFallback
                       src={product.image_url}
                       alt={product.name}
                       style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: '6px' }}
-                      onError={e => { e.currentTarget.style.display = 'none' }}
                     />
                     <div style={{ flex: 1 }}>
                       <h4 style={{ fontWeight: 500, marginBottom: '0.25rem' }}>{product.name}</h4>
@@ -462,7 +519,8 @@ export default function VendorDashboard() {
                 <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Shop Name</label>
                 <input
                   type="text"
-                  defaultValue={vendor.shop_name}
+                  value={settingsForm.shop_name}
+                  onChange={e => setSettingsForm({ ...settingsForm, shop_name: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '0.75rem 1rem',
@@ -474,7 +532,8 @@ export default function VendorDashboard() {
               <div style={{ marginBottom: '1.5rem' }}>
                 <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Description</label>
                 <textarea
-                  defaultValue={vendor.description || ''}
+                  value={settingsForm.description}
+                  onChange={e => setSettingsForm({ ...settingsForm, description: e.target.value })}
                   style={{
                     width: '100%',
                     padding: '0.75rem 1rem',
@@ -484,12 +543,69 @@ export default function VendorDashboard() {
                   }}
                 />
               </div>
-              <button style={{
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Phone</label>
+                <input
+                  type="tel"
+                  value={settingsForm.phone}
+                  onChange={e => setSettingsForm({ ...settingsForm, phone: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '8px'
+                  }}
+                />
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Email</label>
+                <input
+                  type="email"
+                  value={settingsForm.email}
+                  onChange={e => setSettingsForm({ ...settingsForm, email: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '8px'
+                  }}
+                />
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Location</label>
+                <input
+                  type="text"
+                  value={settingsForm.location}
+                  onChange={e => setSettingsForm({ ...settingsForm, location: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '8px'
+                  }}
+                />
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>City</label>
+                <input
+                  type="text"
+                  value={settingsForm.city}
+                  onChange={e => setSettingsForm({ ...settingsForm, city: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: '8px'
+                  }}
+                />
+              </div>
+              <button onClick={handleSaveSettings} style={{
                 padding: '0.75rem 1.5rem',
                 background: 'var(--primary-600)',
                 color: 'white',
                 borderRadius: '8px',
-                fontWeight: 500
+                fontWeight: 500,
+                cursor: 'pointer'
               }}>
                 Save Changes
               </button>
@@ -645,8 +761,7 @@ export default function VendorDashboard() {
                 </div>
                 {productForm.image_url && (
                   <div style={{ marginTop: '0.5rem', width: '80px', height: '80px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--gray-200)' }}>
-                    <img src={productForm.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={e => { e.currentTarget.style.display = 'none' }} />
+                    <ImageWithFallback src={productForm.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                 )}
               </div>
@@ -695,7 +810,8 @@ export default function VendorDashboard() {
                     padding: '0.75rem',
                     background: 'var(--gray-200)',
                     borderRadius: '6px',
-                    fontWeight: 500
+                    fontWeight: 500,
+                    cursor: 'pointer'
                   }}
                 >
                   Cancel
@@ -712,7 +828,8 @@ export default function VendorDashboard() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.5rem'
+                    gap: '0.5rem',
+                    cursor: 'pointer'
                   }}
                 >
                   <Plus size={18} />

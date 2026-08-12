@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-// Removed unused lucide-react imports
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import ImageWithFallback from '../components/ImageWithFallback'
 import type { Order, OrderTracking } from '../types/database'
 
 export default function OrderTrackingPage() {
   const { user } = useAuth()
-  const [orders, setOrders] = useState<(Order & { order_items: { quantity: number; product: { name: string; image_url: string } }[] })[]>([])
+  const [orders, setOrders] = useState<(Order & { order_items: { quantity: number; product: { name: string; image_url: string; id: string } }[] })[]>([])
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [trackingHistory, setTrackingHistory] = useState<OrderTracking[]>([])
   const [loading, setLoading] = useState(true)
@@ -18,12 +18,12 @@ export default function OrderTrackingPage() {
 
       const { data } = await supabase
         .from('orders')
-        .select('*, order_items(quantity, product:products(name, image_url))')
+        .select('*, order_items(quantity, product:products(name, image_url, id))')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
 
       if (data) {
-        setOrders(data as any)
+        setOrders(data as (Order & { order_items: { quantity: number; product: { name: string; image_url: string; id: string } }[] })[])
         if (data.length > 0) {
           setSelectedOrderId(data[0].id)
           fetchTracking(data[0].id)
@@ -157,7 +157,7 @@ export default function OrderTrackingPage() {
               {/* Tracking Details */}
               <div style={{ border: '1px solid var(--gray-300)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
                  <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>Tracking details</h3>
-                 
+                
                  {trackingHistory.length === 0 ? (
                    <p style={{ color: 'var(--gray-600)' }}>No tracking information available yet. We'll email you when your package ships.</p>
                  ) : (
@@ -192,11 +192,11 @@ export default function OrderTrackingPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {selectedOrder.order_items.map((item, idx) => (
                     <div key={idx} style={{ display: 'flex', gap: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--gray-200)' }}>
-                      <Link to={`/product/${item.product?.name}`} style={{ width: '80px', height: '80px', background: 'var(--surface-tertiary)', borderRadius: '4px' }}>
-                         <img src={item.product?.image_url} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                      </Link>
+                      <Link to={`/product/${item.product?.id}`} style={{ width: '80px', height: '80px', background: 'var(--surface-tertiary)', borderRadius: '4px', flexShrink: 0 }}>
+                         <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                       </Link>
                       <div>
-                        <Link to={`/product/${item.product?.name}`} style={{ color: 'var(--brand-primary-700)', fontWeight: 600, fontSize: '0.9375rem', marginBottom: '0.25rem', display: 'inline-block' }}>
+                        <Link to={`/product/${item.product?.id}`} style={{ color: 'var(--brand-primary-700)', fontWeight: 600, fontSize: '0.9375rem', marginBottom: '0.25rem', display: 'inline-block' }}>
                           {item.product?.name}
                         </Link>
                         <div style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>Sold by: Gebeya FBA</div>

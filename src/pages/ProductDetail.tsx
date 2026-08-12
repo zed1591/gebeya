@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Minus, Plus, ShoppingCart, Check, Heart, Star, Video, Truck, Shield, Clock, MapPin, AlertCircle, Share2, Info } from 'lucide-react'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { Heart, Star, Video, MapPin, AlertCircle, Share2, Info } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
-import { useLanguage } from '../hooks/useLanguage'
+import { useToast } from '../hooks/useToast'
+import { formatPrice, getYoutubeEmbedUrl } from '../lib/utils'
+import ImageWithFallback from '../components/ImageWithFallback'
+import StarRating from '../components/StarRating'
 import type { Product, Review } from '../types/database'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [product, setProduct] = useState<Product | null>(null)
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(true)
@@ -17,18 +21,11 @@ export default function ProductDetail() {
   const [added, setAdded] = useState(false)
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [showVideo, setShowVideo] = useState(false)
-  const [imageLoaded, setImageLoaded] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' })
   const { addToCart } = useCart()
   const { user } = useAuth()
   const { isInWishlist, addToWishlist, removeFromWishlist, items: wishlistItems } = useWishlist()
-  const { t } = useLanguage()
-
-  const getYoutubeEmbedUrl = (url: string) => {
-    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/)
-    return match ? `https://www.youtube.com/embed/${match[1]}` : null
-  }
+  const { showToast } = useToast()
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -57,7 +54,14 @@ export default function ProductDetail() {
     if (!product || !user) return
     await addToCart(product.id, quantity)
     setAdded(true)
+    showToast('success', 'Added to cart')
     setTimeout(() => setAdded(false), 2000)
+  }
+
+  const handleBuyNow = async () => {
+    if (!product || !user) return
+    await addToCart(product.id, quantity)
+    navigate('/checkout')
   }
 
   const handleToggleWishlist = async () => {
@@ -65,9 +69,13 @@ export default function ProductDetail() {
     const inWishlist = isInWishlist(product.id)
     if (inWishlist) {
       const item = wishlistItems.find(i => i.product_id === product.id)
-      if (item) await removeFromWishlist(item.id)
+      if (item) {
+        await removeFromWishlist(item.id)
+        showToast('success', 'Removed from wishlist')
+      }
     } else {
       await addToWishlist(product.id)
+      showToast('success', 'Added to wishlist')
     }
   }
 
@@ -84,12 +92,13 @@ export default function ProductDetail() {
       if (data) setReviews(data)
       setShowReviewForm(false)
       setReviewForm({ rating: 5, comment: '' })
+      showToast('success', 'Review submitted')
+    } else {
+      showToast('error', 'Failed to submit review')
     }
   }
 
   const avgRating = reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0
-
-  const formatPrice = (price: number) => new Intl.NumberFormat('en-ET', { maximumFractionDigits: 0 }).format(price)
 
   if (loading) {
     return (
@@ -109,7 +118,7 @@ export default function ProductDetail() {
         <AlertCircle size={48} color="var(--gray-400)" style={{ margin: '0 auto 1rem' }} />
         <h1 style={{ marginBottom: '1rem', fontFamily: 'var(--font-display)' }}>Product Not Found</h1>
         <p style={{ color: 'var(--gray-500)', marginBottom: '1.5rem' }}>We couldn't find the product you're looking for.</p>
-        <Link to="/products"><button className="btn-primary">{t.browseProducts}</button></Link>
+        <Link to="/products"><button className="btn-primary">Browse Products</button></Link>
       </div>
     )
   }
@@ -124,7 +133,7 @@ export default function ProductDetail() {
         <div className="container" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
           <Link to="/">Home</Link>
           <span>›</span>
-          <Link to="/categories">{t.categories}</Link>
+          <Link to="/categories">Categories</Link>
           <span>›</span>
           <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{product.category?.name}</Link>
           <span>›</span>
@@ -144,20 +153,22 @@ export default function ProductDetail() {
                 </div>
               ) : (
                 <div style={{ aspectRatio: '1/1', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                  {!imageLoaded && !imageFailed && <div className="skeleton" style={{ position: 'absolute', inset: 0 }} />}
-                  <img
-                    src={product.image_url} alt={product.name}
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: imageLoaded ? 'block' : 'none' }}
-                    onLoad={() => setImageLoaded(true)} onError={() => setImageFailed(true)}
+                  <ImageWithFallback
+                    src={product.image_url}
+                    alt={product.name}
+                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                   />
-                  <button style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'white', border: '1px solid var(--gray-200)', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-600)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}><Share2 size={20} /></button>
+                  <button onClick={() => {
+                    const shareData = { title: product.name, text: product.description || 'Check out this product on Gebeya', url: window.location.href }
+                    if (navigator.share) { navigator.share(shareData).catch(() => {}) } else { navigator.clipboard.writeText(window.location.href).then(() => showToast('success', 'Link copied to clipboard')) }
+                  }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'white', border: '1px solid var(--gray-200)', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-600)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}><Share2 size={20} /></button>
                 </div>
               )}
             </div>
             {product.video_url && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
                 <button onClick={() => setShowVideo(false)} style={{ border: !showVideo ? '2px solid var(--brand-accent)' : '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', padding: '0.25rem', width: '60px', height: '60px', overflow: 'hidden' }}>
-                  <img src={product.image_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <ImageWithFallback src={product.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </button>
                 <button onClick={() => setShowVideo(true)} style={{ border: showVideo ? '2px solid var(--brand-accent)' : '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', width: '60px', height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--gray-50)', color: 'var(--gray-700)' }}>
                   <Video size={24} />
@@ -173,14 +184,12 @@ export default function ProductDetail() {
               <div style={{ color: 'var(--brand-primary-700)', fontSize: '0.875rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                 Visit the <span style={{ textDecoration: 'underline', cursor: 'pointer' }}>{product.vendor?.shop_name || 'Official Gebeya'}</span> Store
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{avgRating > 0 ? avgRating.toFixed(1) : 'New'}</span>
-                  <div style={{ display: 'flex', gap: '2px' }}>
-                    {[1, 2, 3, 4, 5].map(i => <Star key={i} size={16} fill={i <= Math.round(avgRating) ? '#f59e0b' : 'none'} color={i <= Math.round(avgRating) ? '#f59e0b' : 'var(--gray-300)'} />)}
-                  </div>
-                  <span style={{ color: 'var(--brand-primary-600)', fontSize: '0.875rem', marginLeft: '0.25rem', cursor: 'pointer' }}>{reviews.length} ratings</span>
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {avgRating > 0 ? (
+                  <StarRating rating={avgRating} count={reviews.length} />
+                ) : (
+                  <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)' }}>New</span>
+                )}
               </div>
             </div>
 
@@ -189,15 +198,15 @@ export default function ProductDetail() {
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginBottom: '0.25rem' }}>
                     <span style={{ color: 'var(--error-600)', fontSize: '1.5rem', fontWeight: 300 }}>-{discountPercent}%</span>
-                    <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--gray-900)' }}>{formatPrice(product.price)} ETB</span>
+                    <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--gray-900)' }}>{formatPrice(product.price)}</span>
                   </div>
                   <div style={{ color: 'var(--gray-500)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    Typical price: <span style={{ textDecoration: 'line-through' }}>{formatPrice(product.compare_at_price!)} ETB</span>
+                    Typical price: <span style={{ textDecoration: 'line-through' }}>{formatPrice(product.compare_at_price || 0)}</span>
                     <Info size={14} />
                   </div>
                 </>
               ) : (
-                <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--gray-900)' }}>{formatPrice(product.price)} ETB</div>
+                <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--gray-900)' }}>{formatPrice(product.price)}</div>
               )}
               <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)', marginTop: '0.5rem' }}>Prices include VAT.</div>
             </div>
@@ -229,7 +238,7 @@ export default function ProductDetail() {
 
           {/* Right Column: Amazon-style Buy Box */}
           <div style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'sticky', top: '100px', background: 'white', boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{formatPrice(product.price)} ETB</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{formatPrice(product.price)}</div>
             
             <div style={{ fontSize: '0.875rem', color: 'var(--gray-700)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div><span style={{ color: 'var(--brand-primary-700)' }}>FREE delivery</span> <span style={{ fontWeight: 700 }}>Thursday, Jun 26</span> on orders shipped by Gebeya over 2,000 ETB</div>
@@ -238,7 +247,7 @@ export default function ProductDetail() {
             </div>
 
             <div style={{ fontSize: '1.125rem', fontWeight: 700, color: product.stock > 0 ? 'var(--success-600)' : 'var(--error-600)', marginBottom: '1rem' }}>
-              {product.stock > 0 ? 'In Stock' : 'Currently unavailable.'}
+              {product.stock > 0 ? (product.stock > 10 ? 'In Stock' : `Only ${product.stock} left`) : 'Currently unavailable.'}
             </div>
 
             {product.stock > 0 && (
@@ -256,16 +265,18 @@ export default function ProductDetail() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
               <button 
-                onClick={user ? handleAddToCart : () => window.location.href = '/auth'} disabled={product.stock === 0}
+                onClick={user ? handleAddToCart : () => { window.location.href = '/auth' }}
+                disabled={product.stock === 0}
                 style={{ width: '100%', padding: '0.75rem', background: '#ffd814', border: '1px solid #fcd200', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: product.stock === 0 ? 'not-allowed' : 'pointer', opacity: product.stock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
                 onMouseEnter={e => { if(product.stock > 0) e.currentTarget.style.background = '#f7ca00' }} onMouseLeave={e => { if(product.stock > 0) e.currentTarget.style.background = '#ffd814' }}
               >
                 {added ? 'Added to Cart' : 'Add to Cart'}
               </button>
               <button 
-                disabled={product.stock === 0}
-                style={{ width: '100%', padding: '0.75rem', background: '#ffa41c', border: '1px solid #ff8f00', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: product.stock === 0 ? 'not-allowed' : 'pointer', opacity: product.stock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
-                onMouseEnter={e => { if(product.stock > 0) e.currentTarget.style.background = '#fa8900' }} onMouseLeave={e => { if(product.stock > 0) e.currentTarget.style.background = '#ffa41c' }}
+                onClick={handleBuyNow}
+                disabled={product.stock === 0 || !user}
+                style={{ width: '100%', padding: '0.75rem', background: '#ffa41c', border: '1px solid #ff8f00', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: product.stock === 0 || !user ? 'not-allowed' : 'pointer', opacity: product.stock === 0 || !user ? 0.5 : 1, transition: 'background 0.2s' }}
+                onMouseEnter={e => { if(product.stock > 0 && user) e.currentTarget.style.background = '#fa8900' }} onMouseLeave={e => { if(product.stock > 0 && user) e.currentTarget.style.background = '#ffa41c' }}
               >
                 Buy Now
               </button>
@@ -299,11 +310,11 @@ export default function ProductDetail() {
             {/* Review Summary */}
             <div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1rem' }}>Customer reviews</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <div style={{ display: 'flex' }}>
-                  {[1, 2, 3, 4, 5].map(i => <Star key={i} size={20} fill={i <= Math.round(avgRating) ? '#f59e0b' : 'none'} color={i <= Math.round(avgRating) ? '#f59e0b' : 'var(--gray-300)'} />)}
-                </div>
-                <span style={{ fontSize: '1.125rem', fontWeight: 600 }}>{avgRating.toFixed(1)} out of 5</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                <StarRating rating={avgRating} size={20} showCount={false} />
+                <span style={{ fontSize: '1.125rem', fontWeight: 600 }}>
+                  {avgRating > 0 ? `${avgRating.toFixed(1)} out of 5` : 'No ratings yet'}
+                </span>
               </div>
               <div style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>{reviews.length} global ratings</div>
               
@@ -311,11 +322,11 @@ export default function ProductDetail() {
                 <h3 style={{ fontWeight: 700, marginBottom: '0.5rem' }}>Review this product</h3>
                 <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1rem' }}>Share your thoughts with other customers</p>
                 {user ? (
-                  <button onClick={() => setShowReviewForm(!showReviewForm)} style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)' }}>
+                  <button onClick={() => setShowReviewForm(!showReviewForm)} style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)', cursor: 'pointer' }}>
                     Write a customer review
                   </button>
                 ) : (
-                  <Link to="/auth"><button style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)' }}>Sign in to review</button></Link>
+                  <Link to="/auth"><button style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)', cursor: 'pointer' }}>Sign in to review</button></Link>
                 )}
               </div>
             </div>
@@ -329,7 +340,7 @@ export default function ProductDetail() {
                     <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', fontSize: '0.875rem' }}>Overall rating</label>
                     <div style={{ display: 'flex', gap: '0.25rem' }}>
                       {[1, 2, 3, 4, 5].map(i => (
-                        <button key={i} type="button" onClick={() => setReviewForm({ ...reviewForm, rating: i })} style={{ cursor: 'pointer' }}>
+                        <button key={i} type="button" onClick={() => setReviewForm({ ...reviewForm, rating: i })} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}>
                           <Star size={28} fill={i <= reviewForm.rating ? '#f59e0b' : 'none'} color={i <= reviewForm.rating ? '#f59e0b' : 'var(--gray-300)'} />
                         </button>
                       ))}
@@ -352,14 +363,12 @@ export default function ProductDetail() {
                     <div key={review.id}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
                         <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--gray-200)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <User size={16} color="var(--gray-600)" />
+                          <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--gray-600)' }}>{(review.user as any)?.full_name?.[0]?.toUpperCase() || 'U'}</span>
                         </div>
-                        <span style={{ fontWeight: 500, fontSize: '0.9375rem' }}>{review.user?.full_name || 'Amazon Customer'}</span>
+                        <span style={{ fontWeight: 500, fontSize: '0.9375rem' }}>{(review.user as any)?.full_name || 'Customer'}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                        <div style={{ display: 'flex' }}>
-                          {[1, 2, 3, 4, 5].map(i => <Star key={i} size={14} fill={i <= review.rating ? '#f59e0b' : 'none'} color={i <= review.rating ? '#f59e0b' : 'var(--gray-300)'} />)}
-                        </div>
+                        <StarRating rating={review.rating} size={14} showCount={false} />
                         <span style={{ fontWeight: 700, fontSize: '0.875rem' }}>Verified Purchase</span>
                       </div>
                       <div style={{ color: 'var(--gray-500)', fontSize: '0.8125rem', marginBottom: '0.5rem' }}>Reviewed in Ethiopia on {new Date(review.created_at).toLocaleDateString()}</div>
@@ -385,8 +394,4 @@ export default function ProductDetail() {
       `}</style>
     </div>
   )
-}
-
-function User({size, color}: {size: number, color: string}) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
 }

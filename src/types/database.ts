@@ -23,6 +23,10 @@ export interface Vendor {
   shop_name: string
   shop_slug: string
   description?: string
+  business_type?: string
+  years_in_business?: number
+  tax_id?: string
+  website?: string
   logo_url?: string
   banner_url?: string
   location?: string
@@ -31,6 +35,9 @@ export interface Vendor {
   email?: string
   is_approved: boolean
   is_active: boolean
+  status?: 'pending' | 'approved' | 'rejected'
+  rejected_at?: string
+  rejection_reason?: string
   commission_rate: number
   total_sales: number
   total_orders: number
@@ -77,6 +84,7 @@ export interface User {
   phone: string
   address: string
   city: string
+  preferences?: Record<string, any>
   created_at: string
 }
 

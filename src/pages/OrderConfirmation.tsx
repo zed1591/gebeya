@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Check, Truck, Clock, MapPin, Phone } from 'lucide-react'
+import { ArrowLeft, Check, Clock, MapPin, Phone } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import ImageWithFallback from '../components/ImageWithFallback'
 import type { Order, OrderItem } from '../types/database'
 
 export default function OrderConfirmation() {
@@ -45,8 +46,8 @@ export default function OrderConfirmation() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
-        <div style={{ animation: 'pulse 1.5s infinite', height: '100px', background: 'var(--gray-200)', borderRadius: '50%', margin: '0 auto 2rem' }} />
+        <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+         <div className="pulse" style={{ height: '100px', background: 'var(--gray-200)', borderRadius: '50%', margin: '0 auto 2rem' }} />
         <div style={{ height: '24px', background: 'var(--gray-200)', width: '200px', margin: '0 auto', borderRadius: '4px' }} />
       </div>
     )
@@ -308,18 +309,16 @@ export default function OrderConfirmation() {
                   paddingBottom: '1rem',
                   borderBottom: '1px solid var(--gray-100)'
                 }}>
-                  {item.product?.image_url && (
-                    <img
-                      src={item.product.image_url}
-                      alt={item.product.name}
-                      style={{
-                        width: '80px',
-                        height: '80px',
-                        borderRadius: '8px',
-                        objectFit: 'cover'
-                      }}
-                    />
-                  )}
+                  <ImageWithFallback
+                    src={item.product?.image_url}
+                    alt={item.product?.name || 'Product'}
+                    style={{
+                      width: '80px',
+                      height: '80px',
+                      borderRadius: '8px',
+                      objectFit: 'cover'
+                    }}
+                  />
                   <div style={{ flex: 1 }}>
                     <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>
                       {item.product?.name}
@@ -372,14 +371,7 @@ export default function OrderConfirmation() {
             </Link>
           </div>
         </div>
-      </div>
-
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.6; }
-        }
-      `}</style>
+       </div>
     </div>
   )
 }

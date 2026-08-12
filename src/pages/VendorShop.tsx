@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Star, MapPin, Truck, Shield } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import ImageWithFallback from '../components/ImageWithFallback'
 import type { Vendor, Product } from '../types/database'
 
 export default function VendorShop() {
@@ -29,6 +30,7 @@ export default function VendorShop() {
           .from('products')
           .select('*, category:categories(*)')
           .eq('vendor_id', vendorData.id)
+          .gt('stock', 0)
 
         if (productsData) setProducts(productsData)
       }
@@ -46,7 +48,7 @@ export default function VendorShop() {
   if (loading) {
     return (
       <div className="container" style={{ padding: '4rem 0' }}>
-        <div style={{ animation: 'pulse 1.5s infinite', height: '300px', background: 'var(--gray-200)', borderRadius: '12px', marginBottom: '2rem' }} />
+        <div className="pulse" style={{ height: '300px', background: 'var(--gray-200)', borderRadius: '12px', marginBottom: '2rem' }} />
       </div>
     )
   }
@@ -221,16 +223,13 @@ export default function VendorShop() {
                       position: 'relative',
                       background: '#f5f5f5'
                     }}>
-                      <img
+                      <ImageWithFallback
                         src={product.image_url}
                         alt={product.name}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover'
-                        }}
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1511537190424-039f31c5334d?w=400'
                         }}
                       />
                       {hasDiscount(product) && (
@@ -284,23 +283,23 @@ export default function VendorShop() {
                           </span>
                         )}
                       </div>
-                      {product.stock > 0 ? (
+                      {product.stock > 10 ? (
                         <p style={{
                           color: 'var(--success-500)',
                           fontSize: '0.75rem',
                           marginTop: '0.375rem',
                           fontWeight: 500
                         }}>
-                          In stock ({product.stock})
+                          In stock
                         </p>
                       ) : (
                         <p style={{
-                          color: 'var(--error-500)',
+                          color: 'var(--warning-600)',
                           fontSize: '0.75rem',
                           marginTop: '0.375rem',
                           fontWeight: 500
                         }}>
-                          Out of stock
+                          Only {product.stock} left
                         </p>
                       )}
                     </div>

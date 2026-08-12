@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Loader2, CreditCard, Smartphone, Building, Lock, AlertCircle, ChevronRight, MapPin } from 'lucide-react'
+import { Check, Loader2, CreditCard, Smartphone, Building, Lock, AlertCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
+import { validators } from '../lib/validation'
+import { formatPrice } from '../lib/utils'
+
+const fallbackImage = 'https://images.unsplash.com/photo-1511537190424-039f31c5334d?w=600&h=600&fit=crop'
 
 export default function Checkout() {
   const navigate = useNavigate()
@@ -11,11 +15,7 @@ export default function Checkout() {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [orderId, setOrderId] = useState<string | null>(null)
-  
-  // Checkout Steps State: 1 = Address, 2 = Payment, 3 = Review
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1)
-
   const [paymentMethod, setPaymentMethod] = useState('telebirr')
   const [formData, setFormData] = useState({
     fullName: '',
@@ -24,25 +24,64 @@ export default function Checkout() {
     city: 'Addis Ababa'
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      style: 'currency', currency: 'ETB', minimumFractionDigits: 0
-    }).format(price)
-  }
+  const [stockError, setStockError] = useState<string | null>(null)
 
   const deliveryFee = total >= 2000 ? 0 : 150
   const grandTotal = total + deliveryFee
 
+  useEffect(() => {
+    if (success) {
+      const timer = setTimeout(() => {
+        navigate('/account')
+      }, 2000)
+      return () => clearTimeout(timer)
+    }
+  }, [success, navigate])
+
+  useEffect(() => {
+    if (!user && !success) {
+      navigate('/cart')
+    }
+  }, [user, success, navigate])
+
+  useEffect(() => {
+    if (items.length === 0 && !success) {
+      navigate('/cart')
+    }
+  }, [items, success, navigate])
+
   const validateAddress = () => {
     const newErrors: Record<string, string> = {}
     if (!formData.fullName.trim()) newErrors.fullName = 'Please enter a name.'
+    else if (!validators.fullName(formData.fullName)) newErrors.fullName = 'Please enter your full name (first and last).'
+    
     if (!formData.phone.trim()) newErrors.phone = 'Please enter a phone number.'
+    else if (!validators.phone(formData.phone)) newErrors.phone = 'Please enter a valid Ethiopian phone number (+251 9XXXXXXXX or 09XXXXXXXX).'
+    
     if (!formData.address.trim()) newErrors.address = 'Please enter a street address.'
+    else if (!validators.address(formData.address)) newErrors.address = 'Address must be at least 10 characters.'
+    
     if (!formData.city.trim()) newErrors.city = 'Please select a city.'
     
     setErrors(newErrors)
     if (Object.keys(newErrors).length === 0) setActiveStep(2)
+  }
+
+  const validateStock = async (): Promise<boolean> => {
+    for (const item of items) {
+      const { data: product } = await supabase
+        .from('products')
+        .select('stock, name')
+        .eq('id', item.product_id)
+        .single()
+
+      if (!product || product.stock < item.quantity) {
+        setStockError(`Sorry, "${product?.name || 'A product'}" is no longer available in the requested quantity. Current stock: ${product?.stock || 0}`)
+        return false
+      }
+    }
+    setStockError(null)
+    return true
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,6 +90,12 @@ export default function Checkout() {
 
     setLoading(true)
     try {
+      const stockOk = await validateStock()
+      if (!stockOk) {
+        setLoading(false)
+        return
+      }
+
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -69,24 +114,25 @@ export default function Checkout() {
       const { error: itemsError } = await supabase.from('order_items').insert(orderItems)
       if (itemsError) throw itemsError
 
-      // Quick mock vendor update
       for (const item of items) {
         if (item.product?.vendor_id) {
           const { data: vendorData } = await supabase.from('vendors').select('total_sales, total_orders').eq('id', item.product.vendor_id).single()
           if (vendorData) {
             await supabase.from('vendors').update({
-              total_sales: vendorData.total_sales + (item.product.price * item.quantity),
+              total_sales: vendorData.total_sales + ((item.product?.price || 0) * item.quantity),
               total_orders: vendorData.total_orders + 1
             }).eq('id', item.product.vendor_id)
           }
+          
+          // Decrease stock
+          await supabase.from('products').update({
+            stock: Math.max(0, (item.product?.stock || 0) - item.quantity)
+          }).eq('id', item.product_id)
         }
       }
 
       await clearCart()
-      setOrderId(order.id)
       setSuccess(true)
-      
-      setTimeout(() => navigate(`/order-confirmation/${order.id}`), 2000)
     } catch (err) {
       console.error('Order error:', err)
       setErrors({ submit: 'There was a problem processing your order. Please try again.' })
@@ -101,13 +147,6 @@ export default function Checkout() {
     { id: 'cbebirr', name: 'CBE Birr', icon: Building, desc: 'Pay via CBE Birr app' },
     { id: 'cod', name: 'Cash on Delivery (COD)', icon: CreditCard, desc: 'Pay with cash upon delivery' }
   ]
-
-  if (!user || items.length === 0) {
-    if (!success) {
-      navigate('/cart')
-      return null
-    }
-  }
 
   if (success) {
     return (
@@ -132,7 +171,7 @@ export default function Checkout() {
   return (
     <div style={{ background: '#f6f6f6', minHeight: '100vh' }}>
       
-      {/* Checkout Header (Simulated Amazon Checkout Header) */}
+      {/* Checkout Header */}
       <div style={{ background: 'linear-gradient(to bottom, #fafafa, #f1f1f1)', borderBottom: '1px solid #dcdcdc', padding: '1rem 0' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: '#333' }}>Checkout</h1>
@@ -158,13 +197,23 @@ export default function Checkout() {
               </div>
             )}
 
+            {stockError && (
+              <div style={{ border: '1px solid var(--error-500)', background: 'var(--error-50)', padding: '1rem', borderRadius: '4px', display: 'flex', gap: '1rem', alignItems: 'center', color: 'var(--error-700)' }}>
+                <AlertCircle size={24} />
+                <div>
+                  <h4 style={{ fontWeight: 700 }}>Stock Unavailable</h4>
+                  <p>{stockError}</p>
+                </div>
+              </div>
+            )}
+
             {/* Step 1: Shipping Address */}
             <div style={{ background: 'white', padding: '1rem 1.5rem', borderRadius: '8px', border: activeStep === 1 ? '1px solid var(--brand-primary)' : '1px solid var(--gray-300)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: activeStep === 1 ? 'var(--brand-primary-700)' : 'var(--gray-900)' }}>
                   1 <span style={{ marginLeft: '1rem' }}>Shipping address</span>
                 </h2>
-                {activeStep > 1 && <button onClick={() => setActiveStep(1)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.875rem' }}>Change</button>}
+                {activeStep > 1 && <button onClick={() => setActiveStep(1)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.875rem', cursor: 'pointer' }}>Change</button>}
               </div>
 
               {activeStep === 1 ? (
@@ -194,8 +243,9 @@ export default function Checkout() {
                         <option value="Hawassa">Hawassa</option>
                         <option value="Bahir Dar">Bahir Dar</option>
                       </select>
+                      {errors.city && <div style={{ color: 'var(--error-600)', fontSize: '0.75rem', marginTop: '0.25rem' }}>{errors.city}</div>}
                     </div>
-                    <button type="button" onClick={validateAddress} className="btn-accent" style={{ marginTop: '1rem', width: 'fit-content', padding: '0.5rem 1rem' }}>
+                    <button type="button" onClick={validateAddress} className="btn-accent" style={{ marginTop: '1rem', width: 'fit-content', padding: '0.5rem 1rem', cursor: 'pointer' }}>
                       Use this address
                     </button>
                   </div>
@@ -215,7 +265,7 @@ export default function Checkout() {
                 <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: activeStep === 2 ? 'var(--brand-primary-700)' : 'var(--gray-900)' }}>
                   2 <span style={{ marginLeft: '1rem' }}>Payment method</span>
                 </h2>
-                {activeStep > 2 && <button onClick={() => setActiveStep(2)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.875rem' }}>Change</button>}
+                {activeStep > 2 && <button onClick={() => setActiveStep(2)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.875rem', cursor: 'pointer' }}>Change</button>}
               </div>
 
               {activeStep === 2 && (
@@ -234,7 +284,7 @@ export default function Checkout() {
                       </div>
                     ))}
                   </div>
-                  <button type="button" onClick={() => setActiveStep(3)} className="btn-accent" style={{ marginTop: '1.5rem', padding: '0.5rem 1rem' }}>
+                  <button type="button" onClick={() => setActiveStep(3)} className="btn-accent" style={{ marginTop: '1.5rem', padding: '0.5rem 1rem', cursor: 'pointer' }}>
                     Use this payment method
                   </button>
                 </div>
@@ -269,8 +319,8 @@ export default function Checkout() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                       {items.map(item => (
                         <div key={item.id} style={{ display: 'flex', gap: '1rem' }}>
-                          <div style={{ width: '80px', height: '80px', background: 'var(--surface-tertiary)', borderRadius: '4px' }}>
-                            <img src={item.product?.image_url} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          <div style={{ width: '80px', height: '80px', background: 'var(--surface-tertiary)', borderRadius: '4px', flexShrink: 0 }}>
+                            <img src={item.product?.image_url || fallbackImage} alt={item.product?.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                           </div>
                           <div>
                             <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--gray-900)' }}>{item.product?.name}</div>
@@ -283,7 +333,7 @@ export default function Checkout() {
                   </div>
                   
                   <div style={{ background: 'var(--gray-50)', border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <button onClick={handleSubmit} disabled={loading} className="btn-accent" style={{ padding: '0.5rem 1.5rem', width: '200px', display: 'flex', justifyContent: 'center' }}>
+                    <button onClick={handleSubmit} disabled={loading} className="btn-accent" style={{ padding: '0.5rem 1.5rem', width: '200px', display: 'flex', justifyContent: 'center', cursor: 'pointer' }}>
                       {loading ? <Loader2 size={20} className="spin" /> : 'Place your order'}
                     </button>
                     <div style={{ textAlign: 'right' }}>
@@ -345,14 +395,8 @@ export default function Checkout() {
               </div>
             </div>
           </div>
-
         </div>
       </div>
-
-      <style>{`
-        .spin { animation: spin 1s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
     </div>
   )
 }

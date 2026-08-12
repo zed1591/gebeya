@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, X, Check, Store, Users, RefreshCw, Plus, Edit2, Trash2, Save } from 'lucide-react'
+import { Package, ShoppingCart, DollarSign, TrendingUp, Eye, X, Check, Store, Users, RefreshCw, Edit } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ImageWithFallback from '../components/ImageWithFallback'
 import { useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
+import { formatPrice } from '../lib/utils'
 import type { Product, Category, Order, Vendor } from '../types/database'
 
-type TabType = 'overview' | 'orders' | 'categories' | 'vendors' | 'users'
+type TabType = 'overview' | 'orders' | 'categories' | 'vendors' | 'users' | 'discounts'
 
 export default function Admin() {
   const { user } = useAuth()
+  const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, pendingOrders: 0, vendors: 0, pendingVendors: 0 })
+  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, pendingOrders: 0, vendors: 0, pendingVendors: 0, users: 0 })
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
+  const [profiles, setProfiles] = useState<any[]>([])
+  const [adminUsers, setAdminUsers] = useState<any[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
+  const [editingDiscount, setEditingDiscount] = useState<string | null>(null)
+  const [discountValues, setDiscountValues] = useState<Record<string, number>>({})
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [rejectingVendorId, setRejectingVendorId] = useState<string | null>(null)
 
   useEffect(() => {
     checkAdmin()
@@ -38,24 +48,26 @@ export default function Admin() {
   }
 
   const fetchData = async () => {
-    const [productsRes, ordersRes, categoriesRes, vendorsRes] = await Promise.all([
+    const [productsRes, ordersRes, categoriesRes, vendorsRes, profilesRes, adminRes] = await Promise.all([
       supabase.from('products').select('*, category:categories(*), vendor:vendors(*)'),
       supabase.from('orders').select('*, user:profiles(full_name, email)'),
       supabase.from('categories').select('*'),
-      supabase.from('vendors').select('*')
+      supabase.from('vendors').select('*'),
+      supabase.from('profiles').select('*'),
+      supabase.from('admin_users').select('*')
     ])
 
     if (productsRes.data) {
       setProducts(productsRes.data)
-      setStats(prev => ({ ...prev, products: productsRes.data.length }))
+      setStats(prev => ({ ...prev, products: productsRes.data!.length }))
     }
     if (ordersRes.data) {
       setOrders(ordersRes.data as Order[])
       setStats(prev => ({
         ...prev,
-        orders: ordersRes.data.length,
-        revenue: ordersRes.data.reduce((sum, o) => sum + (o.total || 0), 0),
-        pendingOrders: ordersRes.data.filter(o => o.status === 'pending').length
+        orders: ordersRes.data!.length,
+        revenue: ordersRes.data!.reduce((sum, o) => sum + (o.total || 0), 0),
+        pendingOrders: ordersRes.data!.filter(o => o.status === 'pending').length
       }))
     }
     if (categoriesRes.data) setCategories(categoriesRes.data)
@@ -63,19 +75,18 @@ export default function Admin() {
       setVendors(vendorsRes.data)
       setStats(prev => ({
         ...prev,
-        vendors: vendorsRes.data.length,
-        pendingVendors: vendorsRes.data.filter(v => !v.is_approved).length
+        vendors: vendorsRes.data!.length,
+        pendingVendors: vendorsRes.data!.filter(v => !v.is_approved).length
       }))
     }
+    if (profilesRes.data) {
+      setProfiles(profilesRes.data)
+      setStats(prev => ({ ...prev, users: profilesRes.data!.length }))
+    }
+    if (adminRes.data) {
+      setAdminUsers(adminRes.data)
+    }
     setLoading(false)
-  }
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      style: 'currency',
-      currency: 'ETB',
-      minimumFractionDigits: 0
-    }).format(price)
   }
 
   const handleUpdateOrderStatus = async (orderId: string, status: string) => {
@@ -88,6 +99,7 @@ export default function Admin() {
       .from('order_tracking')
       .insert({ order_id: orderId, status, note: `Order ${status}` })
 
+    showToast('success', `Order status updated to ${status}`)
     fetchData()
   }
 
@@ -138,10 +150,64 @@ export default function Admin() {
   ]
 
   const handleApproveVendor = async (vendorId: string, approve: boolean) => {
+    if (!approve && !rejectionReason.trim()) {
+      showToast('error', 'Please enter a rejection reason before rejecting.')
+      return
+    }
+
+    const updateData: any = { is_approved: approve }
+    if (approve) {
+      updateData.status = 'approved'
+      updateData.rejected_at = null
+      updateData.rejection_reason = null
+    } else {
+      updateData.status = 'rejected'
+      updateData.rejected_at = new Date().toISOString()
+      updateData.rejection_reason = rejectionReason.trim()
+    }
+
     await supabase
       .from('vendors')
-      .update({ is_approved: approve })
+      .update(updateData)
       .eq('id', vendorId)
+
+    showToast('success', `Vendor ${approve ? 'approved' : 'rejected'}`)
+    setRejectionReason('')
+    fetchData()
+  }
+
+  const handleUpdateDiscount = async (productId: string) => {
+    const newPrice = discountValues[productId]
+    if (newPrice === undefined || newPrice < 0) return
+
+    await supabase
+      .from('products')
+      .update({ compare_at_price: newPrice })
+      .eq('id', productId)
+
+    showToast('success', 'Discount updated')
+    setEditingDiscount(null)
+    fetchData()
+  }
+
+  const handleRemoveDiscount = async (productId: string) => {
+    await supabase
+      .from('products')
+      .update({ compare_at_price: 0 })
+      .eq('id', productId)
+
+    showToast('success', 'Discount removed')
+    fetchData()
+  }
+
+  const handleToggleAdmin = async (userId: string, currentRole: string | undefined) => {
+    if (currentRole) {
+      await supabase.from('admin_users').delete().eq('user_id', userId)
+      showToast('success', 'Admin access removed')
+    } else {
+      await supabase.from('admin_users').insert({ user_id: userId, role: 'admin' })
+      showToast('success', 'User promoted to admin')
+    }
     fetchData()
   }
 
@@ -165,7 +231,7 @@ export default function Admin() {
             >
               <RefreshCw size={18} />
             </button>
-            {(['overview', 'orders', 'categories', 'vendors'] as TabType[]).map(tab => (
+            {(['overview', 'orders', 'categories', 'vendors', 'users', 'discounts'] as TabType[]).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -327,7 +393,7 @@ export default function Admin() {
                         </select>
                       </td>
                       <td style={{ padding: '0.75rem' }}>
-                        <Link to={`/admin/order/${order.id}`}>
+                        <Link to={`/order-confirmation/${order.id}`}>
                           <button style={{
                             padding: '0.5rem',
                             background: 'var(--gray-100)',
@@ -367,11 +433,11 @@ export default function Admin() {
                   overflow: 'hidden'
                 }}>
                   <div style={{ height: '150px', overflow: 'hidden' }}>
-                    <img
-                      src={cat.image_url}
-                      alt={cat.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
+                      <ImageWithFallback
+                        src={cat.image_url}
+                        alt={cat.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
                   </div>
                   <div style={{ padding: '1rem' }}>
                     <h3 style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{cat.name}</h3>
@@ -430,14 +496,14 @@ export default function Admin() {
                           borderRadius: '20px',
                           fontSize: '0.75rem',
                           fontWeight: 500,
-                          background: vendor.is_approved ? 'var(--success-500)20' : 'var(--warning-500)20',
-                          color: vendor.is_approved ? 'var(--success-600)' : 'var(--warning-600)'
+                          background: vendor.status === 'approved' ? 'var(--success-500)20' : vendor.status === 'rejected' ? 'var(--error-500)20' : 'var(--warning-500)20',
+                          color: vendor.status === 'approved' ? 'var(--success-600)' : vendor.status === 'rejected' ? 'var(--error-600)' : 'var(--warning-600)'
                         }}>
-                          {vendor.is_approved ? 'Approved' : 'Pending'}
+                          {vendor.status === 'approved' ? 'Approved' : vendor.status === 'rejected' ? 'Rejected' : 'Pending'}
                         </span>
                       </td>
                       <td style={{ padding: '0.75rem' }}>
-                        {!vendor.is_approved && (
+                        {!vendor.is_approved && rejectingVendorId !== vendor.id && (
                           <div style={{ display: 'flex', gap: '0.5rem' }}>
                             <button
                               onClick={() => handleApproveVendor(vendor.id, true)}
@@ -445,19 +511,21 @@ export default function Admin() {
                                 padding: '0.5rem',
                                 background: 'var(--success-100)',
                                 borderRadius: '6px',
-                                color: 'var(--success-600)'
+                                color: 'var(--success-600)',
+                                cursor: 'pointer'
                               }}
                               title="Approve"
                             >
                               <Check size={16} />
                             </button>
                             <button
-                              onClick={() => handleApproveVendor(vendor.id, false)}
+                              onClick={() => setRejectingVendorId(vendor.id)}
                               style={{
                                 padding: '0.5rem',
                                 background: 'var(--error-100)',
                                 borderRadius: '6px',
-                                color: 'var(--error-600)'
+                                color: 'var(--error-600)',
+                                cursor: 'pointer'
                               }}
                               title="Reject"
                             >
@@ -465,9 +533,280 @@ export default function Admin() {
                             </button>
                           </div>
                         )}
+                        {rejectingVendorId === vendor.id && (
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <input
+                              type="text"
+                              value={rejectionReason}
+                              onChange={e => setRejectionReason(e.target.value)}
+                              placeholder="Rejection reason..."
+                              style={{
+                                padding: '0.5rem',
+                                border: '1px solid var(--gray-300)',
+                                borderRadius: '4px',
+                                fontSize: '0.875rem',
+                                width: '180px'
+                              }}
+                            />
+                            <button
+                              onClick={() => handleApproveVendor(vendor.id, false)}
+                              style={{
+                                padding: '0.5rem',
+                                background: 'var(--error-600)',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => { setRejectingVendorId(null); setRejectionReason('') }}
+                              style={{
+                                padding: '0.5rem',
+                                background: 'var(--gray-200)',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Discounts Tab */}
+        {(activeTab as string) === 'discounts' && (
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '1.5rem',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+          }}>
+            <h2 style={{ fontWeight: 600, marginBottom: '1.5rem' }}>
+              Discount Management ({products.filter(p => p.compare_at_price && p.compare_at_price > p.price).length} active discounts)
+            </h2>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Product</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Category</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Current Price</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Original Price</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Discount</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products
+                    .filter(p => p.compare_at_price && p.compare_at_price > p.price)
+                    .map(product => {
+                      const discountPercent = Math.round((1 - product.price / product.compare_at_price!) * 100)
+                      return (
+                        <tr key={product.id} style={{ borderBottom: '1px solid var(--gray-100)' }}>
+                          <td style={{ padding: '0.75rem', fontWeight: 500 }}>{product.name}</td>
+                          <td style={{ padding: '0.75rem', color: 'var(--gray-600)' }}>{product.category?.name || 'N/A'}</td>
+                          <td style={{ padding: '0.75rem', fontWeight: 600, color: 'var(--error-600)' }}>{formatPrice(product.price)}</td>
+                          <td style={{ padding: '0.75rem', color: 'var(--gray-500)' }}>
+                            {editingDiscount === product.id ? (
+                              <input
+                                type="number"
+                                defaultValue={product.compare_at_price || 0}
+                                onChange={e => setDiscountValues({ ...discountValues, [product.id]: parseFloat(e.target.value) || 0 })}
+                                style={{ width: '100px', padding: '0.25rem', border: '1px solid var(--gray-300)', borderRadius: '4px' }}
+                              />
+                            ) : (
+                              formatPrice(product.compare_at_price || 0)
+                            )}
+                          </td>
+                          <td style={{ padding: '0.75rem' }}>
+                            <span style={{
+                              padding: '0.25rem 0.75rem',
+                              borderRadius: '20px',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              background: 'var(--error-500)20',
+                              color: 'var(--error-600)'
+                            }}>
+                              -{discountPercent}%
+                            </span>
+                          </td>
+                          <td style={{ padding: '0.75rem', display: 'flex', gap: '0.5rem' }}>
+                            {editingDiscount === product.id ? (
+                              <>
+                                <button
+                                  onClick={() => handleUpdateDiscount(product.id)}
+                                  style={{
+                                    padding: '0.5rem',
+                                    background: 'var(--success-100)',
+                                    borderRadius: '6px',
+                                    color: 'var(--success-600)',
+                                    cursor: 'pointer',
+                                    border: 'none'
+                                  }}
+                                  title="Save"
+                                >
+                                  <Check size={16} />
+                                </button>
+                                <button
+                                  onClick={() => setEditingDiscount(null)}
+                                  style={{
+                                    padding: '0.5rem',
+                                    background: 'var(--gray-100)',
+                                    borderRadius: '6px',
+                                    color: 'var(--gray-600)',
+                                    cursor: 'pointer',
+                                    border: 'none'
+                                  }}
+                                  title="Cancel"
+                                >
+                                  <X size={16} />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  onClick={() => setEditingDiscount(product.id)}
+                                  style={{
+                                    padding: '0.5rem',
+                                    background: 'var(--gray-100)',
+                                    borderRadius: '6px',
+                                    color: 'var(--gray-600)',
+                                    cursor: 'pointer',
+                                    border: 'none'
+                                  }}
+                                  title="Edit discount"
+                                >
+                                  <Edit size={16} />
+                                </button>
+                                <button
+                                  onClick={() => handleRemoveDiscount(product.id)}
+                                  style={{
+                                    padding: '0.5rem',
+                                    background: 'var(--error-100)',
+                                    borderRadius: '6px',
+                                    color: 'var(--error-600)',
+                                    cursor: 'pointer',
+                                    border: 'none'
+                                  }}
+                                  title="Remove discount"
+                                >
+                                  <X size={16} />
+                                </button>
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  {products.filter(p => p.compare_at_price && p.compare_at_price > p.price).length === 0 && (
+                    <tr>
+                      <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: 'var(--gray-500)' }}>
+                        No active discounts. Add a compare_at_price to products to create discounts.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Users Tab */}
+        {activeTab === 'users' && (
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '1.5rem',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+          }}>
+            <h2 style={{ fontWeight: 600, marginBottom: '1.5rem' }}>
+              Users ({profiles.length})
+            </h2>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '700px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid var(--gray-100)' }}>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Name</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Email</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Phone</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>City</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Joined</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Admin</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', color: 'var(--gray-500)', fontWeight: 500 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {profiles.map(profile => {
+                    const isUserAdmin = adminUsers.some((au: any) => au.user_id === profile.id)
+                    return (
+                      <tr key={profile.id} style={{ borderBottom: '1px solid var(--gray-100)' }}>
+                        <td style={{ padding: '0.75rem', fontWeight: 500 }}>{profile.full_name || 'N/A'}</td>
+                        <td style={{ padding: '0.75rem', color: 'var(--gray-600)' }}>{profile.email || 'N/A'}</td>
+                        <td style={{ padding: '0.75rem' }}>{profile.phone || 'N/A'}</td>
+                        <td style={{ padding: '0.75rem' }}>{profile.city || 'N/A'}</td>
+                        <td style={{ padding: '0.75rem', color: 'var(--gray-500)' }}>
+                          {profile.created_at ? new Date(profile.created_at).toLocaleDateString() : 'N/A'}
+                        </td>
+                        <td style={{ padding: '0.75rem' }}>
+                          {isUserAdmin ? (
+                            <span style={{
+                              padding: '0.25rem 0.75rem',
+                              borderRadius: '20px',
+                              fontSize: '0.75rem',
+                              fontWeight: 500,
+                              background: 'var(--success-500)20',
+                              color: 'var(--success-600)'
+                            }}>
+                              Admin
+                            </span>
+                          ) : (
+                            <span style={{
+                              padding: '0.25rem 0.75rem',
+                              borderRadius: '20px',
+                              fontSize: '0.75rem',
+                              fontWeight: 500,
+                              background: 'var(--gray-200)',
+                              color: 'var(--gray-600)'
+                            }}>
+                              User
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '0.75rem' }}>
+                          {profile.id !== user?.id && (
+                            <button
+                              onClick={() => handleToggleAdmin(profile.id, isUserAdmin ? 'admin' : undefined)}
+                              style={{
+                                padding: '0.5rem 1rem',
+                                borderRadius: '6px',
+                                background: isUserAdmin ? 'var(--error-100)' : 'var(--success-100)',
+                                color: isUserAdmin ? 'var(--error-600)' : 'var(--success-600)',
+                                fontWeight: 500,
+                                fontSize: '0.875rem',
+                                cursor: 'pointer',
+                                border: 'none'
+                              }}
+                            >
+                              {isUserAdmin ? 'Remove Admin' : 'Make Admin'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

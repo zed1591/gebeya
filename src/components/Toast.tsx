@@ -5,41 +5,43 @@ export type ToastType = 'success' | 'error' | 'info' | 'warning'
 interface ToastProps {
   type: ToastType
   message: string
+  exiting?: boolean
   onClose?: () => void
 }
 
-export default function Toast({ type, message, onClose }: ToastProps) {
+export default function Toast({ type, message, exiting = false, onClose }: ToastProps) {
   const styles = {
     success: {
-      bg: '#dcfce7',
-      border: '#22c55e',
-      text: '#166534',
-      icon: <Check size={20} />
+      bg: 'var(--success-100)',
+      border: 'var(--success-500)',
+      text: 'var(--success-700)',
+      icon: <Check size={20} />,
     },
     error: {
-      bg: '#fee2e2',
-      border: '#ef4444',
-      text: '#991b1b',
-      icon: <AlertCircle size={20} />
+      bg: 'var(--error-50)',
+      border: 'var(--error-500)',
+      text: 'var(--error-700)',
+      icon: <AlertCircle size={20} />,
     },
     warning: {
       bg: '#fef3c7',
-      border: '#f59e0b',
+      border: 'var(--warning-500)',
       text: '#92400e',
-      icon: <AlertTriangle size={20} />
+      icon: <AlertTriangle size={20} />,
     },
     info: {
       bg: '#dbeafe',
-      border: '#3b82f6',
-      text: '#1e3a8a',
-      icon: <Info size={20} />
-    }
+      border: 'var(--info-500)',
+      text: 'var(--info-700)',
+      icon: <Info size={20} />,
+    },
   }
 
   const style = styles[type]
 
   return (
     <div
+      className={exiting ? 'toast-exit' : 'toast-enter'}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -49,8 +51,7 @@ export default function Toast({ type, message, onClose }: ToastProps) {
         border: `1px solid ${style.border}`,
         borderRadius: '8px',
         color: style.text,
-        animation: 'slideIn 0.3s ease-out',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
       }}
     >
       <span style={{ color: style.border }}>{style.icon}</span>
@@ -58,29 +59,20 @@ export default function Toast({ type, message, onClose }: ToastProps) {
       {onClose && (
         <button
           onClick={onClose}
+          aria-label="Dismiss notification"
           style={{
             background: 'none',
             color: style.border,
             fontSize: '1.25rem',
-            cursor: 'pointer'
+            lineHeight: 1,
+            border: 'none',
+            cursor: 'pointer',
+            padding: '0.25rem',
           }}
         >
           ×
         </button>
       )}
-
-      <style>{`
-        @keyframes slideIn {
-          from {
-            transform: translateY(-100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateY(0);
-            opacity: 1;
-          }
-        }
-      `}</style>
     </div>
   )
 }

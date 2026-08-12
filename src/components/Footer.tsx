@@ -14,10 +14,10 @@ export default function Footer() {
       <div className="container" style={{ marginBottom: '3rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '3rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '2rem' }}>
           <div style={{ maxWidth: '500px' }}>
-            <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem', fontFamily: 'var(--font-display)' }}>
+            <h3 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.5rem', fontFamily: 'var(--font-display)' }}>
               Get Exclusive Ethiopian Deals
             </h3>
-            <p style={{ color: 'var(--gray-400)', fontSize: '0.9375rem' }}>
+            <p style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', fontWeight: 500 }}>
               Subscribe to our newsletter and get 10% off your first order of authentic Ethiopian coffee or traditional crafts.
             </p>
           </div>
@@ -28,10 +28,10 @@ export default function Footer() {
               style={{
                 flex: 1, padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)',
                 border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.05)',
-                color: 'white', outline: 'none'
+                color: 'white', outline: 'none', fontWeight: 500
               }}
             />
-            <button className="btn-primary" style={{ padding: '0.75rem 1.5rem' }}>
+            <button className="btn-primary" style={{ padding: '0.75rem 1.5rem', fontWeight: 700 }}>
               Subscribe
             </button>
           </div>
@@ -51,18 +51,18 @@ export default function Footer() {
               </div>
               <span style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>Gebeya</span>
             </div>
-            <p style={{ color: 'var(--gray-400)', lineHeight: 1.6, marginBottom: '1.5rem', maxWidth: '350px', fontSize: '0.9375rem' }}>
+            <p style={{ color: 'var(--gray-400)', lineHeight: 1.6, marginBottom: '1.5rem', maxWidth: '350px', fontSize: '0.9375rem', fontWeight: 500 }}>
               Ethiopia's premier online marketplace. We bridge the gap between local artisans, roasters, and global consumers seeking authentic products.
             </p>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem', fontWeight: 600 }}>
                 <MapPin size={16} color="var(--brand-primary)" /> Bole Sub-city, Addis Ababa, Ethiopia
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem', fontWeight: 600 }}>
                 <Phone size={16} color="var(--brand-primary)" /> +251 911 234 567
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--gray-300)', fontSize: '0.875rem', fontWeight: 600 }}>
                 <Mail size={16} color="var(--brand-primary)" /> support@gebeya.com
               </div>
             </div>
@@ -83,10 +83,10 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 style={{ fontWeight: 700, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Shop</h4>
+            <h4 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Shop</h4>
             <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {['All Products', 'Ethiopian Coffee', 'Traditional Clothing', 'Handicrafts', 'Spices & Food'].map(link => (
-                <Link key={link} to="/products" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', transition: 'color 0.2s' }}
+                <Link key={link} to="/products" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', fontWeight: 600, transition: 'color 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.color = 'var(--brand-primary-light)'}
                   onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>
                   {link}
@@ -96,10 +96,10 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 style={{ fontWeight: 700, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Make Money</h4>
+            <h4 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Make Money</h4>
             <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {['Sell on Gebeya', 'Sell under Accelerator', 'Protect and Build Your Brand', 'Gebeya Global Selling', 'Become an Affiliate'].map(link => (
-                <Link key={link} to="/become-vendor" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', transition: 'color 0.2s' }}
+                <Link key={link} to="/become-vendor" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', fontWeight: 600, transition: 'color 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.color = 'var(--brand-primary-light)'}
                   onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>
                   {link}
@@ -109,10 +109,10 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 style={{ fontWeight: 700, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Let Us Help You</h4>
+            <h4 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.125rem', fontFamily: 'var(--font-display)' }}>Let Us Help You</h4>
             <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {['Your Account', 'Your Orders', 'Shipping Rates & Policies', 'Returns & Replacements', 'Help Center'].map(link => (
-                <Link key={link} to="/account" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', transition: 'color 0.2s' }}
+                <Link key={link} to="/account" style={{ color: 'var(--gray-400)', fontSize: '0.9375rem', fontWeight: 600, transition: 'color 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.color = 'var(--brand-primary-light)'}
                   onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>
                   {link}
@@ -128,11 +128,11 @@ export default function Footer() {
           display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <span style={{ color: 'var(--gray-400)', fontSize: '0.875rem', fontWeight: 600 }}>Secure Payments:</span>
+            <span style={{ color: 'var(--gray-400)', fontSize: '0.875rem', fontWeight: 700 }}>Secure Payments:</span>
             {['Telebirr', 'CBE Birr', 'M-PESA', 'Cash on Delivery'].map(method => (
               <span key={method} style={{
                 padding: '0.4rem 0.8rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600, color: 'white'
+                borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, color: 'white'
               }}>
                 {method}
               </span>
@@ -140,13 +140,13 @@ export default function Footer() {
           </div>
           
           <div style={{ display: 'flex', gap: '1.5rem' }}>
-            <a href="#" style={{ color: 'var(--gray-400)', fontSize: '0.875rem', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'white'} onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>Conditions of Use</a>
-            <a href="#" style={{ color: 'var(--gray-400)', fontSize: '0.875rem', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'white'} onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>Privacy Notice</a>
+            <a href="#" style={{ color: 'var(--gray-400)', fontSize: '0.875rem', fontWeight: 600, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'white'} onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>Conditions of Use</a>
+            <a href="#" style={{ color: 'var(--gray-400)', fontSize: '0.875rem', fontWeight: 600, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'white'} onMouseLeave={e => e.currentTarget.style.color = 'var(--gray-400)'}>Privacy Notice</a>
           </div>
         </div>
 
         <div style={{ textAlign: 'center', paddingBottom: '2rem' }}>
-          <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>
+          <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem', fontWeight: 600 }}>
             © {new Date().getFullYear()} Gebeya Marketplace. All rights reserved. Designed for Ethiopia.
           </p>
         </div>

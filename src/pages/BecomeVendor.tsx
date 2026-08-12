@@ -1,24 +1,58 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Store, MapPin, Phone, Mail, ArrowLeft, CheckCircle } from 'lucide-react'
+import { Store, MapPin, Phone, Mail, ArrowLeft, CheckCircle, AlertCircle, FileText, Building2, Globe, Users, Clock } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+
+type VendorStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
 export default function BecomeVendor() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [vendorStatus, setVendorStatus] = useState<VendorStatus>('none')
+  const [rejectionReason, setRejectionReason] = useState('')
   const [formData, setFormData] = useState({
     shop_name: '',
     description: '',
+    business_type: '',
+    years_in_business: '',
+    tax_id: '',
+    website: '',
     location: '',
     city: 'Addis Ababa',
     phone: '',
-    email: user?.email || ''
+    email: user?.email || '',
+    product_categories: ''
   })
 
   const cities = ['Addis Ababa', 'Dire Dawa', 'Bahir Dar', 'Gondar', 'Mekelle', 'Hawassa', 'Jimma', 'Harar']
+  const businessTypes = ['Individual', 'Registered Business', 'Cooperative', 'Importer/Exporter', 'Manufacturer']
+
+  useEffect(() => {
+    const checkVendorStatus = async () => {
+      if (!user) return
+      const { data } = await supabase
+        .from('vendors')
+        .select('status, is_approved, rejection_reason')
+        .eq('user_id', user.id)
+        .single()
+
+      if (data) {
+        if (data.status === 'rejected') {
+          setVendorStatus('rejected')
+          setRejectionReason(data.rejection_reason || '')
+        } else if (data.is_approved || data.status === 'approved') {
+          setVendorStatus('approved')
+        } else {
+          setVendorStatus('pending')
+        }
+      }
+    }
+
+    checkVendorStatus()
+  }, [user])
 
   const generateSlug = (name: string) => {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -32,6 +66,23 @@ export default function BecomeVendor() {
     }
 
     setLoading(true)
+
+    const { data: existingVendor } = await supabase
+      .from('vendors')
+      .select('id, status')
+      .eq('user_id', user.id)
+      .single()
+
+    if (existingVendor) {
+      setLoading(false)
+      if (existingVendor.status === 'rejected') {
+        setVendorStatus('rejected')
+      } else {
+        setVendorStatus('pending')
+      }
+      return
+    }
+
     const slug = generateSlug(formData.shop_name)
 
     const { error } = await supabase
@@ -41,10 +92,15 @@ export default function BecomeVendor() {
         shop_name: formData.shop_name,
         shop_slug: slug,
         description: formData.description,
+        business_type: formData.business_type,
+        years_in_business: formData.years_in_business ? parseInt(formData.years_in_business) : null,
+        tax_id: formData.tax_id,
+        website: formData.website,
         location: formData.location,
         city: formData.city,
         phone: formData.phone,
-        email: formData.email
+        email: formData.email,
+        status: 'pending'
       })
 
     setLoading(false)
@@ -55,7 +111,83 @@ export default function BecomeVendor() {
     }
   }
 
-  if (submitted) {
+  if (!user) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <div style={{
+          textAlign: 'center',
+          maxWidth: '500px',
+          background: 'white',
+          padding: '3rem',
+          borderRadius: '16px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+        }}>
+          <Store size={48} color="var(--brand-primary)" style={{ marginBottom: '1rem' }} />
+          <h2 style={{ marginBottom: '1rem' }}>Become a Vendor</h2>
+          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>
+            You need an account to apply as a vendor on Ethiopia's marketplace.
+          </p>
+          <Link to="/auth?redirect=/become-vendor">
+            <button style={{
+              padding: '0.75rem 2rem',
+              background: 'var(--primary-600)',
+              color: 'white',
+              borderRadius: '8px',
+              fontWeight: 600
+            }}>
+              Sign In / Sign Up
+            </button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (submitted || vendorStatus === 'pending') {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <div style={{
+          textAlign: 'center',
+          maxWidth: '500px',
+          background: 'white',
+          padding: '3rem',
+          borderRadius: '16px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+        }}>
+          <div style={{
+            width: '80px',
+            height: '80px',
+            background: 'var(--warning-500)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.5rem'
+          }}>
+            <Clock size={40} color="white" />
+          </div>
+          <h2 style={{ marginBottom: '1rem' }}>Application Under Review</h2>
+          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
+            Thank you for applying to become a vendor on Gebeya. Our team will review your application within 24-48 hours.
+            You'll receive an email once your application is approved.
+          </p>
+          <Link to="/">
+            <button style={{
+              padding: '0.75rem 1.5rem',
+              background: 'var(--gray-200)',
+              color: 'var(--gray-800)',
+              borderRadius: '8px',
+              fontWeight: 600
+            }}>
+              Return Home
+            </button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (vendorStatus === 'approved') {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
         <div style={{
@@ -78,11 +210,11 @@ export default function BecomeVendor() {
           }}>
             <CheckCircle size={40} color="white" />
           </div>
-          <h2 style={{ marginBottom: '1rem' }}>Application Submitted!</h2>
+          <h2 style={{ marginBottom: '1rem' }}>You're an Approved Vendor!</h2>
           <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
-            Thank you for applying to become a vendor on Gebeya. Our team will review your application within 24-48 hours. You'll receive an email once approved.
+            Your vendor account is active. Go to your dashboard to start adding products and managing your shop.
           </p>
-          <Link to="/">
+          <Link to="/vendor-dashboard">
             <button style={{
               padding: '0.75rem 1.5rem',
               background: 'var(--primary-600)',
@@ -90,7 +222,7 @@ export default function BecomeVendor() {
               borderRadius: '8px',
               fontWeight: 600
             }}>
-              Return Home
+              Go to Dashboard
             </button>
           </Link>
         </div>
@@ -98,9 +230,61 @@ export default function BecomeVendor() {
     )
   }
 
+  if (vendorStatus === 'rejected') {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <div style={{
+          textAlign: 'center',
+          maxWidth: '500px',
+          background: 'white',
+          padding: '3rem',
+          borderRadius: '16px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+        }}>
+          <div style={{
+            width: '80px',
+            height: '80px',
+            background: 'var(--error-500)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.5rem'
+          }}>
+            <AlertCircle size={40} color="white" />
+          </div>
+          <h2 style={{ marginBottom: '1rem' }}>Application Not Approved</h2>
+          <p style={{ color: 'var(--gray-600)', marginBottom: '0.5rem', lineHeight: 1.6 }}>
+            Unfortunately, your vendor application was not approved at this time.
+          </p>
+          {rejectionReason && (
+            <p style={{ color: 'var(--error-600)', marginBottom: '1.5rem', fontWeight: 500 }}>
+              Reason: {rejectionReason}
+            </p>
+          )}
+          <p style={{ color: 'var(--gray-500)', marginBottom: '2rem', fontSize: '0.875rem' }}>
+            You may update your application details and try again, or contact support for more information.
+          </p>
+          <button
+            onClick={() => setVendorStatus('none')}
+            style={{
+              padding: '0.75rem 1.5rem',
+              background: 'var(--primary-600)',
+              color: 'white',
+              borderRadius: '8px',
+              fontWeight: 600
+            }}
+          >
+            Update Application
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)', padding: '2rem 0' }}>
-      <div className="container" style={{ maxWidth: '700px' }}>
+      <div className="container" style={{ maxWidth: '750px' }}>
         <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--gray-600)' }}>
           <ArrowLeft size={20} />
           Back to Home
@@ -125,77 +309,176 @@ export default function BecomeVendor() {
             }}>
               <Store size={28} color="var(--primary-600)" />
             </div>
-            <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Become a Vendor</h1>
-            <p style={{ color: 'var(--gray-500)' }}>Start selling your products on Ethiopia's marketplace</p>
+            <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Vendor Application</h1>
+            <p style={{ color: 'var(--gray-500)' }}>Complete the form below to start selling on Ethiopia's marketplace</p>
           </div>
 
-          {!user ? (
-            <div style={{ textAlign: 'center', padding: '2rem', background: 'var(--gray-50)', borderRadius: '12px' }}>
-              <p style={{ marginBottom: '1rem' }}>You need an account to become a vendor</p>
-              <Link to="/auth?redirect=/become-vendor">
-                <button style={{
-                  padding: '0.75rem 2rem',
-                  background: 'var(--primary-600)',
-                  color: 'white',
-                  borderRadius: '8px',
-                  fontWeight: 600
-                }}>
-                  Sign In / Sign Up
-                </button>
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                  Shop Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.shop_name}
-                  onChange={e => setFormData({ ...formData, shop_name: e.target.value })}
-                  placeholder="e.g., Addis Coffee Roasters"
-                  style={{
-                    width: '100%',
-                    padding: '0.875rem 1rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '8px',
-                    fontSize: '1rem'
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                  Shop Description
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Tell customers about your shop and products..."
-                  style={{
-                    width: '100%',
-                    padding: '0.875rem 1rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '8px',
-                    fontSize: '1rem',
-                    minHeight: '100px',
-                    resize: 'vertical'
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+          <form onSubmit={handleSubmit}>
+            {/* Business Information */}
+            <div style={{ marginBottom: '2rem' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Building2 size={18} color="var(--brand-primary)" />
+                Business Information
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    <MapPin size={14} style={{ marginRight: '0.25rem' }} />
-                    City *
+                    Shop Name <span style={{ color: 'var(--error-500)' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.shop_name}
+                    onChange={e => setFormData({ ...formData, shop_name: e.target.value })}
+                    placeholder="e.g., Addis Coffee Roasters"
+                    style={{
+                      width: '100%',
+                      padding: '0.875rem 1rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '8px',
+                      fontSize: '1rem'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                    Business Type <span style={{ color: 'var(--error-500)' }}>*</span>
                   </label>
                   <select
+                    required
+                    value={formData.business_type}
+                    onChange={e => setFormData({ ...formData, business_type: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '0.875rem 1rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '8px',
+                      fontSize: '1rem',
+                      background: 'white'
+                    }}
+                  >
+                    <option value="">Select business type</option>
+                    {businessTypes.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Years in Business</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.years_in_business}
+                      onChange={e => setFormData({ ...formData, years_in_business: e.target.value })}
+                      placeholder="e.g., 3"
+                      style={{
+                        width: '100%',
+                        padding: '0.875rem 1rem',
+                        border: '1px solid var(--gray-200)',
+                        borderRadius: '8px',
+                        fontSize: '1rem'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Tax ID / Business Reg. No.</label>
+                    <input
+                      type="text"
+                      value={formData.tax_id}
+                      onChange={e => setFormData({ ...formData, tax_id: e.target.value })}
+                      placeholder="Optional"
+                      style={{
+                        width: '100%',
+                        padding: '0.875rem 1rem',
+                        border: '1px solid var(--gray-200)',
+                        borderRadius: '8px',
+                        fontSize: '1rem'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                    Shop Description <span style={{ color: 'var(--error-500)' }}>*</span>
+                  </label>
+                  <textarea
+                    required
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Tell customers about your shop, products, and what makes you unique..."
+                    style={{
+                      width: '100%',
+                      padding: '0.875rem 1rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '8px',
+                      fontSize: '1rem',
+                      minHeight: '100px',
+                      resize: 'vertical'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                    <Globe size={16} />
+                    Website / Social Media
+                  </label>
+                  <input
+                    type="url"
+                    value={formData.website}
+                    onChange={e => setFormData({ ...formData, website: e.target.value })}
+                    placeholder="https://your-shop.com or Instagram/Facebook page"
+                    style={{
+                      width: '100%',
+                      padding: '0.875rem 1rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '8px',
+                      fontSize: '1rem'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                    <FileText size={16} />
+                    Product Categories You'll Sell
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.product_categories}
+                    onChange={e => setFormData({ ...formData, product_categories: e.target.value })}
+                    placeholder="e.g., Coffee, Textiles, Handicrafts"
+                    style={{
+                      width: '100%',
+                      padding: '0.875rem 1rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '8px',
+                      fontSize: '1rem'
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Contact & Location */}
+            <div style={{ marginBottom: '2rem' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <MapPin size={18} color="var(--brand-primary)" />
+                Contact & Location
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                    City <span style={{ color: 'var(--error-500)' }}>*</span>
+                  </label>
+                  <select
+                    required
                     value={formData.city}
                     onChange={e => setFormData({ ...formData, city: e.target.value })}
-                    required
                     style={{
                       width: '100%',
                       padding: '0.875rem 1rem',
@@ -211,9 +494,7 @@ export default function BecomeVendor() {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    Specific Area/Location
-                  </label>
+                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Specific Area/Location</label>
                   <input
                     type="text"
                     value={formData.location}
@@ -229,12 +510,11 @@ export default function BecomeVendor() {
                   />
                 </div>
               </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    <Phone size={14} style={{ marginRight: '0.25rem' }} />
-                    Phone Number *
+                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                    <Phone size={16} />
+                    Phone Number <span style={{ color: 'var(--error-500)' }}>*</span>
                   </label>
                   <input
                     type="tel"
@@ -252,9 +532,9 @@ export default function BecomeVendor() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    <Mail size={14} style={{ marginRight: '0.25rem' }} />
-                    Business Email *
+                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                    <Mail size={16} />
+                    Business Email <span style={{ color: 'var(--error-500)' }}>*</span>
                   </label>
                   <input
                     type="email"
@@ -272,41 +552,45 @@ export default function BecomeVendor() {
                   />
                 </div>
               </div>
+            </div>
 
-              <div style={{
-                background: 'var(--primary-50)',
+            {/* What happens next */}
+            <div style={{
+              background: 'var(--primary-50)',
+              padding: '1.25rem',
+              borderRadius: '8px',
+              marginBottom: '1.5rem'
+            }}>
+              <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Users size={18} color="var(--brand-primary)" />
+                What happens next?
+              </h4>
+              <ul style={{ color: 'var(--gray-600)', fontSize: '0.875rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
+                <li>Our team reviews your application (24-48 hours)</li>
+                <li>Once approved, you can add products immediately</li>
+                <li>Set up your payment details for payouts</li>
+                <li>Start selling to customers across Ethiopia!</li>
+              </ul>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: '100%',
                 padding: '1rem',
+                background: 'var(--gray-900)',
+                color: 'white',
                 borderRadius: '8px',
-                marginBottom: '1.5rem'
-              }}>
-                <h4 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>What happens next?</h4>
-                <ul style={{ color: 'var(--gray-600)', fontSize: '0.875rem', paddingLeft: '1.25rem' }}>
-                  <li>Our team reviews your application (24-48 hours)</li>
-                  <li>Once approved, you can add products immediately</li>
-                  <li>Set up your payment details for payouts</li>
-                  <li>Start selling to customers across Ethiopia!</li>
-                </ul>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  background: 'var(--gray-900)',
-                  color: 'white',
-                  borderRadius: '8px',
-                  fontWeight: 600,
-                  fontSize: '1rem',
-                  cursor: loading ? 'wait' : 'pointer',
-                  opacity: loading ? 0.7 : 1
-                }}
-              >
-                {loading ? 'Submitting...' : 'Submit Application'}
-              </button>
-            </form>
-          )}
+                fontWeight: 600,
+                fontSize: '1rem',
+                cursor: loading ? 'wait' : 'pointer',
+                opacity: loading ? 0.7 : 1
+              }}
+            >
+              {loading ? 'Submitting...' : 'Submit Vendor Application'}
+            </button>
+          </form>
         </div>
       </div>
     </div>

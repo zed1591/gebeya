@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Mail, Phone, MapPin, Clock, Send, MessageCircle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useToast } from '../hooks/useToast'
 
 export default function Contact() {
+  const { showToast } = useToast()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -9,15 +12,32 @@ export default function Contact() {
     message: ''
   })
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // In production, this would send to an API
-    setSubmitted(true)
-    setTimeout(() => {
+    setSaving(true)
+    try {
+      const { error } = await supabase.from('contacts').insert({
+        name: formData.name,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message
+      })
+
+      if (error) throw error
+
+      setSubmitted(true)
+      showToast('success', 'Message sent successfully!')
       setFormData({ name: '', email: '', subject: '', message: '' })
-      setSubmitted(false)
-    }, 3000)
+      setTimeout(() => {
+        setSubmitted(false)
+      }, 5000)
+    } catch (err) {
+      showToast('error', 'Failed to send message. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const contactInfo = [
@@ -170,10 +190,11 @@ export default function Contact() {
 
                 <button
                   type="submit"
+                  disabled={saving}
                   style={{
                     width: '100%',
                     padding: '1rem',
-                    background: 'var(--primary-600)',
+                    background: saving ? 'var(--gray-400)' : 'var(--primary-600)',
                     color: 'white',
                     borderRadius: '8px',
                     fontWeight: 600,
@@ -182,11 +203,11 @@ export default function Contact() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
-                    cursor: 'pointer'
+                    cursor: saving ? 'not-allowed' : 'pointer',
+                    opacity: saving ? 0.7 : 1
                   }}
                 >
-                  <Send size={18} />
-                  Send Message
+                  {saving ? 'Sending...' : <><Send size={18} /> Send Message</>}
                 </button>
               </form>
             )}

@@ -2,29 +2,60 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ShoppingBag, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { supabase } from '../lib/supabase'
+import { useToast } from '../hooks/useToast'
+
+type AuthStep = 'form' | 'preferences' | 'success' | 'forgot-password'
 
 export default function Auth() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { signIn, signUp, user, loading: authLoading } = useAuth()
+  const { showToast } = useToast()
+  const redirectPath = searchParams.get('redirect') || '/'
   const [isRegister, setIsRegister] = useState(searchParams.get('mode') === 'register')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [authStep, setAuthStep] = useState<AuthStep>('form')
+  const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     fullName: ''
   })
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
-    if (user && !authLoading) {
-      navigate('/account')
+    if (user && !authLoading && authStep === 'success') {
+      navigate(redirectPath)
     }
-  }, [user, authLoading, navigate])
+  }, [user, authLoading, navigate, authStep, redirectPath])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!loading) return
+    const timeout = setTimeout(() => {
+      setLoading(false)
+    }, 10000)
+    return () => clearTimeout(timeout)
+  }, [loading])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowForm(true), 4000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      const { data } = await supabase.from('categories').select('id, name')
+      if (data) setCategories(data)
+    }
+    fetchCategories()
+  }, [])
+
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
@@ -45,7 +76,8 @@ export default function Auth() {
           }
           throw error
         }
-        setSuccess('Account created successfully! Please check your email to verify your account, or sign in if email confirmation is disabled.')
+        setAuthStep('preferences')
+        showToast('success', 'Account created! Tell us about your preferences.')
       } else {
         const { error } = await signIn(formData.email, formData.password)
         if (error) {
@@ -54,7 +86,8 @@ export default function Auth() {
           }
           throw error
         }
-        navigate('/account')
+        setLoading(false)
+        navigate(redirectPath)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
@@ -63,7 +96,56 @@ export default function Auth() {
     }
   }
 
-  if (authLoading) {
+  const handleSavePreferences = async () => {
+    if (!user) return
+    setLoading(true)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          preferences: { favorite_categories: selectedCategories }
+        })
+
+      if (error) throw error
+      setAuthStep('success')
+      showToast('success', 'Preferences saved!')
+    } catch (err) {
+      showToast('error', 'Failed to save preferences')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    setSuccess('')
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
+        redirectTo: window.location.origin + '/auth'
+      })
+
+      if (error) throw error
+      setSuccess('Password reset link sent! Check your email and follow the instructions.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send reset link')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleCategory = (catId: string) => {
+    setSelectedCategories(prev =>
+      prev.includes(catId)
+        ? prev.filter(id => id !== catId)
+        : [...prev, catId]
+    )
+  }
+
+  if (authLoading && !showForm) {
     return (
       <div style={{
         minHeight: 'calc(100vh - 64px)',
@@ -71,7 +153,275 @@ export default function Auth() {
         alignItems: 'center',
         justifyContent: 'center'
       }}>
-        <Loader2 size={32} className="spin" style={{ animation: 'spin 1s linear infinite' }} />
+        <Loader2 size={32} className="spin" />
+      </div>
+    )
+  }
+
+  if (authStep === 'success') {
+    return (
+      <div style={{
+        minHeight: 'calc(100vh - 64px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem 1rem',
+        background: 'linear-gradient(135deg, var(--primary-50), var(--secondary-50))'
+      }}>
+        <div style={{
+          background: 'white',
+          borderRadius: '16px',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
+          padding: '2.5rem',
+          width: '100%',
+          maxWidth: '420px',
+          textAlign: 'center'
+        }}>
+          <div style={{
+            width: '64px',
+            height: '64px',
+            background: 'var(--success-100)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1rem'
+          }}>
+            <ShoppingBag size={32} color="var(--success-600)" />
+          </div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Welcome to Gebeya!</h1>
+          <p style={{ color: 'var(--gray-500)', marginBottom: '2rem' }}>
+            We'll personalize your experience based on your preferences.
+          </p>
+          <button
+            onClick={() => navigate('/')}
+            className="btn-primary"
+            style={{ width: '100%', padding: '1rem' }}
+          >
+            Start Shopping
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (authStep === 'forgot-password') {
+    return (
+      <div style={{
+        minHeight: 'calc(100vh - 64px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem 1rem',
+        background: 'linear-gradient(135deg, var(--primary-50), var(--secondary-50))'
+      }}>
+        <div style={{
+          background: 'white',
+          borderRadius: '16px',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
+          padding: '2.5rem',
+          width: '100%',
+          maxWidth: '420px'
+        }}>
+          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Reset Password</h1>
+            <p style={{ color: 'var(--gray-500)' }}>
+              Enter your email and we'll send you a link to reset your password.
+            </p>
+          </div>
+
+          {error && (
+            <div style={{
+              background: '#fee2e2',
+              color: '#dc2626',
+              padding: '0.75rem 1rem',
+              borderRadius: '8px',
+              marginBottom: '1.5rem',
+              fontSize: '0.875rem',
+              border: '1px solid #fecaca'
+            }}>
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div style={{
+              background: '#dcfce7',
+              color: '#16a34a',
+              padding: '0.75rem 1rem',
+              borderRadius: '8px',
+              marginBottom: '1.5rem',
+              fontSize: '0.875rem',
+              border: '1px solid #bbf7d0'
+            }}>
+              {success}
+            </div>
+          )}
+
+          <form onSubmit={handleForgotPassword}>
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={{
+                display: 'block',
+                fontWeight: 500,
+                marginBottom: '0.5rem',
+                color: 'var(--gray-700)'
+              }}>
+                Email
+              </label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                required
+                style={{
+                  width: '100%',
+                  padding: '0.875rem 1rem',
+                  border: '1px solid var(--gray-200)',
+                  borderRadius: '8px',
+                  fontSize: '1rem',
+                  outline: 'none',
+                  transition: 'border-color 0.2s'
+                }}
+                onFocus={e => e.target.style.borderColor = 'var(--primary-500)'}
+                onBlur={e => e.target.style.borderColor = 'var(--gray-200)'}
+                placeholder="you@example.com"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: '100%',
+                padding: '1.25rem',
+                background: loading ? 'var(--gray-400)' : 'var(--color-primary)',
+                color: 'white',
+                borderRadius: '12px',
+                fontWeight: 700,
+                fontSize: '1.125rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
+                border: 'none',
+                marginTop: '0.5rem'
+              }}
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={22} className="spin" />
+                  Sending...
+                </>
+              ) : 'Send Reset Link'}
+            </button>
+          </form>
+
+          <p style={{
+            textAlign: 'center',
+            marginTop: '1.5rem',
+            color: 'var(--gray-500)',
+            fontSize: '0.9375rem'
+          }}>
+            Remember your password?{' '}
+            <button
+              onClick={() => {
+                setAuthStep('form')
+                setError('')
+                setSuccess('')
+              }}
+              style={{
+                color: 'var(--primary-600)',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: '1rem',
+                textDecoration: 'underline',
+                background: 'none',
+                border: 'none',
+                padding: 0
+              }}
+            >
+              Sign In
+            </button>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (authStep === 'preferences') {
+    return (
+      <div style={{
+        minHeight: 'calc(100vh - 64px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem 1rem',
+        background: 'linear-gradient(135deg, var(--primary-50), var(--secondary-50))'
+      }}>
+        <div style={{
+          background: 'white',
+          borderRadius: '16px',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
+          padding: '2.5rem',
+          width: '100%',
+          maxWidth: '500px'
+        }}>
+          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Customize Your Experience</h1>
+            <p style={{ color: 'var(--gray-500)' }}>
+              Select categories you're interested in (optional). We'll show you relevant products.
+            </p>
+          </div>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+            gap: '0.75rem',
+            marginBottom: '2rem'
+          }}>
+            {categories.map(cat => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => toggleCategory(cat.id)}
+                style={{
+                  padding: '0.75rem',
+                  border: selectedCategories.includes(cat.id) ? '2px solid var(--primary-600)' : '1px solid var(--gray-200)',
+                  borderRadius: '8px',
+                  background: selectedCategories.includes(cat.id) ? 'var(--primary-50)' : 'white',
+                  color: selectedCategories.includes(cat.id) ? 'var(--primary-700)' : 'var(--gray-700)',
+                  fontWeight: selectedCategories.includes(cat.id) ? 600 : 400,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: '1rem' }}>
+            <button
+              type="button"
+              onClick={() => setAuthStep('form')}
+              className="btn-secondary"
+              style={{ flex: 1, padding: '1rem', justifyContent: 'center' }}
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={handleSavePreferences}
+              disabled={loading}
+              className="btn-primary"
+              style={{ flex: 1, padding: '1rem', justifyContent: 'center' }}
+            >
+              {loading ? <Loader2 size={20} className="spin" /> : 'Continue'}
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
@@ -141,7 +491,7 @@ export default function Auth() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleAuth}>
           {isRegister && (
             <div style={{ marginBottom: '1rem' }}>
               <label style={{
@@ -250,27 +600,58 @@ export default function Auth() {
             </div>
           </div>
 
+          {!isRegister && (
+            <p style={{
+              textAlign: 'right',
+              marginBottom: '1.5rem'
+            }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthStep('forgot-password')
+                  setError('')
+                  setSuccess('')
+                }}
+                style={{
+                  color: 'var(--primary-600)',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontSize: '0.875rem',
+                  textDecoration: 'underline',
+                  background: 'none',
+                  border: 'none',
+                  padding: 0
+                }}
+              >
+                Forgot password?
+              </button>
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}
             style={{
               width: '100%',
-              padding: '1rem',
-              background: loading ? 'var(--gray-400)' : 'var(--primary-600)',
+              padding: '1.25rem',
+              background: loading ? 'var(--gray-400)' : 'var(--color-primary)',
               color: 'white',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '1rem',
+              borderRadius: '12px',
+              fontWeight: 700,
+              fontSize: '1.125rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '0.5rem',
-              cursor: loading ? 'not-allowed' : 'pointer'
+              gap: '0.75rem',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
+              border: 'none',
+              marginTop: '0.5rem'
             }}
           >
             {loading ? (
               <>
-                <Loader2 size={20} className="spin" style={{ animation: 'spin 1s linear infinite' }} />
+                <Loader2 size={22} className="spin" />
                 Please wait...
               </>
             ) : isRegister ? 'Create Account' : 'Sign In'}
@@ -280,7 +661,8 @@ export default function Auth() {
         <p style={{
           textAlign: 'center',
           marginTop: '1.5rem',
-          color: 'var(--gray-500)'
+          color: 'var(--gray-500)',
+          fontSize: '0.9375rem'
         }}>
           {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
           <button
@@ -288,22 +670,23 @@ export default function Auth() {
               setIsRegister(!isRegister)
               setError('')
               setSuccess('')
+              setAuthStep('form')
             }}
             style={{
               color: 'var(--primary-600)',
-              fontWeight: 500,
-              cursor: 'pointer'
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontSize: '1rem',
+              textDecoration: 'underline',
+              background: 'none',
+              border: 'none',
+              padding: 0
             }}
           >
             {isRegister ? 'Sign In' : 'Create Account'}
           </button>
         </p>
       </div>
-
-      <style>{`
-        .spin { animation: spin 1s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
     </div>
   )
 }

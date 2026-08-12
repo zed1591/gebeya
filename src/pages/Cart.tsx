@@ -1,37 +1,27 @@
-import { Link } from 'react-router-dom'
-import { Trash2, ShoppingBag, ArrowRight, ShieldCheck, Info } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ShoppingBag, ShieldCheck, Info } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
+import { useWishlist } from '../hooks/useWishlist'
+import { useToast } from '../hooks/useToast'
+import { formatPrice } from '../lib/utils'
+import ImageWithFallback from '../components/ImageWithFallback'
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeFromCart, total, itemCount } = useCart()
+  const { addToWishlist } = useWishlist()
   const { user } = useAuth()
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      style: 'currency',
-      currency: 'ETB',
-      minimumFractionDigits: 0
-    }).format(price)
-  }
+  const { showToast } = useToast()
+  const navigate = useNavigate()
 
   if (!user) {
-    return (
-      <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', padding: '4rem 0' }}>
-        <div className="container" style={{ textAlign: 'center', maxWidth: '500px', margin: '0 auto', background: 'white', padding: '3rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
-          <ShoppingBag size={64} color="var(--brand-primary)" style={{ marginBottom: '1.5rem', margin: '0 auto' }} />
-          <h1 style={{ marginBottom: '1rem', fontSize: '1.5rem', fontWeight: 700 }}>Sign in to your account</h1>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>
-            View your cart, saved items, and proceed to checkout securely.
-          </p>
-          <Link to="/auth">
-            <button className="btn-accent" style={{ width: '100%' }}>
-              Sign In to Continue
-            </button>
-          </Link>
-        </div>
-      </div>
-    )
+    navigate('/auth')
+    return null
+  }
+
+  const handleSaveForLater = async (productId: string) => {
+    await addToWishlist(productId)
+    showToast('success', 'Saved to wishlist')
   }
 
   if (loading) {
@@ -87,55 +77,65 @@ export default function Cart() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               {items.map(item => (
                 <div key={item.id} style={{ display: 'flex', gap: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--gray-100)' }}>
-                  
-                  {/* Checkbox & Image */}
-                  <div style={{ display: 'flex', gap: '1rem', flexShrink: 0 }}>
-                    <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)', marginTop: '0.5rem', width: '16px', height: '16px' }} />
-                    <Link to={`/product/${item.product_id}`} style={{ width: '140px', height: '140px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-                      <img src={item.product?.image_url} alt={item.product?.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                    </Link>
-                  </div>
-
-                  {/* Details */}
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                      <Link to={`/product/${item.product_id}`}>
-                        <h3 className="line-clamp-2" style={{ fontWeight: 600, fontSize: '1.125rem', color: 'var(--gray-900)', lineHeight: 1.4, marginBottom: '0.25rem' }}>
-                          {item.product?.name}
-                        </h3>
+                   
+                   {/* Checkbox & Image */}
+                   <div style={{ display: 'flex', gap: '1rem', flexShrink: 0 }}>
+                     <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)', marginTop: '0.5rem', width: '16px', height: '16px' }} />
+                      <Link to={`/product/${item.product_id}`} style={{ width: '140px', height: '140px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                        <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                       </Link>
-                      <div style={{ fontWeight: 700, fontSize: '1.25rem', color: 'var(--gray-900)' }}>
-                        {formatPrice((item.product?.price || 0) * item.quantity)}
-                      </div>
-                    </div>
-                    
-                    <div style={{ color: 'var(--success-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>In Stock</div>
-                    <div style={{ color: 'var(--gray-600)', fontSize: '0.75rem', marginBottom: '1rem' }}>
-                      Eligible for FREE Shipping <br />
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
-                        <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} /> This is a gift <span style={{ color: 'var(--brand-primary)' }}>Learn more</span>
-                      </span>
-                    </div>
+                   </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 'auto' }}>
-                      <select 
-                        value={item.quantity}
-                        onChange={e => updateQuantity(item.id, Number(e.target.value))}
-                        style={{ padding: '0.375rem 1rem 0.375rem 0.5rem', background: 'var(--gray-50)', border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-md)', outline: 'none', boxShadow: 'var(--shadow-xs)' }}
-                      >
-                        {[...Array(Math.min(10, item.product?.stock || 0))].map((_, i) => (
-                          <option key={i+1} value={i+1}>Qty: {i+1}</option>
-                        ))}
-                      </select>
-                      
-                      <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                      <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem' }}>Delete</button>
-                      <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                      <button style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem' }}>Save for later</button>
-                      <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                      <button style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem' }}>Share</button>
-                    </div>
-                  </div>
+                   {/* Details */}
+                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
+                       <Link to={`/product/${item.product_id}`}>
+                         <h3 className="line-clamp-2" style={{ fontWeight: 600, fontSize: '1.125rem', color: 'var(--gray-900)', lineHeight: 1.4, marginBottom: '0.25rem' }}>
+                           {item.product?.name}
+                         </h3>
+                       </Link>
+                       <div style={{ fontWeight: 700, fontSize: '1.25rem', color: 'var(--gray-900)' }}>
+                         {formatPrice((item.product?.price || 0) * item.quantity)}
+                       </div>
+                     </div>
+                     
+                      {item.product?.stock === 0 ? (
+                        <div style={{ color: 'var(--error-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Sold out</div>
+                      ) : item.product?.stock <= 10 ? (
+                        <div style={{ color: 'var(--warning-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Only {item.product?.stock} left</div>
+                      ) : (
+                        <div style={{ color: 'var(--success-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>In Stock</div>
+                      )}
+                      <div style={{ color: 'var(--gray-600)', fontSize: '0.75rem', marginBottom: '1rem' }}>
+                        Eligible for FREE Shipping <br />
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
+                          <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} /> This is a gift <span style={{ color: 'var(--brand-primary)' }}>Learn more</span>
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 'auto' }}>
+                        <select 
+                          value={item.quantity}
+                          onChange={e => updateQuantity(item.id, Number(e.target.value))}
+                          disabled={item.product?.stock === 0}
+                          style={{ padding: '0.375rem 1rem 0.375rem 0.5rem', background: 'var(--gray-50)', border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-md)', outline: 'none', boxShadow: 'var(--shadow-xs)', opacity: item.product?.stock === 0 ? 0.5 : 1, cursor: item.product?.stock === 0 ? 'not-allowed' : 'pointer' }}
+                        >
+                          {item.product?.stock > 0 ? [...Array(Math.min(10, item.product.stock))].map((_, i) => (
+                            <option key={i+1} value={i+1}>Qty: {i+1}</option>
+                          )) : null}
+                        </select>
+                       
+                       <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                       <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Delete</button>
+                       <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                       <button onClick={() => handleSaveForLater(item.product_id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Save for later</button>
+                        <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                        <button onClick={() => {
+                          const shareData = { title: item.product?.name || 'Product', text: 'Check out this product on Gebeya', url: window.location.origin + '/product/' + item.product_id }
+                          if (navigator.share) { navigator.share(shareData).catch(() => {}) } else { navigator.clipboard.writeText(shareData.url).then(() => showToast('success', 'Link copied to clipboard')) }
+                        }} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Share</button>
+                     </div>
+                   </div>
                 </div>
               ))}
             </div>
@@ -147,51 +147,51 @@ export default function Cart() {
           {/* Right Column: Checkout Box */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div style={{ background: 'white', borderRadius: 'var(--radius-lg)', padding: '1.5rem', position: 'sticky', top: '100px', boxShadow: 'var(--shadow-sm)' }}>
-              
-              {/* Progress to Free Shipping */}
-              {total < freeShippingThreshold ? (
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
-                    <Info size={16} /> Add {formatPrice(freeShippingThreshold - total)} for FREE Shipping
-                  </div>
-                  <div style={{ width: '100%', height: '8px', background: 'var(--gray-200)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{ width: `${progressToFreeShipping}%`, height: '100%', background: 'var(--success-500)', transition: 'width 0.3s ease' }} />
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
-                  <ShieldCheck size={18} /> Your order qualifies for FREE Shipping
-                </div>
-              )}
+               
+               {/* Progress to Free Shipping */}
+               {total < freeShippingThreshold ? (
+                 <div style={{ marginBottom: '1.5rem' }}>
+                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+                     <Info size={16} /> Add {formatPrice(freeShippingThreshold - total)} for FREE Shipping
+                   </div>
+                   <div style={{ width: '100%', height: '8px', background: 'var(--gray-200)', borderRadius: '4px', overflow: 'hidden' }}>
+                     <div style={{ width: `${progressToFreeShipping}%`, height: '100%', background: 'var(--success-500)', transition: 'width 0.3s ease' }} />
+                   </div>
+                 </div>
+               ) : (
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+                   <ShieldCheck size={18} /> Your order qualifies for FREE Shipping
+                 </div>
+               )}
 
-              <div style={{ fontSize: '1.125rem', marginBottom: '1rem' }}>
-                Subtotal ({itemCount} items): <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
-              </div>
-              
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} />
-                This order contains a gift
-              </label>
+               <div style={{ fontSize: '1.125rem', marginBottom: '1rem' }}>
+                 Subtotal ({itemCount} items): <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
+               </div>
+               
+               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
+                 <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} />
+                 This order contains a gift
+               </label>
 
-              <Link to="/checkout" style={{ display: 'block' }}>
-                <button className="btn-accent" style={{ width: '100%', padding: '0.875rem', fontSize: '1rem' }}>
-                  Proceed to Checkout
-                </button>
-              </Link>
+               <Link to="/checkout" style={{ display: 'block' }}>
+                 <button className="btn-accent" style={{ width: '100%', padding: '0.875rem', fontSize: '1rem' }}>
+                   Proceed to Checkout
+                 </button>
+               </Link>
 
-              <div style={{ borderTop: '1px solid var(--gray-200)', marginTop: '1.5rem', paddingTop: '1.5rem' }}>
-                <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem' }}>Related to items in your cart</h3>
-                {/* Mock recommendation */}
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                  <div style={{ width: '60px', height: '60px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-sm)' }}>
-                    <img src="https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=200&h=200&fit=crop" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', lineHeight: 1.2, marginBottom: '0.25rem' }}>Traditional Coffee Cups Set (6x)</div>
-                    <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>450 ETB</div>
-                  </div>
-                </div>
-              </div>
+               <div style={{ borderTop: '1px solid var(--gray-200)', marginTop: '1.5rem', paddingTop: '1.5rem' }}>
+                 <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem' }}>Related to items in your cart</h3>
+                 {/* Mock recommendation */}
+                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                    <div style={{ width: '60px', height: '60px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-sm)' }}>
+                      <ImageWithFallback src="https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=200&h=200&fit=crop" alt="Recommended product" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </div>
+                   <div style={{ flex: 1 }}>
+                     <div style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', lineHeight: 1.2, marginBottom: '0.25rem' }}>Traditional Coffee Cups Set (6x)</div>
+                     <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>450 ETB</div>
+                   </div>
+                 </div>
+               </div>
             </div>
 
             {/* Buyer Protection Card */}
