@@ -65,7 +65,7 @@ export default function OrderConfirmation() {
             borderRadius: '8px',
             marginTop: '1.5rem'
           }}>
-            {t.myOrders}
+            {t('myOrders')}
           </button>
         </Link>
       </div>
@@ -319,17 +319,20 @@ export default function OrderConfirmation() {
                       objectFit: 'cover'
                     }}
                   />
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>
-                      {item.product?.name}
-                    </p>
-                    <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
-                      Qty: {item.quantity}
-                    </p>
-                    <p style={{ fontWeight: 600 }}>
-                      {formatPrice(item.price * item.quantity)}
-                    </p>
-                  </div>
+                   <div style={{ flex: 1 }}>
+                     <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>
+                       {item.product?.name}
+                     </p>
+                     {item.variant_label && (
+                       <p style={{ color: 'var(--gray-500)', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>{item.variant_label}</p>
+                     )}
+                     <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+                       Qty: {item.quantity}
+                     </p>
+                     <p style={{ fontWeight: 600 }}>
+                       {formatPrice((item.unit_price ?? item.price) * item.quantity)}
+                     </p>
+                   </div>
                 </div>
               ))}
             </div>

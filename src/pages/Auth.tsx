@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ShoppingBag, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../hooks/useToast'
+import { checkRateLimit, recordClientAttempt } from '../lib/rateLimiter'
 
 type AuthStep = 'form' | 'preferences' | 'success' | 'forgot-password'
 
@@ -12,6 +14,7 @@ export default function Auth() {
   const navigate = useNavigate()
   const { signIn, signUp, user, loading: authLoading } = useAuth()
   const { showToast } = useToast()
+  const { t } = useLanguage()
   const redirectPath = searchParams.get('redirect') || '/'
   const [isRegister, setIsRegister] = useState(searchParams.get('mode') === 'register')
   const [loading, setLoading] = useState(false)
@@ -62,6 +65,14 @@ export default function Auth() {
     setSuccess('')
 
     try {
+      const rateType = isRegister ? 'signup' : 'login'
+      const rate = await checkRateLimit(formData.email.toLowerCase(), rateType)
+      if (!rate.allowed) {
+        throw new Error(
+          `Too many attempts. Please wait ${Math.ceil(rate.retryAfterMs / 60000)} minutes and try again.`
+        )
+      }
+
       if (isRegister) {
         if (!formData.fullName.trim()) {
           throw new Error('Please enter your full name')
@@ -71,21 +82,25 @@ export default function Auth() {
         }
         const { error } = await signUp(formData.email, formData.password, formData.fullName)
         if (error) {
+          recordClientAttempt(formData.email.toLowerCase(), rateType, false)
           if (error.message.includes('already registered')) {
             throw new Error('An account with this email already exists. Please sign in instead.')
           }
           throw error
         }
+        recordClientAttempt(formData.email.toLowerCase(), rateType, true)
         setAuthStep('preferences')
-        showToast('success', 'Account created! Tell us about your preferences.')
+        showToast('success', t('accountCreated'))
       } else {
         const { error } = await signIn(formData.email, formData.password)
         if (error) {
+          recordClientAttempt(formData.email.toLowerCase(), rateType, false)
           if (error.message.includes('Invalid login credentials')) {
-            throw new Error('Invalid email or password. Please try again.')
+             throw new Error(t('invalidCredentials'))
           }
           throw error
         }
+        recordClientAttempt(formData.email.toLowerCase(), rateType, true)
         setLoading(false)
         navigate(redirectPath)
       }
@@ -189,17 +204,17 @@ export default function Auth() {
           }}>
             <ShoppingBag size={32} color="var(--success-600)" />
           </div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Welcome to Gebeya!</h1>
-          <p style={{ color: 'var(--gray-500)', marginBottom: '2rem' }}>
-            We'll personalize your experience based on your preferences.
-          </p>
-          <button
-            onClick={() => navigate('/')}
-            className="btn-primary"
-            style={{ width: '100%', padding: '1rem' }}
-          >
-            Start Shopping
-          </button>
+           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('welcomeToGebeya')}</h1>
+           <p style={{ color: 'var(--gray-500)', marginBottom: '2rem' }}>
+             {t('personalizeExperience')}
+           </p>
+           <button
+             onClick={() => navigate('/')}
+             className="btn-primary"
+             style={{ width: '100%', padding: '1rem' }}
+           >
+             {t('startShopping')}
+           </button>
         </div>
       </div>
     )
@@ -224,10 +239,10 @@ export default function Auth() {
           maxWidth: '420px'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Reset Password</h1>
-            <p style={{ color: 'var(--gray-500)' }}>
-              Enter your email and we'll send you a link to reset your password.
-            </p>
+             <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('resetPassword')}</h1>
+             <p style={{ color: 'var(--gray-500)' }}>
+               {t('resetPasswordDesc')}
+             </p>
           </div>
 
           {error && (
@@ -260,14 +275,14 @@ export default function Auth() {
 
           <form onSubmit={handleForgotPassword}>
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{
-                display: 'block',
-                fontWeight: 500,
-                marginBottom: '0.5rem',
-                color: 'var(--gray-700)'
-              }}>
-                Email
-              </label>
+               <label style={{
+                 display: 'block',
+                 fontWeight: 500,
+                 marginBottom: '0.5rem',
+                 color: 'var(--gray-700)'
+               }}>
+                 {t('email')}
+               </label>
               <input
                 type="email"
                 value={formData.email}
@@ -309,12 +324,12 @@ export default function Auth() {
                 marginTop: '0.5rem'
               }}
             >
-              {loading ? (
-                <>
-                  <Loader2 size={22} className="spin" />
-                  Sending...
-                </>
-              ) : 'Send Reset Link'}
+               {loading ? (
+                 <>
+                   <Loader2 size={22} className="spin" />
+                   {t('sending')}
+                 </>
+               ) : t('sendResetLink')}
             </button>
           </form>
 
@@ -324,8 +339,8 @@ export default function Auth() {
             color: 'var(--gray-500)',
             fontSize: '0.9375rem'
           }}>
-            Remember your password?{' '}
-            <button
+             {t('rememberPassword')}{' '}
+             <button
               onClick={() => {
                 setAuthStep('form')
                 setError('')
@@ -341,9 +356,9 @@ export default function Auth() {
                 border: 'none',
                 padding: 0
               }}
-            >
-              Sign In
-            </button>
+             >
+               {t('signIn')}
+             </button>
           </p>
         </div>
       </div>
@@ -369,10 +384,10 @@ export default function Auth() {
           maxWidth: '500px'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Customize Your Experience</h1>
-            <p style={{ color: 'var(--gray-500)' }}>
-              Select categories you're interested in (optional). We'll show you relevant products.
-            </p>
+             <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('customizeExperience')}</h1>
+             <p style={{ color: 'var(--gray-500)' }}>
+               {t('selectCategories')}
+             </p>
           </div>
 
           <div style={{
@@ -418,7 +433,7 @@ export default function Auth() {
               className="btn-primary"
               style={{ flex: 1, padding: '1rem', justifyContent: 'center' }}
             >
-              {loading ? <Loader2 size={20} className="spin" /> : 'Continue'}
+               {loading ? <Loader2 size={20} className="spin" /> : t('continue')}
             </button>
           </div>
         </div>
@@ -453,14 +468,14 @@ export default function Auth() {
           }}>
             <ShoppingBag size={32} color="white" />
           </div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-            {isRegister ? 'Create Account' : 'Welcome Back'}
-          </h1>
-          <p style={{ color: 'var(--gray-500)' }}>
-            {isRegister
-              ? 'Join Gebeya and discover Ethiopian treasures'
-              : 'Sign in to continue shopping'}
-          </p>
+           <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+             {isRegister ? t('createAccount') : t('welcomeBack')}
+           </h1>
+           <p style={{ color: 'var(--gray-500)' }}>
+             {isRegister
+               ? t('joinGebeya')
+               : t('signInToContinue')}
+           </p>
         </div>
 
         {error && (
@@ -494,14 +509,14 @@ export default function Auth() {
         <form onSubmit={handleAuth}>
           {isRegister && (
             <div style={{ marginBottom: '1rem' }}>
-              <label style={{
-                display: 'block',
-                fontWeight: 500,
-                marginBottom: '0.5rem',
-                color: 'var(--gray-700)'
-              }}>
-                Full Name
-              </label>
+               <label style={{
+                 display: 'block',
+                 fontWeight: 500,
+                 marginBottom: '0.5rem',
+                 color: 'var(--gray-700)'
+               }}>
+                 {t('fullName')}
+               </label>
               <input
                 type="text"
                 value={formData.fullName}
@@ -553,14 +568,14 @@ export default function Auth() {
           </div>
 
           <div style={{ marginBottom: '1.5rem' }}>
-            <label style={{
-              display: 'block',
-              fontWeight: 500,
-              marginBottom: '0.5rem',
-              color: 'var(--gray-700)'
-            }}>
-              Password
-            </label>
+               <label style={{
+                 display: 'block',
+                 fontWeight: 500,
+                 marginBottom: '0.5rem',
+                 color: 'var(--gray-700)'
+               }}>
+                 {t('password')}
+               </label>
             <div style={{ position: 'relative' }}>
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -649,12 +664,12 @@ export default function Auth() {
               marginTop: '0.5rem'
             }}
           >
-            {loading ? (
-              <>
-                <Loader2 size={22} className="spin" />
-                Please wait...
-              </>
-            ) : isRegister ? 'Create Account' : 'Sign In'}
+             {loading ? (
+               <>
+                 <Loader2 size={22} className="spin" />
+                 {t('pleaseWait')}
+               </>
+             ) : isRegister ? t('createAccount') : t('signIn')}
           </button>
         </form>
 
@@ -664,7 +679,7 @@ export default function Auth() {
           color: 'var(--gray-500)',
           fontSize: '0.9375rem'
         }}>
-          {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
+           {isRegister ? t('alreadyHaveAccount') : t('dontHaveAccount')}{' '}
           <button
             onClick={() => {
               setIsRegister(!isRegister)
@@ -683,7 +698,7 @@ export default function Auth() {
               padding: 0
             }}
           >
-            {isRegister ? 'Sign In' : 'Create Account'}
+             {isRegister ? t('signIn') : t('createAccount')}
           </button>
         </p>
       </div>

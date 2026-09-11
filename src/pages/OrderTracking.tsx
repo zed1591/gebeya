@@ -2,25 +2,51 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
+import { useLanguage } from '../hooks/useLanguage'
+import { requestRefund } from '../lib/refunds'
+import { sanitizeText } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 import type { Order, OrderTracking } from '../types/database'
 
 export default function OrderTrackingPage() {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const [orders, setOrders] = useState<(Order & { order_items: { quantity: number; product: { name: string; image_url: string; id: string } }[] })[]>([])
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [trackingHistory, setTrackingHistory] = useState<OrderTracking[]>([])
   const [loading, setLoading] = useState(true)
+  const { showToast } = useToast()
+  const [refundOpen, setRefundOpen] = useState(false)
+  const [refundReason, setRefundReason] = useState('')
+  const [submittingRefund, setSubmittingRefund] = useState(false)
+
+  const handleRequestRefund = async () => {
+    if (!selectedOrder || !refundReason.trim()) {
+      showToast('error', t('refundReasonRequired'))
+      return
+    }
+    setSubmittingRefund(true)
+    try {
+      const res = await requestRefund(selectedOrder.id, sanitizeText(refundReason.trim()))
+      if (!res.ok) { showToast('error', res.error || 'Could not submit refund request.'); return }
+      showToast('success', t('refundRequestSubmitted'))
+      setRefundOpen(false)
+      setRefundReason('')
+    } finally {
+      setSubmittingRefund(false)
+    }
+  }
 
   useEffect(() => {
     const fetchOrders = async () => {
       if (!user) return
 
-      const { data } = await supabase
-        .from('orders')
-        .select('*, order_items(quantity, product:products(name, image_url, id))')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+        const { data } = await supabase
+          .from('orders')
+          .select('*, order_items(quantity, variant_label, unit_price, product:products(name, image_url, id))')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
 
       if (data) {
         setOrders(data as (Order & { order_items: { quantity: number; product: { name: string; image_url: string; id: string } }[] })[])
@@ -55,8 +81,8 @@ export default function OrderTrackingPage() {
     return (
       <div style={{ background: 'white', minHeight: '60vh', padding: '4rem 0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center', border: '1px solid var(--gray-300)', padding: '3rem', borderRadius: '8px', maxWidth: '400px', width: '100%' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 400, marginBottom: '1.5rem' }}>Sign in</h1>
-          <Link to="/auth"><button className="btn-accent" style={{ width: '100%' }}>Sign In securely</button></Link>
+         <h1 style={{ fontSize: '1.75rem', fontWeight: 400, marginBottom: '1.5rem' }}>{t('signIn')}</h1>
+         <Link to="/auth"><button className="btn-accent" style={{ width: '100%' }}>{t('signInSecurely')}</button></Link>
         </div>
       </div>
     )
@@ -73,9 +99,9 @@ export default function OrderTrackingPage() {
   if (orders.length === 0) {
     return (
       <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>No Orders Found</h1>
-        <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem' }}>You don't have any active orders to track.</p>
-        <Link to="/products"><button className="btn-accent" style={{ padding: '0.5rem 1.5rem' }}>Continue Shopping</button></Link>
+         <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{t('noOrdersFoundTracking')}</h1>
+         <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem' }}>{t('noActiveOrders')}</p>
+         <Link to="/products"><button className="btn-accent" style={{ padding: '0.5rem 1.5rem' }}>{t('continueShoppingTracking')}</button></Link>
       </div>
     )
   }
@@ -95,19 +121,19 @@ export default function OrderTrackingPage() {
     <div style={{ padding: '2rem 0', background: 'white', minHeight: '100vh' }}>
       <div className="container" style={{ maxWidth: '1000px' }}>
         
-        <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)', marginBottom: '1rem' }}>
-          <Link to="/account" style={{ color: 'var(--brand-primary-700)' }}>Your Account</Link>
-          <span style={{ margin: '0 0.5rem' }}>›</span>
-          <Link to="/account" style={{ color: 'var(--brand-primary-700)' }}>Your Orders</Link>
-          <span style={{ margin: '0 0.5rem' }}>›</span>
-          <span style={{ color: 'var(--gray-900)' }}>Track Package</span>
-        </div>
+         <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)', marginBottom: '1rem' }}>
+           <Link to="/account" style={{ color: 'var(--brand-primary-700)' }}>{t('yourAccountTracking')}</Link>
+           <span style={{ margin: '0 0.5rem' }}>›</span>
+           <Link to="/account" style={{ color: 'var(--brand-primary-700)' }}>{t('yourOrdersTracking')}</Link>
+           <span style={{ margin: '0 0.5rem' }}>›</span>
+           <span style={{ color: 'var(--gray-900)' }}>{t('trackPackage')}</span>
+         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 300px) 1fr', gap: '2rem' }}>
           
           {/* Sidebar Orders List */}
           <div style={{ borderRight: '1px solid var(--gray-200)', paddingRight: '1.5rem' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1rem' }}>Your Orders</h2>
+             <h2 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1rem' }}>{t('yourOrdersTracking')}</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {orders.map(order => (
                 <div 
@@ -121,9 +147,9 @@ export default function OrderTrackingPage() {
                     borderLeft: selectedOrderId === order.id ? '3px solid var(--brand-primary-700)' : '3px solid transparent'
                   }}
                 >
-                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--gray-900)', marginBottom: '0.25rem', textTransform: 'capitalize' }}>
-                    {order.status === 'delivered' ? 'Delivered' : 'Arriving soon'}
-                  </div>
+                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--gray-900)', marginBottom: '0.25rem', textTransform: 'capitalize' }}>
+                     {order.status === 'delivered' ? t('delivered') : t('arrivingSoon')}
+                   </div>
                   <div style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
                     Order #{order.id.slice(0, 8).toUpperCase()}
                   </div>
@@ -135,31 +161,37 @@ export default function OrderTrackingPage() {
           {/* Main Tracking View */}
           {selectedOrder && (
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: 'var(--gray-900)' }}>
-                  {selectedOrder.status === 'delivered' ? 'Delivered' : 'Arriving tomorrow by 8 PM'}
-                </h1>
-              </div>
+               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+                  <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: 'var(--gray-900)' }}>
+                    {selectedOrder.status === 'delivered' ? t('delivered') : t('arrivingTomorrow')}
+                  </h1>
+                  <div style={{ display: 'flex', gap: '0.75rem' }}>
+                    <Link to={`/invoice/${selectedOrder.id}`} className="btn-secondary" style={{ textDecoration: 'none' }}>{t('viewInvoice')}</Link>
+                    {['shipped', 'delivered'].includes(selectedOrder.status) && (
+                      <button className="btn-secondary" onClick={() => setRefundOpen(true)}>{t('requestRefundLabel')}</button>
+                    )}
+                  </div>
+               </div>
 
               {/* Progress Bar */}
               <div style={{ marginBottom: '3rem' }}>
                 <div style={{ position: 'relative', height: '6px', background: 'var(--gray-200)', borderRadius: '3px', marginBottom: '1rem' }}>
                    <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', background: 'var(--success-600)', borderRadius: '3px', width: `${getProgressPercentage(selectedOrder.status)}%`, transition: 'width 0.5s ease-out' }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', fontWeight: 700, color: 'var(--gray-900)' }}>
-                  <span>Ordered</span>
-                  <span>Shipped</span>
-                  <span>Out for delivery</span>
-                  <span>Arriving tomorrow</span>
-                </div>
+                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', fontWeight: 700, color: 'var(--gray-900)' }}>
+                   <span>{t('ordered')}</span>
+                   <span>{t('shipped')}</span>
+                   <span>{t('outForDelivery')}</span>
+                   <span>{t('arrivingTomorrowLabel')}</span>
+                 </div>
               </div>
 
               {/* Tracking Details */}
               <div style={{ border: '1px solid var(--gray-300)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
-                 <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>Tracking details</h3>
+                 <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1.5rem' }}>{t('trackingDetails')}</h3>
                 
                  {trackingHistory.length === 0 ? (
-                   <p style={{ color: 'var(--gray-600)' }}>No tracking information available yet. We'll email you when your package ships.</p>
+                    <p style={{ color: 'var(--gray-600)' }}>{t('noTrackingInfo')}</p>
                  ) : (
                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                      {[...trackingHistory].reverse().map((event, idx) => (
@@ -177,7 +209,7 @@ export default function OrderTrackingPage() {
                              {event.status}
                            </div>
                            <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)' }}>
-                             {event.note || 'Package processed at facility'}
+                              {event.note || t('packageProcessed')}
                            </div>
                          </div>
                        </div>
@@ -188,22 +220,25 @@ export default function OrderTrackingPage() {
 
               {/* Order Items Summary */}
               <div>
-                <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1rem' }}>Shipment details</h3>
+                 <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '1rem' }}>{t('shipmentDetails')}</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {selectedOrder.order_items.map((item, idx) => (
                     <div key={idx} style={{ display: 'flex', gap: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--gray-200)' }}>
                       <Link to={`/product/${item.product?.id}`} style={{ width: '80px', height: '80px', background: 'var(--surface-tertiary)', borderRadius: '4px', flexShrink: 0 }}>
                          <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                        </Link>
-                      <div>
-                        <Link to={`/product/${item.product?.id}`} style={{ color: 'var(--brand-primary-700)', fontWeight: 600, fontSize: '0.9375rem', marginBottom: '0.25rem', display: 'inline-block' }}>
-                          {item.product?.name}
-                        </Link>
-                        <div style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>Sold by: Gebeya FBA</div>
-                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                           <button className="btn-accent" style={{ padding: '0.25rem 0.75rem', fontSize: '0.8125rem' }}>Buy it again</button>
-                           <button style={{ padding: '0.25rem 0.75rem', background: 'white', border: '1px solid var(--gray-400)', borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 500 }}>Return item</button>
-                        </div>
+                       <div>
+                         <Link to={`/product/${item.product?.id}`} style={{ color: 'var(--brand-primary-700)', fontWeight: 600, fontSize: '0.9375rem', marginBottom: '0.25rem', display: 'inline-block' }}>
+                           {item.product?.name}
+                         </Link>
+                         {item.variant_label && (
+                           <div style={{ color: 'var(--gray-500)', fontSize: '0.8125rem' }}>{item.variant_label}</div>
+                         )}
+                          <div style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>{t('soldByGebeya')}</div>
+                         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                            <button className="btn-accent" style={{ padding: '0.25rem 0.75rem', fontSize: '0.8125rem' }}>{t('buyItAgain')}</button>
+                            <button style={{ padding: '0.25rem 0.75rem', background: 'white', border: '1px solid var(--gray-400)', borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 500 }}>{t('returnItem')}</button>
+                         </div>
                       </div>
                     </div>
                   ))}
@@ -215,6 +250,29 @@ export default function OrderTrackingPage() {
 
         </div>
       </div>
+
+      {refundOpen && selectedOrder && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }} onClick={() => setRefundOpen(false)}>
+          <div style={{ background: 'white', borderRadius: 'var(--radius-lg)', padding: '2rem', maxWidth: '440px', width: '100%' }} onClick={e => e.stopPropagation()}>
+             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('requestRefund')}</h2>
+             <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+               {t('tellUsRefundReason', { id: selectedOrder.id.slice(0, 8) })}
+             </p>
+            <textarea
+              value={refundReason}
+              onChange={e => setRefundReason(e.target.value)}
+              placeholder="Reason for refund…"
+              style={{ width: '100%', minHeight: '110px', padding: '0.75rem', border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.9375rem' }}
+            />
+             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem', justifyContent: 'flex-end' }}>
+               <button className="btn-secondary" onClick={() => setRefundOpen(false)}>{t('cancel')}</button>
+               <button className="btn-primary" disabled={submittingRefund} onClick={handleRequestRefund}>
+                 {submittingRefund ? t('submitting') : t('submitRequest')}
+               </button>
+             </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

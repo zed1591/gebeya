@@ -3,22 +3,20 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-router')) return 'react-vendor'
+          if (id.includes('node_modules/@supabase')) return 'supabase'
+          if (id.includes('node_modules/lucide-react')) return 'icons'
+          if (id.includes('node_modules')) return 'vendor'
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     host: true,
-    proxy: {
-      '/rest/v1': {
-        target: 'https://lcxdcowxmgzfjpawdamw.supabase.co',
-        changeOrigin: true,
-      },
-      '/auth/v1': {
-        target: 'https://lcxdcowxmgzfjpawdamw.supabase.co',
-        changeOrigin: true,
-      },
-      '/storage/v1': {
-        target: 'https://lcxdcowxmgzfjpawdamw.supabase.co',
-        changeOrigin: true,
-      },
-    }
   }
 })

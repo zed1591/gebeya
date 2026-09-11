@@ -1,30 +1,38 @@
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react'
+import { createContext, useContext, ReactNode, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Language } from '../lib/i18n'
-import { translations } from '../lib/i18n'
 
 interface LanguageContextType {
   language: Language
   setLanguage: (lang: Language) => void
-  t: typeof translations.en
+  t: (key: string, opts?: Record<string, unknown>) => string
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() => {
-    const saved = localStorage.getItem('gebeya-language')
-    return (saved === 'en' || saved === 'am') ? saved : 'en'
-  })
+  const { i18n: i18nInstance, t } = useTranslation()
 
+  const setLanguage = (lang: Language) => {
+    i18nInstance.changeLanguage(lang)
+    localStorage.setItem('gebeya-language', lang)
+    document.documentElement.lang = lang
+    document.documentElement.dir = 'ltr'
+  }
+
+  // Keep the lang attribute in sync if changed elsewhere (e.g. detector).
   useEffect(() => {
-    localStorage.setItem('gebeya-language', language)
-    document.documentElement.lang = language === 'am' ? 'am' : 'en'
-  }, [language])
+    document.documentElement.lang = i18nInstance.language
+  }, [i18nInstance.language])
 
-  const t = translations[language]
+  const value: LanguageContextType = {
+    language: (i18nInstance.language || 'en') as Language,
+    setLanguage,
+    t: ((key: string, opts?: Record<string, unknown>) => t(key, opts)) as LanguageContextType['t'],
+  }
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   )

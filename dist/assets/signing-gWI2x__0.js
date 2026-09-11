@@ -1,0 +1,1 @@
+var e={};function t(t,n=400){let r=Date.now();return r-(e[t]??0)<n?!1:(e[t]=r,!0)}export{t};

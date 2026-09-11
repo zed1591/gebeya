@@ -3,10 +3,15 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth'
 import type { CartItem, Product } from '../types/database'
 
+export interface CartVariant {
+  label?: string
+  unitPrice?: number
+}
+
 interface CartContextType {
   items: (CartItem & { product: Product })[]
   loading: boolean
-  addToCart: (productId: string, quantity?: number) => Promise<void>
+  addToCart: (productId: string, quantity?: number, variant?: CartVariant) => Promise<void>
   removeFromCart: (itemId: string) => Promise<void>
   updateQuantity: (itemId: string, quantity: number) => Promise<void>
   clearCart: () => Promise<void>
@@ -44,17 +49,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLoading(false)
   }
 
-  const addToCart = async (productId: string, quantity = 1) => {
+  const addToCart = async (productId: string, quantity = 1, variant?: CartVariant) => {
     if (!user) return
 
-    const existingItem = items.find(item => item.product_id === productId)
+    const label = variant?.label ?? ''
+    const existingItem = items.find(item => item.product_id === productId && (item.variant_label ?? '') === label)
     if (existingItem) {
       await updateQuantity(existingItem.id, existingItem.quantity + quantity)
     } else {
-      const { error } = await supabase
-        .from('cart_items')
-        .insert({ user_id: user.id, product_id: productId, quantity })
-
+      const insert: Record<string, any> = { user_id: user.id, product_id: productId, quantity }
+      if (label) insert.variant_label = label
+      if (variant?.unitPrice != null) insert.unit_price = variant.unitPrice
+      const { error } = await supabase.from('cart_items').insert(insert)
       if (!error) {
         await fetchCart()
       }
@@ -93,7 +99,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const total = items.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0)
+  const total = items.reduce((sum, item) => {
+    const price = item.unit_price != null ? item.unit_price : (item.product?.price as number) || 0
+    return sum + price * item.quantity
+  }, 0)
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
 
   return (

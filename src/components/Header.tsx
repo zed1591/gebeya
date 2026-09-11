@@ -1,33 +1,38 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ShoppingBag, Menu, X, Globe } from 'lucide-react'
+import { ShoppingBag, Menu, X, Sun, Moon, Heart, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
+import type { Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
+import { useCurrency, CURRENCIES } from '../lib/currency'
+import { useTheme } from '../hooks/useTheme'
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { itemCount } = useCart()
-  const { language, setLanguage } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
   const { user, isAdmin } = useAuth()
+  const { currency, setCurrencyCode } = useCurrency()
+  const { theme, toggleTheme } = useTheme()
   const location = useLocation()
 
   const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/products', label: 'All Products' },
-    { to: '/categories', label: 'Categories' },
+    { to: '/', label: t('home') },
+    { to: '/products', label: t('allProducts') },
+    { to: '/categories', label: t('categories') },
+    { to: '/bundles', label: 'Bundles' },
     { to: '/about', label: 'About' },
     { to: '/contact', label: 'Contact' },
-    ...(isAdmin ? [{ to: '/admin', label: 'Admin Panel' }] : []),
   ]
 
   return (
     <header className="header-main">
-      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', padding: '0.75rem 1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'nowrap', padding: '0.75rem 1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', flex: '1 1 auto', minWidth: 0 }}>
           <Link to="/" className="brand-logo" style={{ color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <div style={{
-              background: 'linear-gradient(135deg, var(--brand-primary-500), var(--brand-accent))',
+              background: 'linear-gradient(135deg, var(--brand-primary), var(--brand-accent))',
               borderRadius: '8px', padding: '6px', display: 'flex'
             }}>
               <ShoppingBag size={20} color="white" />
@@ -57,8 +62,8 @@ export default function Header() {
           </nav>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link to={user ? "/account" : "/auth"} style={{
+        <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap', flexShrink: 0 }}>
+          <Link to={user ? "/account" : "/auth"} className="header-account-btn" style={{
             padding: '0.625rem 1.25rem',
             borderRadius: 'var(--radius-sm)',
             background: 'white',
@@ -70,47 +75,108 @@ export default function Header() {
             transition: 'all 0.2s',
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
           }}>
-            {user ? 'My Account' : 'Sign In'}
+            {user ? t('myAccount') : t('signIn')}
           </Link>
 
-          <button onClick={() => setLanguage(language === 'en' ? 'am' : 'en')} style={{
-            padding: '0.5rem 0.75rem',
-            borderRadius: 'var(--radius-sm)',
-            background: 'rgba(255,255,255,0.12)',
-            border: '1px solid rgba(255,255,255,0.25)',
-            color: 'white',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            cursor: 'pointer',
-            fontSize: '0.875rem'
-          }}>
-            <Globe size={16} />
-            {language === 'en' ? 'አማ' : 'EN'}
+          {isAdmin && (
+            <Link to="/admin" className="header-admin-btn" style={{
+              padding: '0.625rem 1.25rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'rgba(255,255,255,0.15)',
+              color: 'white',
+              textDecoration: 'none',
+              fontWeight: 800,
+              fontSize: '0.9375rem',
+              border: '2px solid rgba(255,255,255,0.5)',
+              transition: 'all 0.2s'
+            }}>
+              Admin
+            </Link>
+          )}
+
+          <select
+            value={language}
+            onChange={e => setLanguage(e.target.value as Language)}
+            aria-label="Select language"
+            className="header-lang-select"
+            style={{
+              padding: '0.5rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'rgba(255,255,255,0.12)',
+              border: '1px solid rgba(255,255,255,0.25)',
+              color: 'white',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontSize: '0.875rem'
+            }}
+          >
+            <option value="en" style={{ color: 'var(--gray-900)' }}>English</option>
+            <option value="am" style={{ color: 'var(--gray-900)' }}>አማርኛ</option>
+            <option value="om" style={{ color: 'var(--gray-900)' }}>Afaan Oromoo</option>
+          </select>
+
+          <select
+            value={currency.code}
+            onChange={e => setCurrencyCode(e.target.value)}
+            aria-label="Select currency"
+            className="header-currency-select"
+            style={{
+              padding: '0.5rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'rgba(255,255,255,0.12)',
+              border: '1px solid rgba(255,255,255,0.25)',
+              color: 'white',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontSize: '0.875rem'
+            }}
+          >
+            {CURRENCIES.map(c => (
+              <option key={c.code} value={c.code} style={{ color: 'var(--gray-900)' }}>{c.code}</option>
+            ))}
+          </select>
+
+          <button
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="header-theme-toggle"
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              border: '1px solid rgba(255,255,255,0.25)',
+              color: 'white',
+              cursor: 'pointer',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
-          <Link to="/wishlist" style={{ color: 'white', textDecoration: 'none', fontWeight: 600, padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
-            Wishlist
+          <Link to="/wishlist" className="header-wishlist-link" aria-label="Wishlist" style={{ color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
+            <Heart size={20} />
           </Link>
 
-          <Link to="/cart" style={{ color: 'white', textDecoration: 'none', fontWeight: 600, padding: '0.5rem', borderRadius: 'var(--radius-sm)', position: 'relative' }}>
-            Cart
+          <Link to="/cart" aria-label="Cart" style={{ color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', padding: '0.5rem', borderRadius: 'var(--radius-sm)', position: 'relative' }}>
+            <ShoppingCart size={20} />
             {itemCount > 0 && (
               <span style={{
                 position: 'absolute',
-                top: '0',
-                right: '0',
+                top: '-2px',
+                right: '-2px',
                 background: 'var(--brand-accent)',
                 color: 'white',
                 fontSize: '0.625rem',
                 fontWeight: 700,
-                width: '18px',
+                minWidth: '18px',
                 height: '18px',
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                padding: '0 4px'
               }}>
                 {itemCount}
               </span>
@@ -176,6 +242,9 @@ export default function Header() {
             {user && (
               <>
                 <Link to="/account" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--gray-600)', textDecoration: 'none' }}>My Account</Link>
+                {isAdmin && (
+                  <Link to="/admin" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--brand-primary)', textDecoration: 'none' }}>Admin Dashboard</Link>
+                )}
                 <button onClick={() => { setMobileMenuOpen(false) }} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--error-600)', background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer' }}>Sign Out</button>
               </>
             )}

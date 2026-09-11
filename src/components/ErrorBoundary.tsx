@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react'
 import { AlertCircle } from 'lucide-react'
+import { reportError } from '../lib/errorTracker'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -22,6 +23,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('Error caught by boundary:', error, errorInfo)
+    void reportError(error, { source: 'React ErrorBoundary', componentStack: errorInfo.componentStack })
   }
 
   render() {

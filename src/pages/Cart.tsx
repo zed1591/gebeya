@@ -1,9 +1,10 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { ShoppingBag, ShieldCheck, Info } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
 import { useToast } from '../hooks/useToast'
+import { useLanguage } from '../hooks/useLanguage'
 import { formatPrice } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 
@@ -12,16 +13,13 @@ export default function Cart() {
   const { addToWishlist } = useWishlist()
   const { user } = useAuth()
   const { showToast } = useToast()
-  const navigate = useNavigate()
+  const { t } = useLanguage()
 
-  if (!user) {
-    navigate('/auth')
-    return null
-  }
+  if (!user) return <Navigate to="/auth" replace />
 
   const handleSaveForLater = async (productId: string) => {
     await addToWishlist(productId)
-    showToast('success', 'Saved to wishlist')
+    showToast('success', t('saveForLater'))
   }
 
   if (loading) {
@@ -40,13 +38,13 @@ export default function Cart() {
       <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', padding: '2rem 0' }}>
         <div className="container">
           <div style={{ background: 'white', padding: '4rem 2rem', borderRadius: 'var(--radius-lg)', textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ width: '120px', height: '120px', background: 'var(--gray-50)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem' }}>
-              <ShoppingBag size={48} color="var(--gray-400)" />
-            </div>
-            <h1 style={{ marginBottom: '1rem', fontSize: '1.75rem', fontWeight: 700 }}>Your Gebeya Cart is empty</h1>
-            <p style={{ color: 'var(--gray-500)', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>
-              Check your Saved for later items below or continue shopping.
-            </p>
+             <div style={{ width: '120px', height: '120px', background: 'var(--gray-50)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem' }}>
+               <ShoppingBag size={48} color="var(--gray-400)" />
+             </div>
+             <h1 style={{ marginBottom: '1rem', fontSize: '1.75rem', fontWeight: 700 }}>{t('cartEmptyTitle')}</h1>
+             <p style={{ color: 'var(--gray-500)', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>
+               {t('cartEmptyDescLong')}
+             </p>
             <Link to="/products">
               <button className="btn-primary" style={{ padding: '0.75rem 2rem' }}>
                 Continue Shopping
@@ -70,8 +68,8 @@ export default function Cart() {
           {/* Left Column: Cart Items */}
           <div style={{ background: 'white', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: '1px solid var(--gray-200)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>Shopping Cart</h1>
-              <span style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>Price</span>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>{t('shoppingCart')}</h1>
+              <span style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>{t('price')}</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -90,27 +88,30 @@ export default function Cart() {
                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
                        <Link to={`/product/${item.product_id}`}>
-                         <h3 className="line-clamp-2" style={{ fontWeight: 600, fontSize: '1.125rem', color: 'var(--gray-900)', lineHeight: 1.4, marginBottom: '0.25rem' }}>
-                           {item.product?.name}
-                         </h3>
+                        <h3 className="line-clamp-2" style={{ fontWeight: 600, fontSize: '1.125rem', color: 'var(--gray-900)', lineHeight: 1.4, marginBottom: '0.25rem' }}>
+                            {item.product?.name}
+                          </h3>
+                          {item.variant_label && (
+                            <div style={{ fontSize: '0.8125rem', color: 'var(--gray-500)', marginBottom: '0.25rem' }}>{item.variant_label}</div>
+                          )}
                        </Link>
                        <div style={{ fontWeight: 700, fontSize: '1.25rem', color: 'var(--gray-900)' }}>
-                         {formatPrice((item.product?.price || 0) * item.quantity)}
+                          {formatPrice(((item.unit_price != null ? item.unit_price : (item.product?.price || 0)) * item.quantity))}
                        </div>
                      </div>
                      
                       {item.product?.stock === 0 ? (
-                        <div style={{ color: 'var(--error-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Sold out</div>
+                        <div style={{ color: 'var(--error-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>{t('soldOut')}</div>
                       ) : item.product?.stock <= 10 ? (
-                        <div style={{ color: 'var(--warning-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Only {item.product?.stock} left</div>
+                        <div style={{ color: 'var(--warning-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>{t('onlyXLeft', { count: item.product?.stock })}</div>
                       ) : (
-                        <div style={{ color: 'var(--success-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>In Stock</div>
+                        <div style={{ color: 'var(--success-600)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>{t('inStock')}</div>
                       )}
                       <div style={{ color: 'var(--gray-600)', fontSize: '0.75rem', marginBottom: '1rem' }}>
-                        Eligible for FREE Shipping <br />
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
-                          <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} /> This is a gift <span style={{ color: 'var(--brand-primary)' }}>Learn more</span>
-                        </span>
+                         {t('eligibleFreeShipping')} <br />
+                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
+                           <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} /> {t('giftCheckbox')} <span style={{ color: 'var(--brand-primary)' }}>{t('learnMore')}</span>
+                         </span>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 'auto' }}>
@@ -121,26 +122,26 @@ export default function Cart() {
                           style={{ padding: '0.375rem 1rem 0.375rem 0.5rem', background: 'var(--gray-50)', border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-md)', outline: 'none', boxShadow: 'var(--shadow-xs)', opacity: item.product?.stock === 0 ? 0.5 : 1, cursor: item.product?.stock === 0 ? 'not-allowed' : 'pointer' }}
                         >
                           {item.product?.stock > 0 ? [...Array(Math.min(10, item.product.stock))].map((_, i) => (
-                            <option key={i+1} value={i+1}>Qty: {i+1}</option>
+                            <option key={i+1} value={i+1}>{t('quantityLabel', { count: i+1 })}</option>
                           )) : null}
                         </select>
                        
                        <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                       <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Delete</button>
+                       <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('delete')}</button>
                        <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                       <button onClick={() => handleSaveForLater(item.product_id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Save for later</button>
+                       <button onClick={() => handleSaveForLater(item.product_id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('saveForLater')}</button>
                         <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                        <button onClick={() => {
-                          const shareData = { title: item.product?.name || 'Product', text: 'Check out this product on Gebeya', url: window.location.origin + '/product/' + item.product_id }
-                          if (navigator.share) { navigator.share(shareData).catch(() => {}) } else { navigator.clipboard.writeText(shareData.url).then(() => showToast('success', 'Link copied to clipboard')) }
-                        }} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>Share</button>
+                         <button onClick={() => {
+                           const shareData = { title: item.product?.name || 'Product', text: t('shareText'), url: window.location.origin + '/product/' + item.product_id }
+                           if (navigator.share) { navigator.share(shareData).catch(() => {}) } else { navigator.clipboard.writeText(shareData.url).then(() => showToast('success', t('linkCopied'))) }
+                         }} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('share')}</button>
                      </div>
                    </div>
                 </div>
               ))}
             </div>
             <div style={{ textAlign: 'right', marginTop: '1.5rem', fontSize: '1.125rem' }}>
-              Subtotal ({itemCount} items): <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
+              {t('subtotalXItems', { count: itemCount, itemsLabel: t('items') })}: <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
             </div>
           </div>
 
@@ -151,45 +152,45 @@ export default function Cart() {
                {/* Progress to Free Shipping */}
                {total < freeShippingThreshold ? (
                  <div style={{ marginBottom: '1.5rem' }}>
-                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
-                     <Info size={16} /> Add {formatPrice(freeShippingThreshold - total)} for FREE Shipping
-                   </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+                      <Info size={16} /> {t('addXForFreeShipping', { amount: formatPrice(freeShippingThreshold - total) })}
+                    </div>
                    <div style={{ width: '100%', height: '8px', background: 'var(--gray-200)', borderRadius: '4px', overflow: 'hidden' }}>
                      <div style={{ width: `${progressToFreeShipping}%`, height: '100%', background: 'var(--success-500)', transition: 'width 0.3s ease' }} />
                    </div>
                  </div>
                ) : (
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
-                   <ShieldCheck size={18} /> Your order qualifies for FREE Shipping
-                 </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success-700)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+                    <ShieldCheck size={18} /> {t('orderQualifiesFreeShipping')}
+                  </div>
                )}
 
-               <div style={{ fontSize: '1.125rem', marginBottom: '1rem' }}>
-                 Subtotal ({itemCount} items): <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
-               </div>
+                <div style={{ fontSize: '1.125rem', marginBottom: '1rem' }}>
+                  {t('subtotalXItems', { count: itemCount, itemsLabel: t('items') })}: <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
+                </div>
                
-               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
-                 <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} />
-                 This order contains a gift
-               </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
+                  <input type="checkbox" style={{ accentColor: 'var(--brand-primary)' }} />
+                  {t('orderContainsGift')}
+                </label>
 
-               <Link to="/checkout" style={{ display: 'block' }}>
-                 <button className="btn-accent" style={{ width: '100%', padding: '0.875rem', fontSize: '1rem' }}>
-                   Proceed to Checkout
-                 </button>
-               </Link>
+                <Link to="/checkout" style={{ display: 'block' }}>
+                  <button className="btn-accent" style={{ width: '100%', padding: '0.875rem', fontSize: '1rem' }}>
+                    {t('proceedCheckout')}
+                  </button>
+                </Link>
 
                <div style={{ borderTop: '1px solid var(--gray-200)', marginTop: '1.5rem', paddingTop: '1.5rem' }}>
-                 <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem' }}>Related to items in your cart</h3>
+                  <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem' }}>{t('relatedToCartItems')}</h3>
                  {/* Mock recommendation */}
                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                     <div style={{ width: '60px', height: '60px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-sm)' }}>
                       <ImageWithFallback src="https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=200&h=200&fit=crop" alt="Recommended product" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
-                   <div style={{ flex: 1 }}>
-                     <div style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', lineHeight: 1.2, marginBottom: '0.25rem' }}>Traditional Coffee Cups Set (6x)</div>
-                     <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>450 ETB</div>
-                   </div>
+                     <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', lineHeight: 1.2, marginBottom: '0.25rem' }}>{t('traditionalCoffeeCups')}</div>
+                      <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>450 ETB</div>
+                    </div>
                  </div>
                </div>
             </div>
@@ -197,10 +198,10 @@ export default function Cart() {
             {/* Buyer Protection Card */}
             <div style={{ background: 'white', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
                <h3 style={{ fontSize: '0.875rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={16} color="var(--success-600)" /> Gebeya Purchase Protection
+                 <ShieldCheck size={16} color="var(--success-600)" /> {t('gebeyaPurchaseProtection')}
                </h3>
                <p style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
-                 Get full refund if the item is not as described or if is not delivered.
+                 {t('gebeyaPurchaseProtectionDesc')}
                </p>
             </div>
           </div>

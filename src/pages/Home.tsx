@@ -3,21 +3,44 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Truck, Shield, HeadphonesIcon, Star, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { useProductRatings } from '../hooks/useProductRatings'
 import { formatPrice } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 import StarRating from '../components/StarRating'
 import type { Product, Category } from '../types/database'
-import heroImage from '../images/home-hero.png'
 
 export default function Home() {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [preferredCategoryIds, setPreferredCategoryIds] = useState<string[]>([])
   const [preferencesLoaded, setPreferencesLoaded] = useState(false)
+
+  const heroPhrases = [
+    'Authentic.',
+    'Ethiopian-made.',
+    'Direct from makers.',
+    'Built by locals.',
+  ]
+  const heroTags = [
+    'Single-origin coffee',
+    'Handwoven textiles',
+    'Trusted vendors',
+    'Nationwide delivery',
+  ]
+  const heroTitle = t('heroTitleMain', { defaultValue: 'Authentic Ethiopian goods,|delivered with pride.' })
+  const [phraseIndex, setPhraseIndex] = useState(0)
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setPhraseIndex(i => (i + 1) % heroPhrases.length)
+    }, 2600)
+    return () => clearInterval(t)
+  }, [heroPhrases.length])
 
   const productIds = useMemo(() => products.map(p => p.id), [products])
   const { ratings } = useProductRatings(productIds)
@@ -27,17 +50,41 @@ export default function Home() {
     setError(null)
     setLoading(true)
     try {
+      // FIX: Add better timeout handling and error logging
+      const productsPromise = supabase
+        .from('products')
+        .select('*, category:categories(*)')
+        .gt('stock', 0)
+        .limit(24)
+
+      const categoriesPromise = supabase
+        .from('categories')
+        .select('*')
+
       const [productsRes, categoriesRes] = await Promise.all([
-        supabase.from('products').select('*, category:categories(*)').gt('stock', 0).limit(24),
-        supabase.from('categories').select('*')
+        productsPromise,
+        categoriesPromise
       ])
 
-      if (productsRes.error) throw new Error(productsRes.error.message)
-      if (categoriesRes.error) throw new Error(categoriesRes.error.message)
+      if (productsRes.error) {
+        console.error('Products fetch error:', productsRes.error)
+        throw new Error(productsRes.error.message)
+      }
+      if (categoriesRes.error) {
+        console.error('Categories fetch error:', categoriesRes.error)
+        throw new Error(categoriesRes.error.message)
+      }
+
+      console.log('Products loaded:', productsRes.data?.length || 0)
+      console.log('Categories loaded:', categoriesRes.data?.length || 0)
 
       if (productsRes.data) setProducts(productsRes.data)
+      else setProducts([])
+      
       if (categoriesRes.data) setCategories(categoriesRes.data)
+      else setCategories([])
     } catch (err) {
+      console.error('Home fetch error:', err)
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setLoading(false)
@@ -88,38 +135,74 @@ export default function Home() {
       <section className="hero-section">
         <div className="hero-banner">
           <div className="hero-copy">
-            <span className="eyebrow">Ethiopia's Premier Marketplace</span>
+            <span className="eyebrow">{t('premierMarketplace')}</span>
             <h1 className="hero-title">
-              Authentic goods, <br />
-              <span className="gradient-text">delivered with pride.</span>
+              {heroTitle.split('|')[0]} <br />
+              <span className="gradient-text">{heroTitle.split('|')[1]}</span>
             </h1>
             <p className="hero-subtitle">
-              From single-origin coffee to handwoven textiles — shop directly from Ethiopian artisans and trusted local vendors.
+              {t('heroSubtitle')}
             </p>
             <div className="hero-actions">
               <Link to="/products">
-                <button className="btn-primary btn-lg">Start Shopping</button>
+                <button className="btn-primary btn-lg">{t('startShopping')}</button>
               </Link>
               <Link to="/products">
-                <button className="btn-outline btn-lg">View Deals</button>
+                <button className="btn-outline btn-lg">{t('viewDeals')}</button>
               </Link>
             </div>
-            <div className="hero-stats">
-              <div className="hero-stat">
-                <strong>2,500+</strong>
-                <span>Products</span>
-              </div>
-              <div className="hero-stat">
-                <strong>500+</strong>
-                <span>Vendors</span>
-              </div>
-              <div className="hero-stat">
-                <strong>10k+</strong>
-                <span>Happy Customers</span>
-              </div>
+          </div>
+
+          {/* Text-based hero: replaces the old image with an authentic phrase panel */}
+          <div
+            className="hero-phrases"
+            style={{
+              position: 'relative',
+              borderRadius: 'var(--radius-2xl, 20px)',
+              padding: '2.5rem',
+              background: 'linear-gradient(135deg, var(--brand-primary), var(--brand-accent, #b45309))',
+              color: '#fff',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: '1.5rem',
+              minHeight: '360px',
+              boxShadow: 'var(--shadow-lg)',
+              overflow: 'hidden',
+            }}
+          >
+            <span style={{ fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.14em', opacity: 0.85 }}>
+              Proudly Ethiopian
+            </span>
+            <div
+              key={phraseIndex}
+              style={{
+                fontSize: '2rem',
+                fontWeight: 800,
+                lineHeight: 1.15,
+                minHeight: '4.5rem',
+                animation: 'fadeInUp 0.5s ease',
+              }}
+            >
+              {heroPhrases[phraseIndex]}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {heroTags.map(t => (
+                <span
+                  key={t}
+                  style={{
+                    padding: '0.375rem 0.75rem',
+                    borderRadius: '100px',
+                    background: 'rgba(255,255,255,0.18)',
+                    fontSize: '0.8125rem',
+                    fontWeight: 500,
+                  }}
+                >
+                  {t}
+                </span>
+              ))}
             </div>
           </div>
-          <div className="hero-image" style={{ backgroundImage: 'url(' + heroImage + ')' }} />
         </div>
       </section>
 

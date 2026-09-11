@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Heart, ShoppingBag, Trash2 } from 'lucide-react'
 import { useWishlist } from '../hooks/useWishlist'
 import { useCart } from '../hooks/useCart'
@@ -11,12 +11,8 @@ export default function Wishlist() {
   const { addToCart } = useCart()
   const { user } = useAuth()
   const { t } = useLanguage()
-  const navigate = useNavigate()
 
-  if (!user) {
-    navigate('/auth')
-    return null
-  }
+  if (!user) return <Navigate to="/auth" replace />
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-ET', {
@@ -49,7 +45,7 @@ export default function Wishlist() {
     <div style={{ padding: '2rem 0' }}>
       <div className="container">
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '2rem' }}>
-          {t.wishlist} ({items.length})
+          {t('wishlist')} ({items.length})
         </h1>
 
         {items.length === 0 ? (
@@ -72,7 +68,7 @@ export default function Wishlist() {
                 borderRadius: '8px',
                 fontWeight: 500
               }}>
-                {t.browseProducts}
+                {t('browseProducts')}
               </button>
             </Link>
           </div>
@@ -131,21 +127,22 @@ export default function Wishlist() {
                       }}
                     >
                       <ShoppingBag size={16} />
-                      {t.addToCart}
+                      {t('addToCart')}
                     </button>
                     <button
                       onClick={() => removeFromWishlist(item.id)}
                       style={{
                         padding: '0.75rem',
-                        background: 'white',
+                        background: 'var(--error-50)',
                         color: 'var(--error-600)',
                         borderRadius: '6px',
-                        border: '1px solid var(--error-500)40',
+                        border: '1px solid var(--error-200)',
                         fontWeight: 600,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '0.5rem'
+                        gap: '0.5rem',
+                        cursor: 'pointer'
                       }}
                     >
                       <Trash2 size={18} />

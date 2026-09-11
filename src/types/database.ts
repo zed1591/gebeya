@@ -4,17 +4,43 @@ export interface Product {
   description: string
   price: number
   compare_at_price?: number
-  image_url: string
+  /** The cover image kept for older product cards and integrations. */
+  image_url: string | null
+  /** Ordered product gallery. The first image is the cover image. */
+  image_urls?: string[]
   video_url?: string
+  status?: 'draft' | 'active' | 'archived'
+  sku?: string
+  brand?: string
+  tags?: string[]
+  material?: string
+  dimensions?: string
+  weight_grams?: number
+  delivery_days?: number
+  return_policy?: string
+  published_at?: string
+  updated_at?: string
   category_id: string
   vendor_id?: string
   stock: number
+  low_stock_threshold?: number
   created_at: string
   category?: Category
   vendor?: Vendor
   reviews?: Review[]
   avg_rating?: number
   review_count?: number
+}
+
+export interface ProductVariant {
+  id: string
+  product_id: string
+  name: string
+  value: string
+  price_delta: number
+  stock: number
+  sku?: string
+  created_at: string
 }
 
 export interface Vendor {
@@ -69,6 +95,39 @@ export interface VendorPayout {
   processed_at?: string
 }
 
+export interface VendorLedgerEntry {
+  id: string
+  vendor_id: string
+  order_id?: string
+  amount: number
+  status: 'earned' | 'paid'
+  created_at: string
+  order?: { id: string; total: number; created_at: string; status: string }
+}
+
+export interface Payment {
+  id: string
+  order_id: string
+  user_id?: string
+  method: 'telebirr' | 'cbebirr' | 'mpesa' | 'cod' | 'card'
+  amount: number
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'cancelled'
+  provider_reference?: string
+  metadata?: Record<string, any>
+  created_at: string
+  updated_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  type: string
+  title: string
+  body?: string
+  read: boolean
+  created_at: string
+}
+
 export interface Category {
   id: string
   name: string
@@ -93,6 +152,8 @@ export interface CartItem {
   user_id: string
   product_id: string
   quantity: number
+  variant_label?: string
+  unit_price?: number
   created_at: string
   product?: Product
 }
@@ -101,6 +162,9 @@ export interface Order {
   id: string
   user_id: string
   total: number
+  subtotal?: number
+  discount?: number
+  coupon_code?: string
   vendor_earnings?: number
   platform_fee?: number
   status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
@@ -108,9 +172,76 @@ export interface Order {
   city: string
   phone: string
   payment_method?: string
+  payment_status?: 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'cod'
   created_at: string
   order_items?: OrderItem[]
   tracking?: OrderTracking[]
+}
+
+export interface Coupon {
+  id: string
+  code: string
+  description?: string
+  discount_type: 'percent' | 'fixed'
+  discount_value: number
+  min_order: number
+  max_discount?: number
+  active: boolean
+  starts_at?: string
+  expires_at?: string
+  usage_limit?: number
+  times_used: number
+  created_by?: string
+  created_at: string
+}
+
+export interface RefundRequest {
+  id: string
+  order_id: string
+  user_id: string
+  reason: string
+  status: 'requested' | 'approved' | 'rejected' | 'refunded'
+  amount: number
+  admin_note?: string
+  reviewed_by?: string
+  created_at: string
+  reviewed_at?: string
+  order?: Order
+}
+
+export interface AuditLog {
+  id: string
+  admin_user_id?: string
+  action: string
+  entity: string
+  entity_id?: string
+  details?: Record<string, any>
+  created_at: string
+}
+
+export interface SupportTicket {
+  id: string
+  user_id: string
+  subject: string
+  message: string
+  status: 'open' | 'pending' | 'resolved' | 'closed'
+  priority: 'low' | 'normal' | 'high' | 'urgent'
+  admin_reply?: string
+  replied_by?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Bundle {
+  id: string
+  name: string
+  description?: string
+  image_url?: string
+  product_ids: string[]
+  discount_type: 'percent' | 'fixed'
+  discount_value: number
+  active: boolean
+  created_at: string
 }
 
 export interface OrderItem {
@@ -119,6 +250,8 @@ export interface OrderItem {
   product_id: string
   quantity: number
   price: number
+  variant_label?: string
+  unit_price?: number
   product?: Product
 }
 

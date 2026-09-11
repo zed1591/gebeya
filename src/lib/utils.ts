@@ -1,10 +1,8 @@
-export function formatPrice(price: number, currency = 'ETB') {
-  return new Intl.NumberFormat('en-ET', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  }).format(price)
+import { formatMoney } from './currency'
+
+// Prices are stored in ETB; this converts + formats for the active currency.
+export function formatPrice(price: number, currency?: string) {
+  return formatMoney(price, currency)
 }
 
 export function formatDate(date: string, options?: Intl.DateTimeFormatOptions) {
@@ -41,4 +39,18 @@ export function getYoutubeEmbedUrl(url: string): string | null {
 
 export function classNames(...classes: (string | boolean | undefined | null)[]): string {
   return classes.filter(Boolean).join(' ')
+}
+
+/**
+ * Strip all HTML from user-generated text. Use this when rendering content
+ * that may contain markup (reviews, comments) to prevent stored XSS.
+ * DOMPurify is the source of truth; we expose a single helper so the
+ * sanitization strategy lives in one place.
+ */
+export function sanitizeText(input: string): string {
+  if (typeof window !== 'undefined' && typeof (window as any).DOMPurify !== 'undefined') {
+    return (window as any).DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] })
+  }
+  // Server/fallback: crude tag stripper.
+  return input.replace(/<[^>]*>?/gm, '')
 }

@@ -1,13 +1,19 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useSearchParams, useParams } from 'react-router-dom'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useLanguage } from '../hooks/useLanguage'
 import { formatPrice } from '../lib/utils'
+import { throttle } from '../lib/signing'
+import ImageWithFallback from '../components/ImageWithFallback'
 import type { Product, Category } from '../types/database'
 
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name'
 
+const PAGE_SIZE = 12
+
 export default function Products() {
+  const { t } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const { category: categoryParam } = useParams<{ category?: string }>()
   const [products, setProducts] = useState<Product[]>([])
@@ -18,10 +24,47 @@ export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState(categoryParam || searchParams.get('category') || '')
   const [sortBy, setSortBy] = useState<SortOption>('newest')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [page, setPage] = useState(0)
+  const [totalCount, setTotalCount] = useState(0)
+  const [priceMin, setPriceMin] = useState<string>('')
+  const [priceMax, setPriceMax] = useState<string>('')
+  const [suggestions, setSuggestions] = useState<Product[]>([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [priceError, setPriceError] = useState(false)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
 
   const debouncedSearch = useMemo(() => {
     return search
   }, [search])
+
+  // Live autocomplete suggestions.
+  useEffect(() => {
+    const q = search.trim()
+    if (q.length < 2) { setSuggestions([]); return }
+    const t = setTimeout(async () => {
+      if (!throttle('products:autocomplete', 300)) return
+      const { data } = await supabase
+        .from('products')
+        .select('id, name, image_url, price')
+        .ilike('name', `%${q}%`)
+        .gt('stock', 0)
+        .limit(6)
+      setSuggestions((data as Product[]) ?? [])
+    }, 250)
+    return () => clearTimeout(t)
+  }, [search])
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) setShowSuggestions(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  useEffect(() => {
+    setPage(0)
+  }, [debouncedSearch, selectedCategory, sortBy, refreshKey, priceMin, priceMax])
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -34,43 +77,85 @@ export default function Products() {
   const fetchProducts = useCallback(async () => {
     setError(null)
     setLoading(true)
-    let query = supabase.from('products').select('*, category:categories(*)').gt('stock', 0)
+    try {
+      let query = supabase.from('products').select('*, category:categories(*)', { count: 'exact' }).gt('stock', 0)
 
-    if (debouncedSearch) query = query.ilike('name', `%${debouncedSearch}%`)
+      if (debouncedSearch) query = query.ilike('name', `%${debouncedSearch}%`)
 
-    if (selectedCategory) {
-      const category = categories.find(c => c.name.toLowerCase() === selectedCategory.toLowerCase())
-      if (category) query = query.eq('category_id', category.id)
+      if (selectedCategory) {
+        const category = categories.find(c => c.name.toLowerCase() === selectedCategory.toLowerCase())
+        if (category) query = query.eq('category_id', category.id)
+      }
+
+      const min = parseFloat(priceMin)
+      const max = parseFloat(priceMax)
+      if (!isNaN(min)) query = query.gte('price', min)
+      if (!isNaN(max)) query = query.lte('price', max)
+
+      switch (sortBy) {
+        case 'price_asc': query = query.order('price', { ascending: true }); break
+        case 'price_desc': query = query.order('price', { ascending: false }); break
+        case 'name': query = query.order('name', { ascending: true }); break
+        default: query = query.order('created_at', { ascending: false })
+      }
+
+      query = query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)
+
+      const { data, error: fetchError, count } = await query
+      if (fetchError) {
+        console.error('Products fetch error:', fetchError)
+        setError(fetchError.message)
+        setProducts([])
+      } else if (data) {
+        setProducts(data as Product[])
+        setTotalCount(count ?? data.length)
+      } else {
+        setProducts([])
+        setTotalCount(0)
+      }
+    } catch (err) {
+      console.error('Products fetch error:', err)
+      setError(err instanceof Error ? err.message : 'Failed to load products')
+      setProducts([])
+    } finally {
+      setLoading(false)
     }
-
-    switch (sortBy) {
-      case 'price_asc': query = query.order('price', { ascending: true }); break
-      case 'price_desc': query = query.order('price', { ascending: false }); break
-      case 'name': query = query.order('name', { ascending: true }); break
-      default: query = query.order('created_at', { ascending: false })
-    }
-
-    const { data, error: fetchError } = await query
-    if (fetchError) {
-      setError(fetchError.message)
-    } else if (data) {
-      setProducts(data as Product[])
-    }
-    setLoading(false)
-  }, [debouncedSearch, selectedCategory, categories, sortBy])
+  }, [debouncedSearch, selectedCategory, categories, sortBy, page, priceMin, priceMax])
 
   useEffect(() => {
     if (categories.length > 0 || !selectedCategory) fetchProducts()
-  }, [debouncedSearch, selectedCategory, categories, sortBy, fetchProducts, refreshKey])
+  }, [debouncedSearch, selectedCategory, categories, sortBy, fetchProducts, refreshKey, page, priceMin, priceMax])
+
+  const onSearchChange = (val: string) => {
+    setSearch(val)
+    setShowSuggestions(true)
+    const params = new URLSearchParams(searchParams)
+    if (val) params.set('search', val); else params.delete('search')
+    setSearchParams(params, { replace: true })
+  }
+
+  const applyPriceFilter = () => {
+    const min = parseFloat(priceMin); const max = parseFloat(priceMax)
+    if ((priceMin && isNaN(min)) || (priceMax && isNaN(max))) { setPriceError(true); return }
+    if (!isNaN(min) && !isNaN(max) && min > max) { setPriceError(true); return }
+    setPriceError(false)
+    setPage(0)
+    fetchProducts()
+  }
 
   const clearFilters = () => {
     setSearch('')
     setSelectedCategory('')
+    setPriceMin('')
+    setPriceMax('')
+    setPriceError(false)
     setSearchParams(new URLSearchParams())
   }
 
-  let titleText = 'All Products'
-  if (search) titleText = `Results for "${search}"`
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+
+  let titleText = t('allProducts')
+  if (search) titleText = t('resultsFor', { query: search })
   else if (selectedCategory) titleText = selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)
 
   return (
@@ -81,22 +166,55 @@ export default function Products() {
             <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>
               {titleText}
             </h1>
-            <p style={{ color: 'var(--gray-600)', margin: '0.5rem 0 0' }}>{products.length} items available</p>
+             <p style={{ color: 'var(--gray-600)', margin: '0.5rem 0 0' }}>{totalCount} {t('itemsAvailable')}</p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--gray-50)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--gray-200)' }}>
-              <label htmlFor="sort" style={{ fontSize: '0.875rem', color: 'var(--gray-700)', fontWeight: 600 }}>Sort:</label>
-              <select id="sort" value={sortBy} onChange={e => setSortBy(e.target.value as SortOption)} style={{ border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, cursor: 'pointer' }}>
-                <option value="newest">Featured</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                <option value="name">Alphabetical</option>
-              </select>
+            <div ref={searchBoxRef} style={{ position: 'relative' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--gray-50)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--gray-200)' }}>
+                <Search size={16} color="var(--gray-500)" />
+                <input
+                  value={search}
+                  onChange={e => onSearchChange(e.target.value)}
+                  onFocus={() => setShowSuggestions(true)}
+                   placeholder={t('searchProductsPlaceholder')}
+                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '200px', fontWeight: 500 }}
+                />
+                {search && (
+                  <button onClick={() => onSearchChange('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', display: 'flex' }} aria-label="Clear search">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              {showSuggestions && suggestions.length > 0 && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, background: 'white', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-md)', zIndex: 50, overflow: 'hidden' }}>
+                  {suggestions.map(s => (
+                    <Link
+                      key={s.id}
+                      to={`/product/${s.id}`}
+                      onClick={() => setShowSuggestions(false)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--gray-900)', borderBottom: '1px solid var(--gray-100)' }}
+                    >
+                      <ImageWithFallback src={s.image_url} alt="" style={{ width: '36px', height: '36px', objectFit: 'cover', borderRadius: '4px' }} width={72} />
+                      <span style={{ flex: 1, fontSize: '0.875rem' }}>{s.name}</span>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>{formatPrice(s.price)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
-            {(search || selectedCategory) && (
-              <button onClick={clearFilters} className="btn-secondary" style={{ padding: '0.65rem 1.1rem' }}>Reset filters</button>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--gray-50)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--gray-200)' }}>
+               <label htmlFor="sort" style={{ fontSize: '0.875rem', color: 'var(--gray-700)', fontWeight: 600 }}>{t('sortLabel')}</label>
+               <select id="sort" value={sortBy} onChange={e => setSortBy(e.target.value as SortOption)} style={{ border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, cursor: 'pointer' }}>
+                 <option value="newest">{t('popularity')}</option>
+                 <option value="price_asc">{t('priceLowHigh')}</option>
+                 <option value="price_desc">{t('priceHighLow')}</option>
+                 <option value="name">{t('newest')}</option>
+               </select>
+            </div>
+             {(search || selectedCategory || priceMin || priceMax) && (
+               <button onClick={clearFilters} className="btn-secondary" style={{ padding: '0.65rem 1.1rem' }}>{t('resetFilters')}</button>
+             )}
           </div>
         </div>
       </div>
@@ -110,28 +228,53 @@ export default function Products() {
               onClick={() => setRefreshKey(k => k + 1)}
               className="btn-primary"
               style={{ padding: '0.375rem 0.875rem', fontSize: '0.8125rem' }}
-            >
-              Retry
-            </button>
+             >
+               {t('retry')}
+             </button>
           </div>
         )}
         <div className="shop-grid">
           <aside className="filters-sidebar">
             <div className="filter-panel">
               <div style={{ marginBottom: '2rem' }}>
-                <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>Delivery</h3>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', cursor: 'pointer' }}>
-                  <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)' }} />
-                  Free delivery across Ethiopia
-                </label>
+               <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('delivery')}</h3>
+               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', cursor: 'pointer' }}>
+                   <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)' }} />
+                   {t('freeDeliveryEthiopia')}
+                 </label>
               </div>
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                  <h3 style={{ fontWeight: 700, fontSize: '0.95rem' }}>Department</h3>
+                <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('priceRange')}</h3>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <input
+                    type="number"
+                    value={priceMin}
+                    onChange={e => setPriceMin(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && applyPriceFilter()}
+                     placeholder={t('min')}
+                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--gray-300)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem' }}
+                  />
+                  <span style={{ color: 'var(--gray-500)' }}>–</span>
+                  <input
+                    type="number"
+                    value={priceMax}
+                    onChange={e => setPriceMax(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && applyPriceFilter()}
+                     placeholder={t('max')}
+                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--gray-300)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem' }}
+                  />
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <button onClick={() => setSelectedCategory('')} className={selectedCategory ? '' : 'active-filter'}>All departments</button>
+                 {priceError && <p style={{ color: 'var(--error-600)', fontSize: '0.75rem', marginTop: '0.25rem' }}>{t('enterValidRange')}</p>}
+                 <button onClick={applyPriceFilter} className="btn-secondary" style={{ width: '100%', marginTop: '0.5rem', padding: '0.5rem' }}>{t('apply')}</button>
+              </div>
+
+              <div>
+                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                   <h3 style={{ fontWeight: 700, fontSize: '0.95rem' }}>{t('department')}</h3>
+                 </div>
+                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                   <button onClick={() => setSelectedCategory('')} className={selectedCategory ? '' : 'active-filter'}>{t('allDepartments')}</button>
                   {categories.map(category => (
                     <button key={category.id} onClick={() => setSelectedCategory(category.name.toLowerCase())} className={selectedCategory === category.name.toLowerCase() ? 'active-filter' : ''}>
                       {category.name}
@@ -148,32 +291,62 @@ export default function Products() {
                 {[...Array(6)].map((_, idx) => <div key={idx} className="product-row skeleton" />)}
               </div>
             ) : products.length === 0 ? (
-              <div className="empty-state">
-                <h2>No products found</h2>
-                <p>Try a different keyword or browse another category.</p>
-                <button onClick={clearFilters} className="btn-primary">Clear search</button>
-              </div>
+               <div className="empty-state">
+                 <h2>{t('noProductsFound')}</h2>
+                 <p>{t('tryDifferentKeyword')}</p>
+                 <button onClick={clearFilters} className="btn-primary">{t('clearSearch')}</button>
+               </div>
             ) : (
-              <div style={{ display: 'grid', gap: '1rem' }}>
-                {products.map(product => (
-                  <Link key={product.id} to={`/product/${product.id}`} className="product-row">
-                    <div className="product-row__image" style={{
-                      backgroundImage: product.image_url ? `url(${product.image_url})` : 'none',
-                      backgroundColor: product.image_url ? undefined : 'var(--surface-tertiary)'
-                    }} />
-                    <div className="product-row__body">
-                      <span className="eyebrow">{product.category?.name || 'Local pick'}</span>
-                      <h2>{product.name}</h2>
-                      <p>{product.description || 'Fresh product from our marketplace.'}</p>
-                      <div className="product-row__meta">
-                        <span>{formatPrice(product.price)}</span>
-                        <span>{product.stock > 10 ? 'In stock' : `Only ${product.stock} left`}</span>
+              <>
+                <div style={{ display: 'grid', gap: '1rem' }}>
+                  {products.map(product => (
+                    <Link key={product.id} to={`/product/${product.id}`} className="product-row">
+                      <div className="product-row__image">
+                        <ImageWithFallback src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} width={240} />
                       </div>
-                    </div>
-                    <div className="product-row__action">View</div>
-                  </Link>
-                ))}
-              </div>
+                      <div className="product-row__body">
+                       <span className="eyebrow">{product.category?.name || t('localPick')}</span>
+                         <h2>{product.name}</h2>
+                         <p>{product.description || t('freshProduct')}</p>
+                         <div className="product-row__meta">
+                           <span>{formatPrice(product.price)}</span>
+                           <span>{product.stock > 10 ? t('inStock') : t('onlyXLeft', { count: product.stock })}</span>
+                         </div>
+                      </div>
+                      <div className="product-row__action">View</div>
+                    </Link>
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <div style={{
+                    display: 'flex', justifyContent: 'center', alignItems: 'center',
+                    gap: '1rem', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--gray-200)'
+                  }}>
+                    <button
+                      onClick={() => setPage(p => Math.max(0, p - 1))}
+                      disabled={page === 0}
+                      className="btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', padding: '0.6rem 1.1rem', cursor: page === 0 ? 'not-allowed' : 'pointer', opacity: page === 0 ? 0.5 : 1 }}
+                      aria-label="Previous page"
+                     >
+                       <ChevronLeft size={16} /> {t('prev')}
+                     </button>
+                     <span style={{ fontSize: '0.875rem', color: 'var(--gray-600)' }}>
+                       {t('pageOf', { page: page + 1, total: totalPages })}
+                     </span>
+                     <button
+                      onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                      disabled={page >= totalPages - 1}
+                      className="btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', padding: '0.6rem 1.1rem', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', opacity: page >= totalPages - 1 ? 0.5 : 1 }}
+                      aria-label="Next page"
+                     >
+                       {t('next')} <ChevronRight size={16} />
+                     </button>
+                  </div>
+                )}
+              </>
             )}
           </main>
         </div>

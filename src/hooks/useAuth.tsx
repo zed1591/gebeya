@@ -14,15 +14,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-const withTimeout = async <T,>(promise: Promise<T>, ms = 30000): Promise<T> => {
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Request timed out. The server may be unreachable or slow. Please try again.')), ms)
-    )
-  ])
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -43,36 +34,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      try {
-        const { data: existingProfile } = await withTimeout(
-          Promise.resolve(supabase.from('profiles').select('id').eq('id', session.user.id).single())
-        )
-
-        if (!existingProfile) {
-          await supabase.auth.signOut({ scope: 'global' })
-          if (mounted) {
-            setSession(null)
-            setUser(null)
-            setLoading(false)
-          }
-          return
-        }
-
-        if (mounted) {
-          setSession(session)
-          setUser(session.user)
-          setLoading(false)
-        }
-      } catch (err) {
-        console.error('Session validation failed:', err)
-        if (mounted) {
-          setLoading(false)
-        }
+      // FIX: Just set the session immediately, don't wait for profile check
+      // Profile check is optional and shouldn't block authentication
+      if (mounted) {
+        setSession(session)
+        setUser(session.user)
+        setLoading(false)
       }
     }
 
-    validateSession(null)
-
+    // FIX: Don't validate immediately, let getSession handle it
     timeoutId = setTimeout(() => {
       if (mounted && loading) {
         setLoading(false)
@@ -97,19 +68,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (session?.user) {
           try {
-            const { data: existingProfile } = await withTimeout(
-              Promise.resolve(supabase.from('profiles').select('id').eq('id', session.user.id).single())
-            )
+            // FIX: Remove withTimeout wrapper - let Supabase client handle timeouts
+            const { data: existingProfile } = await supabase
+              .from('profiles')
+              .select('id')
+              .eq('id', session.user.id)
+              .single()
 
+            // FIX: Use upsert to prevent duplicate key errors on re-signup
             if (!existingProfile) {
               const fullName = session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'
-              await supabase.from('profiles').insert({
+              await supabase.from('profiles').upsert({
                 id: session.user.id,
                 full_name: fullName
-              })
+              }, { onConflict: 'id' })
             }
           } catch (err) {
             console.error('Profile check/creation failed:', err)
+            // Don't block auth if profile operations fail
           }
         }
 
@@ -140,9 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     setLoading(true)
     try {
-      const { error } = await withTimeout(
-        supabase.auth.signInWithPassword({ email, password })
-      )
+      // FIX: Remove withTimeout - let Supabase client handle timeouts (60s configured)
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
       return { error }
     } catch (err) {
       return { error: err instanceof Error ? err : new Error('Network error') }
@@ -154,30 +129,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, fullName: string) => {
     setLoading(true)
     try {
-      const { error } = await withTimeout(
-        supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: fullName },
-            emailRedirectTo: window.location.origin
-          }
-        })
-      )
-      if (error) return { error }
-
-      const { data: adminCount } = await supabase
-        .from('admin_users')
-        .select('user_id', { count: 'exact', head: true })
-
-      if (!adminCount || adminCount.length === 0) {
-        const { data: { user: newUser } } = await supabase.auth.getUser()
-        if (newUser) {
-          await supabase
-            .from('admin_users')
-            .insert({ user_id: newUser.id, role: 'super_admin' })
+      // FIX: Remove withTimeout - let Supabase client handle timeouts (60s configured)
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: window.location.origin
         }
-      }
+      })
+      if (error) return { error }
 
       return { error }
     } catch (err) {

@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Mail, Phone, MapPin, Clock, Send, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../hooks/useToast'
+import { useLanguage } from '../hooks/useLanguage'
 
 export default function Contact() {
   const { showToast } = useToast()
+  const { t } = useLanguage()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -28,34 +30,34 @@ export default function Contact() {
       if (error) throw error
 
       setSubmitted(true)
-      showToast('success', 'Message sent successfully!')
+      showToast('success', t('messageSentSuccess'))
       setFormData({ name: '', email: '', subject: '', message: '' })
       setTimeout(() => {
         setSubmitted(false)
       }, 5000)
     } catch (err) {
-      showToast('error', 'Failed to send message. Please try again.')
+      showToast('error', t('failedSendMessage'))
     } finally {
       setSaving(false)
     }
   }
 
   const contactInfo = [
-    { icon: Phone, label: 'Phone', value: '+251 11 234 5678', subtext: 'Mon-Sat 8am-8pm' },
-    { icon: Mail, label: 'Email', value: 'support@gebeya.et', subtext: '24/7 support' },
-    { icon: MapPin, label: 'Location', value: 'Bole Road, Addis Ababa', subtext: 'Ethiopia' },
-    { icon: Clock, label: 'Working Hours', value: 'Mon-Sat: 8AM-8PM', subtext: 'Sunday: 10AM-6PM' }
+    { icon: Phone, label: t('phone'), value: '+251 11 234 5678', subtext: t('monSat') },
+    { icon: Mail, label: t('email'), value: 'support@gebeya.et', subtext: t('twentyFourSupport') },
+    { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Ethiopia' },
+    { icon: Clock, label: t('workingHours'), value: 'Mon-Sat: 8AM-8PM', subtext: 'Sunday: 10AM-6PM' }
   ]
 
   return (
     <div style={{ padding: '2rem 0', background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)' }}>
       <div className="container">
-        <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem', textAlign: 'center' }}>
-          Contact Us
-        </h1>
-        <p style={{ color: 'var(--gray-500)', textAlign: 'center', marginBottom: '3rem' }}>
-          Have questions? We'd love to hear from you.
-        </p>
+         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem', textAlign: 'center' }}>
+           {t('contactUs')}
+         </h1>
+         <p style={{ color: 'var(--gray-500)', textAlign: 'center', marginBottom: '3rem' }}>
+           {t('contactDesc')}
+         </p>
 
         <div style={{
           display: 'grid',
@@ -71,10 +73,10 @@ export default function Contact() {
             padding: '2rem',
             boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
           }}>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <MessageCircle size={24} color="var(--primary-600)" />
-              Send us a message
-            </h2>
+             <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+               <MessageCircle size={24} color="var(--primary-600)" />
+               {t('sendUsMessage')}
+             </h2>
 
             {submitted ? (
               <div style={{
@@ -95,15 +97,15 @@ export default function Contact() {
                 }}>
                   <Send size={24} color="white" />
                 </div>
-                <h3 style={{ color: 'var(--success-600)', marginBottom: '0.5rem' }}>Message Sent!</h3>
-                <p style={{ color: 'var(--gray-600)' }}>We'll get back to you within 24 hours.</p>
+                 <h3 style={{ color: 'var(--success-600)', marginBottom: '0.5rem' }}>{t('messageSent')}</h3>
+                 <p style={{ color: 'var(--gray-600)' }}>{t('wellGetBack')}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                    Your Name
-                  </label>
+                 <div style={{ marginBottom: '1rem' }}>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
+                     {t('yourName')}
+                   </label>
                   <input
                     type="text"
                     required
@@ -116,14 +118,14 @@ export default function Contact() {
                       borderRadius: '8px',
                       fontSize: '1rem'
                     }}
-                    placeholder="Enter your name"
+                     placeholder={t('enterYourName')}
                   />
                 </div>
 
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                    Email Address
-                  </label>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
+                     {t('emailAddress')}
+                   </label>
                   <input
                     type="email"
                     required
@@ -141,51 +143,51 @@ export default function Contact() {
                 </div>
 
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                    Subject
-                  </label>
-                  <select
-                    value={formData.subject}
-                    onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      border: '1px solid var(--gray-200)',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      background: 'white'
-                    }}
-                  >
-                    <option value="">Select a subject</option>
-                    <option value="order">Order Inquiry</option>
-                    <option value="product">Product Question</option>
-                    <option value="delivery">Delivery Issue</option>
-                    <option value="return">Return/Exchange</option>
-                    <option value="feedback">Feedback</option>
-                    <option value="other">Other</option>
-                  </select>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
+                     {t('subjectLabel')}
+                   </label>
+                   <select
+                     value={formData.subject}
+                     onChange={e => setFormData({ ...formData, subject: e.target.value })}
+                     required
+                     style={{
+                       width: '100%',
+                       padding: '0.75rem 1rem',
+                       border: '1px solid var(--gray-200)',
+                       borderRadius: '8px',
+                       fontSize: '1rem',
+                       background: 'white'
+                     }}
+                   >
+                     <option value="">{t('selectSubject')}</option>
+                     <option value="order">{t('orderInquiry')}</option>
+                     <option value="product">{t('productQuestion')}</option>
+                     <option value="delivery">{t('deliveryIssue')}</option>
+                     <option value="return">{t('returnExchange')}</option>
+                     <option value="feedback">{t('feedback')}</option>
+                     <option value="other">{t('other')}</option>
+                   </select>
                 </div>
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                    Message
-                  </label>
-                  <textarea
-                    required
-                    value={formData.message}
-                    onChange={e => setFormData({ ...formData, message: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      border: '1px solid var(--gray-200)',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      minHeight: '120px',
-                      resize: 'vertical'
-                    }}
-                    placeholder="How can we help you?"
-                  />
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
+                     {t('messageLabel')}
+                   </label>
+                   <textarea
+                     required
+                     value={formData.message}
+                     onChange={e => setFormData({ ...formData, message: e.target.value })}
+                     style={{
+                       width: '100%',
+                       padding: '0.75rem 1rem',
+                       border: '1px solid var(--gray-200)',
+                       borderRadius: '8px',
+                       fontSize: '1rem',
+                       minHeight: '120px',
+                       resize: 'vertical'
+                     }}
+                     placeholder={t('howCanWeHelp')}
+                   />
                 </div>
 
                 <button
@@ -207,7 +209,7 @@ export default function Contact() {
                     opacity: saving ? 0.7 : 1
                   }}
                 >
-                  {saving ? 'Sending...' : <><Send size={18} /> Send Message</>}
+                   {saving ? t('sending') : <><Send size={18} /> {t('sendMessage')}</>}
                 </button>
               </form>
             )}
@@ -259,20 +261,20 @@ export default function Contact() {
               color: 'white',
               textAlign: 'center'
             }}>
-              <h3 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Frequently Asked Questions</h3>
-              <p style={{ opacity: 0.9, fontSize: '0.9rem', marginBottom: '1rem' }}>
-                Find quick answers to common questions
-              </p>
-              <button style={{
+               <h3 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>{t('faq')}</h3>
+               <p style={{ opacity: 0.9, fontSize: '0.9rem', marginBottom: '1rem' }}>
+                 {t('faqDesc')}
+               </p>
+               <button style={{
                 padding: '0.75rem 1.5rem',
                 background: 'white',
                 color: 'var(--primary-700)',
                 borderRadius: '8px',
                 fontWeight: 500,
                 cursor: 'pointer'
-              }}>
-                View FAQ
-              </button>
+               }}>
+                 {t('viewFaq')}
+               </button>
             </div>
           </div>
         </div>
@@ -285,21 +287,21 @@ export default function Contact() {
           overflow: 'hidden',
           boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
         }}>
-          <div style={{
-            height: '300px',
-            background: 'var(--gray-200)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexDirection: 'column',
-            gap: '1rem'
-          }}>
-            <MapPin size={48} color="var(--primary-600)" />
-            <div style={{ textAlign: 'center' }}>
-              <p style={{ fontWeight: 600, color: 'var(--gray-700)' }}>Gebeya Store Location</p>
-              <p style={{ color: 'var(--gray-500)' }}>Bole Road, Addis Ababa, Ethiopia</p>
-            </div>
-          </div>
+             <div style={{
+               height: '300px',
+               background: 'var(--gray-200)',
+               display: 'flex',
+               alignItems: 'center',
+               justifyContent: 'center',
+               flexDirection: 'column',
+               gap: '1rem'
+             }}>
+               <MapPin size={48} color="var(--primary-600)" />
+               <div style={{ textAlign: 'center' }}>
+                 <p style={{ fontWeight: 600, color: 'var(--gray-700)' }}>{t('gebeyaStoreLocation')}</p>
+                 <p style={{ color: 'var(--gray-500)' }}>{t('boleRoad')}</p>
+               </div>
+             </div>
         </div>
       </div>
     </div>

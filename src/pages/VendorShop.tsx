@@ -65,7 +65,7 @@ export default function VendorShop() {
             borderRadius: '8px',
             marginTop: '1.5rem'
           }}>
-            {t.browseProducts}
+            {t('browseProducts')}
           </button>
         </Link>
       </div>
@@ -271,7 +271,7 @@ export default function VendorShop() {
                           color: 'var(--gray-900)',
                           fontSize: '1rem'
                         }}>
-                          {formatPrice(product.price)} ETB
+                           {formatPrice(product.price)}
                         </span>
                         {hasDiscount(product) && (
                           <span style={{

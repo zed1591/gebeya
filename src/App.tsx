@@ -5,10 +5,12 @@ import { CartProvider } from './hooks/useCart'
 import { WishlistProvider } from './hooks/useWishlist'
 import { LanguageProvider } from './hooks/useLanguage'
 import { ToastProvider } from './hooks/useToast'
+import { CurrencyProvider } from './lib/currency'
 import ErrorBoundary from './components/ErrorBoundary'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import BackToTop from './components/BackToTop'
+import { Link } from 'react-router-dom'
 
 const Home = lazy(() => import('./pages/Home'))
 const Products = lazy(() => import('./pages/Products'))
@@ -26,13 +28,26 @@ const VendorDashboard = lazy(() => import('./pages/VendorDashboard'))
 const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
 const OrderTracking = lazy(() => import('./pages/OrderTracking'))
 const VendorShop = lazy(() => import('./pages/VendorShop'))
+const Invoice = lazy(() => import('./pages/Invoice'))
+const Bundles = lazy(() => import('./pages/Bundles'))
 const Bestsellers = lazy(() => import('./pages/Bestsellers'))
+const DebugAdmin = lazy(() => import('./pages/DebugAdmin'))
 
 function PageFallback() {
   return (
     <div style={{ padding: '4rem 0', textAlign: 'center' }}>
       <div style={{ width: '40px', height: '40px', border: '3px solid var(--gray-200)', borderTopColor: 'var(--brand-primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
       <p style={{ color: 'var(--gray-500)' }}>Loading...</p>
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="container" style={{ padding: '5rem 1rem', textAlign: 'center' }}>
+      <h1>Page not found</h1>
+      <p style={{ color: 'var(--gray-600)', margin: '0.75rem 0 1.5rem' }}>The page you requested does not exist or has moved.</p>
+      <Link className="btn-primary" to="/">Return home</Link>
     </div>
   )
 }
@@ -44,8 +59,9 @@ export default function App() {
         <LanguageProvider>
           <CartProvider>
             <WishlistProvider>
-              <ToastProvider>
-                 <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+               <ToastProvider>
+                 <CurrencyProvider>
+                  <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                    <Header />
                    <main style={{ flex: 1 }}>
                      <Suspense fallback={<PageFallback />}>
@@ -67,16 +83,21 @@ export default function App() {
                          <Route path="/about" element={<About />} />
                          <Route path="/become-vendor" element={<BecomeVendor />} />
                          <Route path="/vendor-dashboard" element={<VendorDashboard />} />
-                         <Route path="/vendor/:slug" element={<VendorShop />} />
-                         <Route path="/bestsellers" element={<Bestsellers />} />
+                          <Route path="/vendor/:slug" element={<VendorShop />} />
+                          <Route path="/bestsellers" element={<Bestsellers />} />
+                          <Route path="/invoice/:id" element={<Invoice />} />
+                          <Route path="/bundles" element={<Bundles />} />
+                         <Route path="/debug-admin" element={<DebugAdmin />} />
+                         <Route path="*" element={<NotFound />} />
                        </Routes>
                      </Suspense>
                    </main>
-                   <Footer />
-                   <BackToTop />
-                 </div>
-              </ToastProvider>
-            </WishlistProvider>
+                    <Footer />
+                    <BackToTop />
+                  </div>
+                 </CurrencyProvider>
+               </ToastProvider>
+             </WishlistProvider>
           </CartProvider>
         </LanguageProvider>
       </AuthProvider>

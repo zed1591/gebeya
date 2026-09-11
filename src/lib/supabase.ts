@@ -10,7 +10,23 @@ function init() {
     if (!supabaseUrl || !supabaseAnonKey) {
       throw new Error('Missing Supabase environment variables')
     }
-    cached = createClient(supabaseUrl, supabaseAnonKey)
+    cached = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        // A request deadline prevents an indefinitely hung UI. Do not add
+        // forbidden browser headers or replace Supabase's abort signal.
+        fetch: ((url, options) => {
+          const timeout = AbortSignal.timeout(30_000)
+          const requestSignal: AbortSignal | null | undefined = options?.signal
+          const combinedSignal = requestSignal
+            ? AbortSignal.any([requestSignal, timeout])
+            : timeout
+          return fetch(url, { ...options, signal: combinedSignal })
+        }) as typeof fetch,
+      },
+      db: {
+        schema: 'public'
+      }
+    })
   }
   return cached
 }

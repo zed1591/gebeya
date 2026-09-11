@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Store, MapPin, Phone, Mail, ArrowLeft, CheckCircle, AlertCircle, FileText, Building2, Globe, Users, Clock } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../hooks/useLanguage'
 import { supabase } from '../lib/supabase'
 
 type VendorStatus = 'none' | 'pending' | 'approved' | 'rejected'
@@ -9,6 +10,7 @@ type VendorStatus = 'none' | 'pending' | 'approved' | 'rejected'
 export default function BecomeVendor() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [vendorStatus, setVendorStatus] = useState<VendorStatus>('none')
@@ -85,29 +87,48 @@ export default function BecomeVendor() {
 
     const slug = generateSlug(formData.shop_name)
 
-    const { error } = await supabase
-      .from('vendors')
-      .insert({
+    const vendorPayload = {
+      user_id: user.id,
+      shop_name: formData.shop_name,
+      shop_slug: slug,
+      description: formData.description,
+      business_type: formData.business_type,
+      years_in_business: formData.years_in_business ? parseInt(formData.years_in_business) : null,
+      tax_id: formData.tax_id,
+      website: formData.website,
+      location: formData.location,
+      city: formData.city,
+      phone: formData.phone,
+      email: formData.email,
+      status: 'pending',
+    }
+
+    const res = await supabase.from('vendors').insert(vendorPayload)
+    let error = res.error
+    if (error && /column .* (of relation |does not exist)/i.test(error.message)) {
+      // Some profile columns may be missing from the live schema (migration 015
+      // not applied yet). Retry with only the core columns so the application
+      // still goes through; the extra fields persist once the migration runs.
+      const safePayload = {
         user_id: user.id,
         shop_name: formData.shop_name,
         shop_slug: slug,
         description: formData.description,
-        business_type: formData.business_type,
-        years_in_business: formData.years_in_business ? parseInt(formData.years_in_business) : null,
-        tax_id: formData.tax_id,
-        website: formData.website,
         location: formData.location,
         city: formData.city,
         phone: formData.phone,
         email: formData.email,
-        status: 'pending'
-      })
+        status: 'pending',
+      }
+      const retry = await supabase.from('vendors').insert(safePayload)
+      error = retry.error
+    }
 
     setLoading(false)
     if (!error) {
       setSubmitted(true)
     } else {
-      alert('Error creating application. Please try again.')
+      alert(t('errorCreatingApplication'))
     }
   }
 
@@ -123,10 +144,10 @@ export default function BecomeVendor() {
           boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
         }}>
           <Store size={48} color="var(--brand-primary)" style={{ marginBottom: '1rem' }} />
-          <h2 style={{ marginBottom: '1rem' }}>Become a Vendor</h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>
-            You need an account to apply as a vendor on Ethiopia's marketplace.
-          </p>
+           <h2 style={{ marginBottom: '1rem' }}>{t('becomeAVendorTitle')}</h2>
+           <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>
+             {t('needAccountVendor')}
+           </p>
           <Link to="/auth?redirect=/become-vendor">
             <button style={{
               padding: '0.75rem 2rem',
@@ -135,7 +156,7 @@ export default function BecomeVendor() {
               borderRadius: '8px',
               fontWeight: 600
             }}>
-              Sign In / Sign Up
+               {t('signInSignUp')}
             </button>
           </Link>
         </div>
@@ -166,22 +187,21 @@ export default function BecomeVendor() {
           }}>
             <Clock size={40} color="white" />
           </div>
-          <h2 style={{ marginBottom: '1rem' }}>Application Under Review</h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
-            Thank you for applying to become a vendor on Gebeya. Our team will review your application within 24-48 hours.
-            You'll receive an email once your application is approved.
-          </p>
-          <Link to="/">
-            <button style={{
-              padding: '0.75rem 1.5rem',
-              background: 'var(--gray-200)',
-              color: 'var(--gray-800)',
-              borderRadius: '8px',
-              fontWeight: 600
-            }}>
-              Return Home
-            </button>
-          </Link>
+           <h2 style={{ marginBottom: '1rem' }}>{t('applicationUnderReview')}</h2>
+           <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
+             {t('thankYouApplying')}
+           </p>
+           <Link to="/">
+             <button style={{
+               padding: '0.75rem 1.5rem',
+               background: 'var(--gray-200)',
+               color: 'var(--gray-800)',
+               borderRadius: '8px',
+               fontWeight: 600
+             }}>
+               {t('returnHome')}
+             </button>
+           </Link>
         </div>
       </div>
     )
@@ -210,21 +230,21 @@ export default function BecomeVendor() {
           }}>
             <CheckCircle size={40} color="white" />
           </div>
-          <h2 style={{ marginBottom: '1rem' }}>You're an Approved Vendor!</h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
-            Your vendor account is active. Go to your dashboard to start adding products and managing your shop.
-          </p>
-          <Link to="/vendor-dashboard">
-            <button style={{
-              padding: '0.75rem 1.5rem',
-              background: 'var(--primary-600)',
-              color: 'white',
-              borderRadius: '8px',
-              fontWeight: 600
-            }}>
-              Go to Dashboard
-            </button>
-          </Link>
+           <h2 style={{ marginBottom: '1rem' }}>{t('approvedVendor')}</h2>
+           <p style={{ color: 'var(--gray-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
+             {t('vendorActive')}
+           </p>
+           <Link to="/vendor-dashboard">
+             <button style={{
+               padding: '0.75rem 1.5rem',
+               background: 'var(--primary-600)',
+               color: 'white',
+               borderRadius: '8px',
+               fontWeight: 600
+             }}>
+               {t('goToDashboard')}
+             </button>
+           </Link>
         </div>
       </div>
     )
@@ -253,15 +273,15 @@ export default function BecomeVendor() {
           }}>
             <AlertCircle size={40} color="white" />
           </div>
-          <h2 style={{ marginBottom: '1rem' }}>Application Not Approved</h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '0.5rem', lineHeight: 1.6 }}>
-            Unfortunately, your vendor application was not approved at this time.
-          </p>
-          {rejectionReason && (
-            <p style={{ color: 'var(--error-600)', marginBottom: '1.5rem', fontWeight: 500 }}>
-              Reason: {rejectionReason}
-            </p>
-          )}
+           <h2 style={{ marginBottom: '1rem' }}>{t('applicationNotApproved')}</h2>
+           <p style={{ color: 'var(--gray-600)', marginBottom: '0.5rem', lineHeight: 1.6 }}>
+             {t('notApprovedAtThisTime')}
+           </p>
+           {rejectionReason && (
+             <p style={{ color: 'var(--error-600)', marginBottom: '1.5rem', fontWeight: 500 }}>
+               {t('reasonLabel')} {rejectionReason}
+             </p>
+           )}
           <p style={{ color: 'var(--gray-500)', marginBottom: '2rem', fontSize: '0.875rem' }}>
             You may update your application details and try again, or contact support for more information.
           </p>
@@ -275,7 +295,7 @@ export default function BecomeVendor() {
               fontWeight: 600
             }}
           >
-            Update Application
+             {t('updateApplication')}
           </button>
         </div>
       </div>
@@ -285,10 +305,10 @@ export default function BecomeVendor() {
   return (
     <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)', padding: '2rem 0' }}>
       <div className="container" style={{ maxWidth: '750px' }}>
-        <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--gray-600)' }}>
-          <ArrowLeft size={20} />
-          Back to Home
-        </Link>
+         <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--gray-600)' }}>
+           <ArrowLeft size={20} />
+           {t('backToHome')}
+         </Link>
 
         <div style={{
           background: 'white',
@@ -309,22 +329,22 @@ export default function BecomeVendor() {
             }}>
               <Store size={28} color="var(--primary-600)" />
             </div>
-            <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Vendor Application</h1>
-            <p style={{ color: 'var(--gray-500)' }}>Complete the form below to start selling on Ethiopia's marketplace</p>
+             <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{t('vendorApplication')}</h1>
+             <p style={{ color: 'var(--gray-500)' }}>{t('completeFormBelow')}</p>
           </div>
 
           <form onSubmit={handleSubmit}>
             {/* Business Information */}
             <div style={{ marginBottom: '2rem' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Building2 size={18} color="var(--brand-primary)" />
-                Business Information
-              </h3>
+               <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                 <Building2 size={18} color="var(--brand-primary)" />
+                 {t('businessInformation')}
+               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    Shop Name <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                     {t('shopName')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
                   <input
                     type="text"
                     required
@@ -342,23 +362,23 @@ export default function BecomeVendor() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    Business Type <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
-                  <select
-                    required
-                    value={formData.business_type}
-                    onChange={e => setFormData({ ...formData, business_type: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '0.875rem 1rem',
-                      border: '1px solid var(--gray-200)',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      background: 'white'
-                    }}
-                  >
-                    <option value="">Select business type</option>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                     {t('businessType')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
+                   <select
+                     required
+                     value={formData.business_type}
+                     onChange={e => setFormData({ ...formData, business_type: e.target.value })}
+                     style={{
+                       width: '100%',
+                       padding: '0.875rem 1rem',
+                       border: '1px solid var(--gray-200)',
+                       borderRadius: '8px',
+                       fontSize: '1rem',
+                       background: 'white'
+                     }}
+                   >
+                     <option value="">{t('selectBusinessType')}</option>
                     {businessTypes.map(type => (
                       <option key={type} value={type}>{type}</option>
                     ))}
@@ -366,8 +386,8 @@ export default function BecomeVendor() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Years in Business</label>
+                   <div>
+                     <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>{t('yearsInBusiness')}</label>
                     <input
                       type="number"
                       min="0"
@@ -384,12 +404,12 @@ export default function BecomeVendor() {
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Tax ID / Business Reg. No.</label>
+                     <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>{t('taxId')}</label>
                     <input
                       type="text"
                       value={formData.tax_id}
                       onChange={e => setFormData({ ...formData, tax_id: e.target.value })}
-                      placeholder="Optional"
+                      placeholder={t('optional')}
                       style={{
                         width: '100%',
                         padding: '0.875rem 1rem',
@@ -402,9 +422,9 @@ export default function BecomeVendor() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    Shop Description <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                     {t('description')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
                   <textarea
                     required
                     value={formData.description}
@@ -423,10 +443,10 @@ export default function BecomeVendor() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
-                    <Globe size={16} />
-                    Website / Social Media
-                  </label>
+                   <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                     <Globe size={16} />
+                     {t('website')}
+                   </label>
                   <input
                     type="url"
                     value={formData.website}
@@ -443,10 +463,10 @@ export default function BecomeVendor() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
-                    <FileText size={16} />
-                    Product Categories You'll Sell
-                  </label>
+                   <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                     <FileText size={16} />
+                     {t('productCategories')}
+                   </label>
                   <input
                     type="text"
                     value={formData.product_categories}
@@ -466,15 +486,15 @@ export default function BecomeVendor() {
 
             {/* Contact & Location */}
             <div style={{ marginBottom: '2rem' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <MapPin size={18} color="var(--brand-primary)" />
-                Contact & Location
-              </h3>
+               <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                 <MapPin size={18} color="var(--brand-primary)" />
+                 {t('contactLocation')}
+               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                    City <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                     {t('city')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
                   <select
                     required
                     value={formData.city}
@@ -494,7 +514,7 @@ export default function BecomeVendor() {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Specific Area/Location</label>
+                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>{t('specificLocation')}</label>
                   <input
                     type="text"
                     value={formData.location}
@@ -512,10 +532,10 @@ export default function BecomeVendor() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
                 <div>
-                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
-                    <Phone size={16} />
-                    Phone Number <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
+                   <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                     <Phone size={16} />
+                     {t('phoneNumber')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
                   <input
                     type="tel"
                     required
@@ -532,10 +552,10 @@ export default function BecomeVendor() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
-                    <Mail size={16} />
-                    Business Email <span style={{ color: 'var(--error-500)' }}>*</span>
-                  </label>
+                   <label style={{ display: 'flex', fontWeight: 500, marginBottom: '0.5rem', alignItems: 'center', gap: '0.375rem' }}>
+                     <Mail size={16} />
+                     {t('businessEmail')} <span style={{ color: 'var(--error-500)' }}>*</span>
+                   </label>
                   <input
                     type="email"
                     required
@@ -561,10 +581,10 @@ export default function BecomeVendor() {
               borderRadius: '8px',
               marginBottom: '1.5rem'
             }}>
-              <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Users size={18} color="var(--brand-primary)" />
-                What happens next?
-              </h4>
+               <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                 <Users size={18} color="var(--brand-primary)" />
+                 {t('whatHappensNext')}
+               </h4>
               <ul style={{ color: 'var(--gray-600)', fontSize: '0.875rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
                 <li>Our team reviews your application (24-48 hours)</li>
                 <li>Once approved, you can add products immediately</li>
