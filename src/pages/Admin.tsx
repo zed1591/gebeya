@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Package, ShoppingCart, DollarSign, TrendingUp,
   Eye, X, Check, Store, RefreshCw, Edit,
   AlertCircle, ShieldOff, Wallet, Loader2,
-  Undo2, Bell, ChevronDown
+  Undo2, Bell, ChevronDown, Plus, Trash2, Search
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import ImageWithFallback from '../components/ImageWithFallback'
@@ -19,13 +19,14 @@ import { listAllBundles, upsertBundle, deleteBundle } from '../lib/bundles'
 import { logAudit } from '../lib/audit'
 import type { Product, Category, Order, Vendor, Coupon, RefundRequest, SupportTicket, Bundle } from '../types/database'
 
-type TabType = 'overview' | 'orders' | 'categories' | 'vendors' | 'users' | 'discounts' | 'payouts' | 'coupons' | 'refunds' | 'analytics' | 'support' | 'bundles'
+type TabType = 'overview' | 'orders' | 'products' | 'categories' | 'vendors' | 'users' | 'discounts' | 'payouts' | 'coupons' | 'refunds' | 'analytics' | 'support' | 'bundles'
 
 const TABS: { id: TabType; label: string }[] = [
   { id: 'overview',   label: 'Overview'    },
   { id: 'orders',     label: 'Orders'      },
-  { id: 'analytics',  label: 'Analytics'   },
+  { id: 'products',   label: 'Products'    },
   { id: 'categories', label: 'Categories'  },
+  { id: 'analytics',  label: 'Analytics'   },
   { id: 'vendors',    label: 'Vendors'     },
   { id: 'users',      label: 'Users'       },
   { id: 'discounts',  label: 'Discounts'   },
@@ -45,7 +46,7 @@ const TAB_LABELS: Record<TabType, string> = TABS.reduce((acc, t) => {
 // doesn't stretch across the whole width.
 const NAV_GROUPS: { label: string; tabs: TabType[] }[] = [
   { label: 'Overview', tabs: ['overview', 'analytics'] },
-  { label: 'Catalog', tabs: ['categories', 'bundles'] },
+  { label: 'Catalog', tabs: ['products', 'categories', 'bundles'] },
   { label: 'Commerce', tabs: ['orders', 'discounts', 'coupons', 'payouts', 'refunds'] },
   { label: 'People', tabs: ['vendors', 'users', 'support'] },
 ]
@@ -71,7 +72,7 @@ function StatusBadge({ status }: { status: string }) {
 function IconBtn({
   onClick, title, variant = 'default', children
 }: {
-  onClick: () => void
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
   title?: string
   variant?: 'default' | 'success' | 'danger'
   children: React.ReactNode
@@ -127,7 +128,191 @@ export default function Admin() {
   const [refundNote, setRefundNote] = useState<Record<string, string>>({})
   const [processingRefundId, setProcessingRefundId] = useState<string | null>(null)
 
+  const [searchParams] = useSearchParams()
+
+  // Product Management State
+  const [productSearch, setProductSearch] = useState('')
+  const [productCatFilter, setProductCatFilter] = useState('')
+  const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null)
+  const [productSaving, setProductSaving] = useState(false)
+
+  // Category Management State
+  const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null)
+  const [categorySaving, setCategorySaving] = useState(false)
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as TabType
+    if (tabParam && TABS.some(t => t.id === tabParam)) {
+      setActiveTab(tabParam)
+    }
+    const searchParam = searchParams.get('search')
+    if (searchParam) {
+      setProductSearch(searchParam)
+    }
+  }, [searchParams])
+
   useEffect(() => { checkAdmin() }, [user])
+
+  const handleOpenNewProduct = () => {
+    setEditingProduct({
+      name: '',
+      description: '',
+      price: 0,
+      compare_at_price: 0,
+      stock: 10,
+      category_id: categories[0]?.id || '',
+      image_url: '',
+      status: 'active'
+    })
+  }
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingProduct || !editingProduct.name?.trim()) {
+      showToast('error', 'Please enter a product name')
+      return
+    }
+    setProductSaving(true)
+    try {
+      const payload = {
+        name: editingProduct.name.trim(),
+        description: editingProduct.description?.trim() || '',
+        price: Number(editingProduct.price) || 0,
+        compare_at_price: Number(editingProduct.compare_at_price) || 0,
+        stock: Number(editingProduct.stock) || 0,
+        category_id: editingProduct.category_id || categories[0]?.id,
+        image_url: editingProduct.image_url?.trim() || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=800',
+        status: editingProduct.status || 'active',
+        updated_at: new Date().toISOString()
+      }
+
+      if (editingProduct.id) {
+        const { error } = await supabase.from('products').update(payload).eq('id', editingProduct.id)
+        if (error) throw error
+        await logAudit(user?.id, 'update_product', 'products', editingProduct.id, payload)
+        showToast('success', 'Product updated successfully')
+      } else {
+        const { error } = await supabase.from('products').insert({
+          ...payload,
+          created_at: new Date().toISOString()
+        })
+        if (error) throw error
+        await logAudit(user?.id, 'create_product', 'products', 'new', payload)
+        showToast('success', 'Product created successfully')
+      }
+      setEditingProduct(null)
+      fetchData()
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to save product')
+    } finally {
+      setProductSaving(false)
+    }
+  }
+
+  const handleDeleteProduct = async (productId: string, productName: string) => {
+    if (!window.confirm(`Are you sure you want to delete product "${productName}"? This action cannot be undone.`)) {
+      return
+    }
+    try {
+      const { error } = await supabase.from('products').delete().eq('id', productId)
+      if (error) throw error
+      await logAudit(user?.id, 'delete_product', 'products', productId)
+      showToast('success', 'Product deleted successfully')
+      setProducts(prev => prev.filter(p => p.id !== productId))
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to delete product')
+    }
+  }
+
+  const handleQuickStock = async (productId: string, newStock: number) => {
+    try {
+      const { error } = await supabase.from('products').update({ stock: newStock }).eq('id', productId)
+      if (error) throw error
+      setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock: newStock } : p))
+      showToast('success', 'Stock updated')
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to update stock')
+    }
+  }
+
+  const handleToggleProductStatus = async (productId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'active' ? 'draft' : 'active'
+    try {
+      const { error } = await supabase.from('products').update({ status: newStatus }).eq('id', productId)
+      if (error) throw error
+      setProducts(prev => prev.map(p => p.id === productId ? { ...p, status: newStatus as any } : p))
+      showToast('success', `Product set to ${newStatus}`)
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to update status')
+    }
+  }
+
+  const handleOpenNewCategory = () => {
+    setEditingCategory({
+      name: '',
+      description: '',
+      image_url: ''
+    })
+  }
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingCategory || !editingCategory.name?.trim()) {
+      showToast('error', 'Please enter a category name')
+      return
+    }
+    setCategorySaving(true)
+    try {
+      const payload = {
+        name: editingCategory.name.trim(),
+        description: editingCategory.description?.trim() || '',
+        image_url: editingCategory.image_url?.trim() || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800'
+      }
+
+      if (editingCategory.id) {
+        const { error } = await supabase.from('categories').update(payload).eq('id', editingCategory.id)
+        if (error) throw error
+        await logAudit(user?.id, 'update_category', 'categories', editingCategory.id, payload)
+        showToast('success', 'Category updated successfully')
+      } else {
+        const { error } = await supabase.from('categories').insert({
+          ...payload,
+          created_at: new Date().toISOString()
+        })
+        if (error) throw error
+        await logAudit(user?.id, 'create_category', 'categories', 'new', payload)
+        showToast('success', 'Category created successfully')
+      }
+      setEditingCategory(null)
+      fetchData()
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to save category')
+    } finally {
+      setCategorySaving(false)
+    }
+  }
+
+  const handleDeleteCategory = async (catId: string, catName: string) => {
+    const productsInCat = products.filter(p => p.category_id === catId).length
+    if (productsInCat > 0) {
+      if (!window.confirm(`Warning: There are ${productsInCat} product(s) in category "${catName}". Deleting this category may orphan these products. Are you sure?`)) {
+        return
+      }
+    } else {
+      if (!window.confirm(`Are you sure you want to delete category "${catName}"?`)) {
+        return
+      }
+    }
+    try {
+      const { error } = await supabase.from('categories').delete().eq('id', catId)
+      if (error) throw error
+      await logAudit(user?.id, 'delete_category', 'categories', catId)
+      showToast('success', 'Category deleted successfully')
+      setCategories(prev => prev.filter(c => c.id !== catId))
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to delete category')
+    }
+  }
 
   // Close the open nav dropdown when clicking outside of it.
   useEffect(() => {
@@ -694,38 +879,488 @@ export default function Admin() {
         )}
 
         {/* ══════════════════════════════════════
+            PRODUCTS
+        ══════════════════════════════════════ */}
+        {activeTab === 'products' && (
+          <div className="admin-panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+              <div>
+                <h2 className="admin-panel__title" style={{ margin: 0 }}>
+                  Products Catalog <span className="admin-count">({products.length})</span>
+                </h2>
+                <p className="admin-muted" style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>
+                  Manage store inventory, quick-adjust stock, pricing, and visibility status.
+                </p>
+              </div>
+              <button
+                className="btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1.15rem' }}
+                onClick={handleOpenNewProduct}
+              >
+                <Plus size={16} /> Add Product
+              </button>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem', alignItems: 'center' }}>
+              <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '360px' }}>
+                <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
+                <input
+                  type="text"
+                  placeholder="Search products by title or description..."
+                  value={productSearch}
+                  onChange={e => setProductSearch(e.target.value)}
+                  style={{ ...inputStyle, paddingLeft: '2.25rem' }}
+                />
+              </div>
+              <div style={{ minWidth: '180px' }}>
+                <select
+                  value={productCatFilter}
+                  onChange={e => setProductCatFilter(e.target.value)}
+                  style={inputStyle}
+                  aria-label="Filter by category"
+                >
+                  <option value="">All Categories ({categories.length})</option>
+                  {categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              {(productSearch || productCatFilter) && (
+                <button
+                  className="btn-secondary"
+                  style={{ padding: '0.5rem 0.875rem', fontSize: '0.8125rem' }}
+                  onClick={() => { setProductSearch(''); setProductCatFilter('') }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            {/* Products Table */}
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products
+                    .filter(p => {
+                      const matchesSearch = !productSearch ||
+                        p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+                        (p.description && p.description.toLowerCase().includes(productSearch.toLowerCase()))
+                      const matchesCat = !productCatFilter || p.category_id === productCatFilter
+                      return matchesSearch && matchesCat
+                    })
+                    .map(product => {
+                      const catName = categories.find(c => c.id === product.category_id)?.name || (product as any).category?.name || 'Uncategorized'
+                      const isDraft = (product.status as string) === 'draft'
+                      return (
+                        <tr key={product.id}>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                              <ImageWithFallback
+                                src={product.image_url}
+                                alt={product.name}
+                                style={{ width: '42px', height: '42px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0 }}
+                              />
+                              <div>
+                                <Link
+                                  to={`/product/${product.id}`}
+                                  className="admin-bold"
+                                  style={{ textDecoration: 'none', color: 'inherit' }}
+                                >
+                                  {product.name}
+                                </Link>
+                                {product.compare_at_price && product.compare_at_price > product.price ? (
+                                  <span className="admin-badge badge-warning" style={{ marginLeft: '0.5rem', fontSize: '0.6875rem' }}>Sale</span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="admin-muted">{catName}</td>
+                          <td>
+                            <span className="admin-bold" style={{ color: 'var(--brand-primary)' }}>
+                              {formatPrice(product.price)}
+                            </span>
+                            {product.compare_at_price && product.compare_at_price > product.price ? (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--gray-400)', textDecoration: 'line-through' }}>
+                                {formatPrice(product.compare_at_price)}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              min="0"
+                              defaultValue={product.stock}
+                              onBlur={e => {
+                                const val = parseInt(e.target.value, 10)
+                                if (!isNaN(val) && val !== product.stock) {
+                                  handleQuickStock(product.id, val)
+                                }
+                              }}
+                              className="admin-num-input"
+                              style={{ width: '64px', fontWeight: product.stock < 5 ? 700 : 400, color: product.stock === 0 ? 'var(--error-600)' : 'inherit' }}
+                              aria-label={`Stock for ${product.name}`}
+                              title="Click or blur to update stock directly"
+                            />
+                          </td>
+                          <td>
+                            <button
+                              onClick={() => handleToggleProductStatus(product.id, product.status || 'active')}
+                              title="Click to toggle status"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                            >
+                              <span className={`admin-badge ${isDraft ? 'badge-warning' : 'badge-success'}`}>
+                                {isDraft ? 'Draft' : 'Active'}
+                              </span>
+                            </button>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.375rem', alignItems: 'center' }}>
+                              <Link to={`/product/${product.id}`} target="_blank" rel="noopener noreferrer">
+                                <IconBtn title="View on store"><Eye size={15} /></IconBtn>
+                              </Link>
+                              <IconBtn onClick={() => setEditingProduct(product)} title="Edit product">
+                                <Edit size={15} />
+                              </IconBtn>
+                              <IconBtn variant="danger" onClick={() => handleDeleteProduct(product.id, product.name)} title="Delete product">
+                                <Trash2 size={15} />
+                              </IconBtn>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  {products.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="admin-empty-cell">No products found in database.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Product Edit / Create Modal */}
+            {editingProduct && (
+              <div
+                onClick={() => setEditingProduct(null)}
+                style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1100 }}
+              >
+                <div
+                  onClick={e => e.stopPropagation()}
+                  style={{ background: 'var(--surface)', borderRadius: 'var(--radius-xl)', maxWidth: '580px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-xl)' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
+                      {editingProduct.id ? 'Edit Product' : 'Add New Product'}
+                    </h3>
+                    <button
+                      onClick={() => setEditingProduct(null)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)' }}
+                      aria-label="Close"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveProduct}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      <div>
+                        <label style={labelStyle}>Product Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={editingProduct.name || ''}
+                          onChange={e => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                          style={inputStyle}
+                          placeholder="e.g. Yirgacheffe Special Grade Coffee"
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                        <div>
+                          <label style={labelStyle}>Category *</label>
+                          <select
+                            required
+                            value={editingProduct.category_id || categories[0]?.id || ''}
+                            onChange={e => setEditingProduct({ ...editingProduct, category_id: e.target.value })}
+                            style={inputStyle}
+                          >
+                            {categories.map(c => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Status</label>
+                          <select
+                            value={editingProduct.status || 'active'}
+                            onChange={e => setEditingProduct({ ...editingProduct, status: e.target.value as any })}
+                            style={inputStyle}
+                          >
+                            <option value="active">Active (Visible)</option>
+                            <option value="draft">Draft (Hidden)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                        <div>
+                          <label style={labelStyle}>Price (ETB) *</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            required
+                            value={editingProduct.price ?? 0}
+                            onChange={e => setEditingProduct({ ...editingProduct, price: parseFloat(e.target.value) || 0 })}
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Compare Price (ETB)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={editingProduct.compare_at_price ?? 0}
+                            onChange={e => setEditingProduct({ ...editingProduct, compare_at_price: parseFloat(e.target.value) || 0 })}
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Stock Qty *</label>
+                          <input
+                            type="number"
+                            min="0"
+                            required
+                            value={editingProduct.stock ?? 0}
+                            onChange={e => setEditingProduct({ ...editingProduct, stock: parseInt(e.target.value, 10) || 0 })}
+                            style={inputStyle}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label style={labelStyle}>Image URL</label>
+                        <input
+                          type="url"
+                          value={editingProduct.image_url || ''}
+                          onChange={e => setEditingProduct({ ...editingProduct, image_url: e.target.value })}
+                          style={inputStyle}
+                          placeholder="https://..."
+                        />
+                      </div>
+
+                      <div>
+                        <label style={labelStyle}>Description</label>
+                        <textarea
+                          rows={3}
+                          value={editingProduct.description || ''}
+                          onChange={e => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                          style={{ ...inputStyle, resize: 'vertical' }}
+                          placeholder="Authentic Ethiopian origin details, craftsmanship, specs..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => setEditingProduct(null)}
+                          disabled={productSaving}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn-primary"
+                          disabled={productSaving}
+                          style={{ minWidth: '110px' }}
+                        >
+                          {productSaving ? 'Saving...' : 'Save Product'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════
             CATEGORIES
         ══════════════════════════════════════ */}
         {activeTab === 'categories' && (
           <div className="admin-panel">
-            <h2 className="admin-panel__title">Categories <span className="admin-count">({categories.length})</span></h2>
-            <div className="admin-cat-grid">
-              {categories.map(cat => (
-                <div
-                  key={cat.id}
-                  className="admin-cat-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedCategory(cat)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedCategory(cat) }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="admin-cat-card__img">
-                    <ImageWithFallback
-                      src={cat.image_url}
-                      alt={cat.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </div>
-                  <div className="admin-cat-card__body">
-                    <h3>{cat.name}</h3>
-                    <p className="admin-muted">
-                      {products.filter(p => p.category_id === cat.id).length} products
-                    </p>
-                  </div>
-                </div>
-              ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+              <div>
+                <h2 className="admin-panel__title" style={{ margin: 0 }}>
+                  Categories <span className="admin-count">({categories.length})</span>
+                </h2>
+                <p className="admin-muted" style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>
+                  Organize store departments, update category names, imagery, and manage listings.
+                </p>
+              </div>
+              <button
+                className="btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1.15rem' }}
+                onClick={handleOpenNewCategory}
+              >
+                <Plus size={16} /> Add Category
+              </button>
             </div>
+
+            <div className="admin-cat-grid">
+              {categories.map(cat => {
+                const productCount = products.filter(p => p.category_id === cat.id).length
+                return (
+                  <div
+                    key={cat.id}
+                    className="admin-cat-card"
+                    style={{ position: 'relative' }}
+                  >
+                    <div
+                      className="admin-cat-card__img"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedCategory(cat)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedCategory(cat) }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <ImageWithFallback
+                        src={cat.image_url}
+                        alt={cat.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    </div>
+                    <div className="admin-cat-card__body">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedCategory(cat)}
+                          style={{ cursor: 'pointer', flex: 1 }}
+                        >
+                          <h3 style={{ margin: 0, fontSize: '1rem' }}>{cat.name}</h3>
+                          <p className="admin-muted" style={{ fontSize: '0.8125rem', marginTop: '0.25rem' }}>
+                            {productCount} products
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.35rem', marginLeft: '0.5rem' }}>
+                          <IconBtn
+                            onClick={(e) => { e.stopPropagation(); setEditingCategory(cat) }}
+                            title="Edit Category"
+                          >
+                            <Edit size={14} />
+                          </IconBtn>
+                          <IconBtn
+                            variant="danger"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name) }}
+                            title="Delete Category"
+                          >
+                            <Trash2 size={14} />
+                          </IconBtn>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Category Edit / Create Modal */}
+            {editingCategory && (
+              <div
+                onClick={() => setEditingCategory(null)}
+                style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1100 }}
+              >
+                <div
+                  onClick={e => e.stopPropagation()}
+                  style={{ background: 'var(--surface)', borderRadius: 'var(--radius-xl)', maxWidth: '480px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-xl)' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
+                      {editingCategory.id ? 'Edit Category' : 'Add New Category'}
+                    </h3>
+                    <button
+                      onClick={() => setEditingCategory(null)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)' }}
+                      aria-label="Close"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveCategory}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      <div>
+                        <label style={labelStyle}>Category Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={editingCategory.name || ''}
+                          onChange={e => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                          style={inputStyle}
+                          placeholder="e.g. Traditional Clothing"
+                        />
+                      </div>
+
+                      <div>
+                        <label style={labelStyle}>Image URL</label>
+                        <input
+                          type="url"
+                          value={editingCategory.image_url || ''}
+                          onChange={e => setEditingCategory({ ...editingCategory, image_url: e.target.value })}
+                          style={inputStyle}
+                          placeholder="https://images.unsplash.com/..."
+                        />
+                      </div>
+
+                      <div>
+                        <label style={labelStyle}>Description</label>
+                        <textarea
+                          rows={3}
+                          value={editingCategory.description || ''}
+                          onChange={e => setEditingCategory({ ...editingCategory, description: e.target.value })}
+                          style={{ ...inputStyle, resize: 'vertical' }}
+                          placeholder="Short summary of items featured in this category..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => setEditingCategory(null)}
+                          disabled={categorySaving}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn-primary"
+                          disabled={categorySaving}
+                          style={{ minWidth: '110px' }}
+                        >
+                          {categorySaving ? 'Saving...' : 'Save Category'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

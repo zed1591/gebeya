@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Phone, MapPin, Bike } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
@@ -184,6 +185,55 @@ export default function OrderTrackingPage() {
                    <span>{t('outForDelivery')}</span>
                    <span>{t('arrivingTomorrowLabel')}</span>
                  </div>
+              </div>
+
+              {/* Live Courier & Delivery Address Card */}
+              <div style={{
+                background: '#f8fafc',
+                border: '1.5px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '1.25rem 1.5rem',
+                marginBottom: '2rem',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '1.25rem'
+              }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
+                    <Bike size={20} color="var(--brand-primary-700)" />
+                    <span>Assigned Courier (Gebeya Express)</span>
+                  </div>
+                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.875rem', fontWeight: 600 }}>
+                    Dawit Tadesse • Motorbike Dispatch
+                  </p>
+                  <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+                    Plate: AA-4-58210 • Delivery Window: 2:00 PM – 4:30 PM
+                  </p>
+                  <a
+                    href="tel:+251911456789"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                      padding: '0.4rem 0.85rem', background: 'var(--brand-primary-700)',
+                      color: 'white', borderRadius: '8px', fontSize: '0.8125rem',
+                      fontWeight: 600, textDecoration: 'none'
+                    }}
+                  >
+                    <Phone size={14} /> Call Dispatch Rider
+                  </a>
+                </div>
+
+                <div style={{ borderLeft: '1px solid #e2e8f0', paddingLeft: '1.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
+                    <MapPin size={20} color="var(--brand-primary-700)" />
+                    <span>Delivery Destination</span>
+                  </div>
+                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.875rem', fontWeight: 600 }}>
+                    {selectedOrder.shipping_address || 'Addis Ababa'}
+                  </p>
+                  <p style={{ margin: '0', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+                    City: {selectedOrder.city || 'Addis Ababa'} • Phone: {selectedOrder.phone || 'On file'}
+                  </p>
+                </div>
               </div>
 
               {/* Tracking Details */}

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { CartProvider } from './hooks/useCart'
 import { WishlistProvider } from './hooks/useWishlist'
@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 const Home = lazy(() => import('./pages/Home'))
 const Products = lazy(() => import('./pages/Products'))
+const Categories = lazy(() => import('./pages/Categories'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Cart = lazy(() => import('./pages/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
@@ -52,6 +53,14 @@ function NotFound() {
   )
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -61,6 +70,7 @@ export default function App() {
             <WishlistProvider>
                <ToastProvider>
                  <CurrencyProvider>
+                  <ScrollToTop />
                   <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                    <Header />
                    <main style={{ flex: 1 }}>
@@ -69,7 +79,7 @@ export default function App() {
                          <Route path="/" element={<Home />} />
                          <Route path="/products" element={<Products />} />
                          <Route path="/product/:id" element={<ProductDetail />} />
-                         <Route path="/categories" element={<Products />} />
+                         <Route path="/categories" element={<Categories />} />
                          <Route path="/categories/:category" element={<Products />} />
                          <Route path="/cart" element={<Cart />} />
                          <Route path="/checkout" element={<Checkout />} />

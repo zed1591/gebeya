@@ -43,6 +43,13 @@ export default function Contact() {
   }
 
   const contactInfo = [
+    {
+      icon: MessageCircle,
+      label: 'Telegram Support',
+      value: import.meta.env.VITE_TELEGRAM_LINK?.replace('https://t.me/', '@') || '@gebeyamarketplace',
+      subtext: 'Chat directly on Telegram',
+      link: import.meta.env.VITE_TELEGRAM_LINK || 'https://t.me/gebeyamarketplace'
+    },
     { icon: Phone, label: t('phone'), value: '+251 11 234 5678', subtext: t('monSat') },
     { icon: Mail, label: t('email'), value: 'support@gebeya.et', subtext: t('twentyFourSupport') },
     { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Ethiopia' },
@@ -50,45 +57,49 @@ export default function Contact() {
   ]
 
   return (
-    <div style={{ padding: '2rem 0', background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)' }}>
+    <div style={{ padding: '2.5rem 0', background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)' }}>
       <div className="container">
-         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem', textAlign: 'center' }}>
-           {t('contactUs')}
-         </h1>
-         <p style={{ color: 'var(--gray-500)', textAlign: 'center', marginBottom: '3rem' }}>
-           {t('contactDesc')}
-         </p>
+        <h1 style={{ fontSize: '2.25rem', fontWeight: 800, marginBottom: '0.5rem', textAlign: 'center', color: 'var(--text-primary)' }}>
+          {t('contactUs')}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '3rem', fontSize: '1.05rem', maxWidth: '600px', margin: '0 auto 3rem' }}>
+          {t('contactDesc')}
+        </p>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
           gap: '2rem',
-          maxWidth: '1000px',
+          maxWidth: '1050px',
           margin: '0 auto'
         }}>
           {/* Contact Form */}
           <div style={{
-            background: 'white',
+            background: 'var(--surface-primary, white)',
             borderRadius: '16px',
             padding: '2rem',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+            border: '1px solid var(--border-light, var(--gray-200))',
+            boxShadow: 'var(--shadow-sm)'
           }}>
-             <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-               <MessageCircle size={24} color="var(--primary-600)" />
-               {t('sendUsMessage')}
-             </h2>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.625rem', color: 'var(--text-primary)' }}>
+              <div style={{ background: 'var(--brand-primary-50)', color: 'var(--brand-primary)', padding: '6px', borderRadius: '8px', display: 'flex' }}>
+                <MessageCircle size={20} />
+              </div>
+              {t('sendUsMessage')}
+            </h2>
 
             {submitted ? (
               <div style={{
                 textAlign: 'center',
-                padding: '2rem',
-                background: 'var(--success-500)10',
-                borderRadius: '12px'
+                padding: '2.5rem 1.5rem',
+                background: 'var(--brand-primary-50)',
+                borderRadius: '12px',
+                border: '1px solid var(--brand-primary-100, #d1fae5)'
               }}>
                 <div style={{
                   width: '60px',
                   height: '60px',
-                  background: 'var(--success-500)',
+                  background: 'var(--brand-primary)',
                   borderRadius: '50%',
                   display: 'flex',
                   alignItems: 'center',
@@ -97,15 +108,15 @@ export default function Contact() {
                 }}>
                   <Send size={24} color="white" />
                 </div>
-                 <h3 style={{ color: 'var(--success-600)', marginBottom: '0.5rem' }}>{t('messageSent')}</h3>
-                 <p style={{ color: 'var(--gray-600)' }}>{t('wellGetBack')}</p>
+                <h3 style={{ color: 'var(--brand-primary)', fontWeight: 700, marginBottom: '0.5rem' }}>{t('messageSent')}</h3>
+                <p style={{ color: 'var(--text-secondary)' }}>{t('wellGetBack')}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                 <div style={{ marginBottom: '1rem' }}>
-                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                     {t('yourName')}
-                   </label>
+                <div style={{ marginBottom: '1.15rem' }}>
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+                    {t('yourName')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -114,18 +125,20 @@ export default function Contact() {
                     style={{
                       width: '100%',
                       padding: '0.75rem 1rem',
-                      border: '1px solid var(--gray-200)',
+                      border: '1px solid var(--border-light, var(--gray-300))',
                       borderRadius: '8px',
-                      fontSize: '1rem'
+                      fontSize: '0.95rem',
+                      background: 'var(--surface-primary, white)',
+                      color: 'var(--text-primary)'
                     }}
-                     placeholder={t('enterYourName')}
+                    placeholder={t('enterYourName')}
                   />
                 </div>
 
-                <div style={{ marginBottom: '1rem' }}>
-                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                     {t('emailAddress')}
-                   </label>
+                <div style={{ marginBottom: '1.15rem' }}>
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+                    {t('emailAddress')}
+                  </label>
                   <input
                     type="email"
                     required
@@ -134,174 +147,178 @@ export default function Contact() {
                     style={{
                       width: '100%',
                       padding: '0.75rem 1rem',
-                      border: '1px solid var(--gray-200)',
+                      border: '1px solid var(--border-light, var(--gray-300))',
                       borderRadius: '8px',
-                      fontSize: '1rem'
+                      fontSize: '0.95rem',
+                      background: 'var(--surface-primary, white)',
+                      color: 'var(--text-primary)'
                     }}
                     placeholder="you@example.com"
                   />
                 </div>
 
-                <div style={{ marginBottom: '1rem' }}>
-                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                     {t('subjectLabel')}
-                   </label>
-                   <select
-                     value={formData.subject}
-                     onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                     required
-                     style={{
-                       width: '100%',
-                       padding: '0.75rem 1rem',
-                       border: '1px solid var(--gray-200)',
-                       borderRadius: '8px',
-                       fontSize: '1rem',
-                       background: 'white'
-                     }}
-                   >
-                     <option value="">{t('selectSubject')}</option>
-                     <option value="order">{t('orderInquiry')}</option>
-                     <option value="product">{t('productQuestion')}</option>
-                     <option value="delivery">{t('deliveryIssue')}</option>
-                     <option value="return">{t('returnExchange')}</option>
-                     <option value="feedback">{t('feedback')}</option>
-                     <option value="other">{t('other')}</option>
-                   </select>
+                <div style={{ marginBottom: '1.15rem' }}>
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+                    {t('subjectLabel')}
+                  </label>
+                  <select
+                    value={formData.subject}
+                    onChange={e => setFormData({ ...formData, subject: e.target.value })}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      border: '1px solid var(--border-light, var(--gray-300))',
+                      borderRadius: '8px',
+                      fontSize: '0.95rem',
+                      background: 'var(--surface-primary, white)',
+                      color: 'var(--text-primary)'
+                    }}
+                  >
+                    <option value="">{t('selectSubject')}</option>
+                    <option value="order">{t('orderInquiry')}</option>
+                    <option value="product">{t('productQuestion')}</option>
+                    <option value="delivery">{t('deliveryIssue')}</option>
+                    <option value="return">{t('returnExchange')}</option>
+                    <option value="feedback">{t('feedback')}</option>
+                    <option value="other">{t('other')}</option>
+                  </select>
                 </div>
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                   <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--gray-700)' }}>
-                     {t('messageLabel')}
-                   </label>
-                   <textarea
-                     required
-                     value={formData.message}
-                     onChange={e => setFormData({ ...formData, message: e.target.value })}
-                     style={{
-                       width: '100%',
-                       padding: '0.75rem 1rem',
-                       border: '1px solid var(--gray-200)',
-                       borderRadius: '8px',
-                       fontSize: '1rem',
-                       minHeight: '120px',
-                       resize: 'vertical'
-                     }}
-                     placeholder={t('howCanWeHelp')}
-                   />
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+                    {t('messageLabel')}
+                  </label>
+                  <textarea
+                    required
+                    value={formData.message}
+                    onChange={e => setFormData({ ...formData, message: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      border: '1px solid var(--border-light, var(--gray-300))',
+                      borderRadius: '8px',
+                      fontSize: '0.95rem',
+                      minHeight: '130px',
+                      resize: 'vertical',
+                      background: 'var(--surface-primary, white)',
+                      color: 'var(--text-primary)'
+                    }}
+                    placeholder={t('howCanWeHelp')}
+                  />
                 </div>
 
+                {/* Prominent Send Message Button */}
                 <button
                   type="submit"
                   disabled={saving}
+                  className="btn-primary"
                   style={{
                     width: '100%',
-                    padding: '1rem',
-                    background: saving ? 'var(--gray-400)' : 'var(--primary-600)',
-                    color: 'white',
+                    padding: '0.875rem 1.5rem',
+                    background: saving ? 'var(--gray-400)' : 'var(--brand-primary)',
+                    color: '#ffffff',
                     borderRadius: '8px',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     fontSize: '1rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
                     cursor: saving ? 'not-allowed' : 'pointer',
-                    opacity: saving ? 0.7 : 1
+                    opacity: saving ? 0.7 : 1,
+                    boxShadow: '0 4px 14px rgba(7, 94, 84, 0.35)',
+                    border: 'none',
+                    transition: 'all 0.2s ease'
                   }}
                 >
-                   {saving ? t('sending') : <><Send size={18} /> {t('sendMessage')}</>}
+                  {saving ? t('sending') : <><Send size={18} color="white" /> {t('sendMessage')}</>}
                 </button>
               </form>
             )}
           </div>
 
-          {/* Contact Info */}
+          {/* Contact Info Column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {contactInfo.map((info, idx) => (
               <div key={idx} style={{
-                background: 'white',
+                background: 'var(--surface-primary, white)',
                 borderRadius: '12px',
-                padding: '1.5rem',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                padding: '1.25rem 1.5rem',
+                border: '1px solid var(--border-light, var(--gray-200))',
+                boxShadow: 'var(--shadow-xs)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '1rem'
               }}>
                 <div style={{
-                  width: '48px',
-                  height: '48px',
-                  background: 'var(--primary-100)',
+                  width: '44px',
+                  height: '44px',
+                  background: 'var(--brand-primary-50)',
+                  color: 'var(--brand-primary)',
                   borderRadius: '10px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0
                 }}>
-                  <info.icon size={24} color="var(--primary-600)" />
+                  <info.icon size={22} color="var(--brand-primary)" />
                 </div>
-                <div>
-                  <p style={{ fontWeight: 500, color: 'var(--gray-500)', fontSize: '0.875rem', marginBottom: '0.25rem' }}>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.8125rem', marginBottom: '0.2rem' }}>
                     {info.label}
                   </p>
-                  <p style={{ fontWeight: 600, color: 'var(--gray-900)', marginBottom: '0.25rem' }}>
-                    {info.value}
+                  <p style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem', fontSize: '0.95rem' }}>
+                    {info.link ? (
+                      <a href={info.link} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-primary)', textDecoration: 'none' }}>
+                        {info.value} ↗
+                      </a>
+                    ) : info.value}
                   </p>
-                  <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', margin: 0 }}>
                     {info.subtext}
                   </p>
                 </div>
               </div>
             ))}
 
-            {/* FAQ Link */}
+            {/* Ethiopian Marketplace Support Card */}
             <div style={{
-              background: 'linear-gradient(135deg, var(--primary-600), var(--secondary-500))',
+              background: 'linear-gradient(135deg, var(--brand-primary), #064e3b)',
               borderRadius: '12px',
               padding: '1.5rem',
               color: 'white',
-              textAlign: 'center'
+              textAlign: 'center',
+              boxShadow: '0 4px 16px rgba(7, 94, 84, 0.25)'
             }}>
-               <h3 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>{t('faq')}</h3>
-               <p style={{ opacity: 0.9, fontSize: '0.9rem', marginBottom: '1rem' }}>
-                 {t('faqDesc')}
-               </p>
-               <button style={{
-                padding: '0.75rem 1.5rem',
-                background: 'white',
-                color: 'var(--primary-700)',
-                borderRadius: '8px',
-                fontWeight: 500,
-                cursor: 'pointer'
-               }}>
-                 {t('viewFaq')}
-               </button>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.1rem', color: 'white' }}>
+                Telegram Community & Support
+              </h3>
+              <p style={{ opacity: 0.9, fontSize: '0.875rem', marginBottom: '1rem', color: '#e5e7eb', lineHeight: 1.4 }}>
+                Join our Telegram channel for direct live order updates, artisan announcements, and instant Ethiopian support.
+              </p>
+              <a
+                href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  background: 'var(--brand-accent)',
+                  color: 'var(--gray-900)',
+                  padding: '0.55rem 1.25rem',
+                  borderRadius: '100px',
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  textDecoration: 'none'
+                }}
+              >
+                <MessageCircle size={16} />
+                <span>Join Gebeya on Telegram</span>
+              </a>
             </div>
           </div>
-        </div>
-
-        {/* Map placeholder */}
-        <div style={{
-          marginTop: '3rem',
-          background: 'white',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-        }}>
-             <div style={{
-               height: '300px',
-               background: 'var(--gray-200)',
-               display: 'flex',
-               alignItems: 'center',
-               justifyContent: 'center',
-               flexDirection: 'column',
-               gap: '1rem'
-             }}>
-               <MapPin size={48} color="var(--primary-600)" />
-               <div style={{ textAlign: 'center' }}>
-                 <p style={{ fontWeight: 600, color: 'var(--gray-700)' }}>{t('gebeyaStoreLocation')}</p>
-                 <p style={{ color: 'var(--gray-500)' }}>{t('boleRoad')}</p>
-               </div>
-             </div>
         </div>
       </div>
     </div>

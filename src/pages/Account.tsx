@@ -24,7 +24,8 @@ export default function Account() {
   const [orderFilter, setOrderFilter] = useState<OrderFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [editingField, setEditingField] = useState<string | null>(null)
-  const [editValues, setEditValues] = useState({ name: '', email: '', phone: '', password: '' })
+  const [editValues, setEditValues] = useState({ name: '', email: '', phone: '', currentPassword: '', newPassword: '', confirmPassword: '' })
+  const [passwordSaving, setPasswordSaving] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notificationsLoading, setNotificationsLoading] = useState(true)
   const [refunds, setRefunds] = useState<RefundRequest[]>([])
@@ -35,6 +36,7 @@ export default function Account() {
   const [ticketSubject, setTicketSubject] = useState('')
   const [ticketMessage, setTicketMessage] = useState('')
   const [submittingTicket, setSubmittingTicket] = useState(false)
+  const [profilePhone, setProfilePhone] = useState<string>('')
 
   if (!user) {
     return null
@@ -77,6 +79,19 @@ export default function Account() {
   useEffect(() => {
     if (!user) return
     listUserTickets(user.id).then(setTickets)
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return
+    const fetchProfile = async () => {
+      const { data } = await supabase.from('profiles').select('phone').eq('id', user.id).single()
+      if (data?.phone) {
+        setProfilePhone(data.phone)
+      } else if (user.user_metadata?.phone) {
+        setProfilePhone(user.user_metadata.phone)
+      }
+    }
+    fetchProfile()
   }, [user])
 
   const handleCreateTicket = async () => {
@@ -168,33 +183,88 @@ export default function Account() {
     setEditValues({
       name: user?.user_metadata?.full_name || '',
       email: user?.email || '',
-      phone: '',
-      password: ''
+      phone: profilePhone || '',
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: ''
     })
   }
 
   const cancelEdit = () => {
     setEditingField(null)
+    setPasswordSaving(false)
   }
 
   const saveEdit = async (field: string) => {
     try {
       if (field === 'name') {
-        await supabase.auth.updateUser({ data: { full_name: editValues.name } })
+        if (!editValues.name.trim()) {
+          showToast('error', 'Name cannot be empty')
+          return
+        }
+        await supabase.auth.updateUser({ data: { full_name: editValues.name.trim() } })
         showToast('success', 'Name updated')
+        setEditingField(null)
       } else if (field === 'email') {
-        await supabase.auth.updateUser({ email: editValues.email })
-        showToast('success', 'Email updated. Please check your inbox to confirm.')
+        if (!editValues.email.trim()) {
+          showToast('error', 'Email cannot be empty')
+          return
+        }
+        await supabase.auth.updateUser({ email: editValues.email.trim() })
+        showToast('success', 'Email update requested. Please check your inbox.')
+        setEditingField(null)
       } else if (field === 'phone') {
-        await supabase.from('profiles').update({ phone: editValues.phone }).eq('id', user.id)
+        await supabase.from('profiles').update({ phone: editValues.phone.trim() }).eq('id', user.id)
+        setProfilePhone(editValues.phone.trim())
         showToast('success', 'Phone updated')
+        setEditingField(null)
       } else if (field === 'password') {
-        await supabase.auth.updateUser({ password: editValues.password })
-        showToast('success', 'Password updated')
+        if (!editValues.currentPassword) {
+          showToast('error', 'Please enter your current password.')
+          return
+        }
+        if (!editValues.newPassword || editValues.newPassword.length < 6) {
+          showToast('error', 'New password must be at least 6 characters long.')
+          return
+        }
+        if (editValues.newPassword !== editValues.confirmPassword) {
+          showToast('error', 'New password and confirm password do not match.')
+          return
+        }
+        if (editValues.currentPassword === editValues.newPassword) {
+          showToast('error', 'New password must be different from current password.')
+          return
+        }
+
+        setPasswordSaving(true)
+        // 1. Verify current password
+        if (user.email) {
+          const { error: verifyError } = await supabase.auth.signInWithPassword({
+            email: user.email,
+            password: editValues.currentPassword
+          })
+          if (verifyError) {
+            setPasswordSaving(false)
+            showToast('error', 'Current password is incorrect. Please try again.')
+            return
+          }
+        }
+
+        // 2. Update to new password
+        const { error: updateError } = await supabase.auth.updateUser({ password: editValues.newPassword })
+        if (updateError) {
+          setPasswordSaving(false)
+          showToast('error', updateError.message || 'Failed to update password')
+          return
+        }
+
+        showToast('success', 'Password changed successfully!')
+        setPasswordSaving(false)
+        setEditingField(null)
       }
-      setEditingField(null)
-    } catch (err) {
-      showToast('error', 'Failed to update')
+    } catch (err: any) {
+      setPasswordSaving(false)
+      showToast('error', err?.message || 'Failed to update')
     }
   }
 
@@ -268,7 +338,7 @@ export default function Account() {
                  <h1 className="account-title">{t('yourAccount')}</h1>
                  <div className="account-welcome">
                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                     <h2>{t('welcomeBackName', { name: user.user_metadata?.full_name || t('customer') })}</h2>
+                     <h2>{t('welcomeBackName', { name: user.user_metadata?.full_name || user.email?.split('@')[0] || t('customer') })}</h2>
                     {isAdmin && (
                       <span style={{
                         padding: '0.375rem 0.875rem',
@@ -415,39 +485,41 @@ export default function Account() {
                              {order.status === 'delivered' ? t('yourPackageInfo') : t('trackPackageInfo')}
                            </p>
 
-                          <div className="account-order-items">
-                            {order.order_items.map((item, idx) => (
-                              <div key={idx} className="account-order-item">
-                                <Link to={`/product/${item.product?.id}`} className="account-order-item__image">
-                                  <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} />
-                                </Link>
-                                <div className="account-order-item__info">
-                                 <Link to={`/product/${item.product?.id}`} className="account-order-item__name">
-                                     {item.product?.name}
-                                   </Link>
-                                   {item.variant_label && (
-                                     <div className="account-order-item__qty">{item.variant_label}</div>
-                                   )}
-                                  <div className="account-order-item__qty">Qty: {item.quantity}</div>
-                                 <div className="account-order-item__actions">
-                                    <button
-                                      className="account-pill-btn"
-                                      disabled={!['shipped', 'delivered'].includes(order.status)}
-                                      onClick={() => setRefundOrderId(order.id)}
-                                    >
-                                      {t('returnOrReplace')}
-                                    </button>
-                                    <button onClick={() => showToast('info', t('giftReceiptComingSoon'))} className="account-pill-btn">{t('shareGiftReceipt')}</button>
-                                 </div>
+                          <div className="account-order-content">
+                            <div className="account-order-items">
+                              {order.order_items.map((item, idx) => (
+                                <div key={idx} className="account-order-item">
+                                  <Link to={`/product/${item.product?.id}`} className="account-order-item__image">
+                                    <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} />
+                                  </Link>
+                                  <div className="account-order-item__info">
+                                    <Link to={`/product/${item.product?.id}`} className="account-order-item__name">
+                                      {item.product?.name}
+                                    </Link>
+                                    {item.variant_label && (
+                                      <div className="account-order-item__qty">{item.variant_label}</div>
+                                    )}
+                                    <div className="account-order-item__qty">Qty: {item.quantity}</div>
+                                    <div className="account-order-item__actions">
+                                      <button
+                                        className="account-pill-btn"
+                                        disabled={!['shipped', 'delivered'].includes(order.status)}
+                                        onClick={() => setRefundOrderId(order.id)}
+                                      >
+                                        {t('returnOrReplace')}
+                                      </button>
+                                      <button onClick={() => showToast('info', t('giftReceiptComingSoon'))} className="account-pill-btn">{t('shareGiftReceipt')}</button>
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
+                              ))}
+                            </div>
 
-                          <div className="account-order-actions-col">
-                             <Link to="/order-tracking"><button className="btn-accent account-action-btn">{t('trackPackage')}</button></Link>
-                             <button onClick={() => showToast('info', t('giftReceiptComingSoon'))} className="account-outline-btn">{t('writeProductReview')}</button>
-                             <button className="account-outline-btn">{t('hideOrder')}</button>
+                            <div className="account-order-actions-col">
+                              <Link to="/order-tracking"><button className="btn-accent account-action-btn">{t('trackPackage')}</button></Link>
+                              <button onClick={() => showToast('info', t('giftReceiptComingSoon'))} className="account-outline-btn">{t('writeProductReview')}</button>
+                              <button className="account-outline-btn">{t('hideOrder')}</button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -614,7 +686,9 @@ export default function Account() {
                             className="account-setting-input"
                           />
                         ) : (
-                          <div className="account-setting-value">+251 911 *** ***</div>
+                          <div className="account-setting-value">
+                            {profilePhone || <span style={{ color: 'var(--gray-400)', fontStyle: 'italic' }}>Not provided yet</span>}
+                          </div>
                         )}
                       </div>
                       {editingField === 'phone' ? (
@@ -632,25 +706,66 @@ export default function Account() {
                 <div className="account-settings__section">
                    <h2 className="account-settings__heading">{t('security')}</h2>
                   <div className="account-settings__list">
-                    <div className="account-setting-row">
-                      <div>
+                    <div className="account-setting-row" style={editingField === 'password' ? { flexDirection: 'column', alignItems: 'stretch' } : {}}>
+                      <div style={{ width: '100%' }}>
                          <div className="account-setting-label">{t('passwordLabel')}</div>
                         {editingField === 'password' ? (
-                           <input
-                             type="password"
-                             value={editValues.password}
-                             onChange={e => setEditValues({ ...editValues, password: e.target.value })}
-                             placeholder={t('enterNewPassword')}
-                            className="account-setting-input"
-                          />
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem', width: '100%' }}>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Current Password</label>
+                              <input
+                                type="password"
+                                value={editValues.currentPassword}
+                                onChange={e => setEditValues({ ...editValues, currentPassword: e.target.value })}
+                                placeholder="Enter your current password"
+                                className="account-setting-input"
+                                style={{ maxWidth: '100%', width: '100%' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>New Password (min 6 characters)</label>
+                              <input
+                                type="password"
+                                value={editValues.newPassword}
+                                onChange={e => setEditValues({ ...editValues, newPassword: e.target.value })}
+                                placeholder={t('enterNewPassword')}
+                                className="account-setting-input"
+                                style={{ maxWidth: '100%', width: '100%' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Confirm New Password</label>
+                              <input
+                                type="password"
+                                value={editValues.confirmPassword}
+                                onChange={e => setEditValues({ ...editValues, confirmPassword: e.target.value })}
+                                placeholder="Re-enter new password"
+                                className="account-setting-input"
+                                style={{ maxWidth: '100%', width: '100%' }}
+                              />
+                            </div>
+                          </div>
                         ) : (
-                          <div className="account-setting-value">********</div>
+                          <div className="account-setting-value">••••••••</div>
                         )}
                       </div>
                       {editingField === 'password' ? (
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button onClick={() => saveEdit('password')} className="account-edit-btn account-edit-btn--save">Save</button>
-                          <button onClick={cancelEdit} className="account-edit-btn account-edit-btn--cancel">Cancel</button>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', justifyContent: 'flex-end' }}>
+                          <button
+                            onClick={() => saveEdit('password')}
+                            disabled={passwordSaving}
+                            className="account-edit-btn account-edit-btn--save"
+                            style={{ minWidth: '120px' }}
+                          >
+                            {passwordSaving ? "Verifying..." : "Save Password"}
+                          </button>
+                          <button
+                            onClick={cancelEdit}
+                            disabled={passwordSaving}
+                            className="account-edit-btn account-edit-btn--cancel"
+                          >
+                            Cancel
+                          </button>
                         </div>
                       ) : (
                         <button onClick={() => startEdit('password')} className="account-edit-btn">Edit</button>

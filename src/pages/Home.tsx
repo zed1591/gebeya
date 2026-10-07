@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Truck, Shield, HeadphonesIcon, Star, RefreshCw } from 'lucide-react'
+import { ArrowRight, Truck, Shield, HeadphonesIcon, Star, RefreshCw, Sparkles, CheckCircle2, ShieldCheck, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
@@ -9,6 +9,111 @@ import { formatPrice } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 import StarRating from '../components/StarRating'
 import type { Product, Category } from '../types/database'
+
+const CATEGORY_SETS = [
+  {
+    id: 'set-traditional',
+    badge: 'Artisan Originals',
+    title: 'Marketplace Highlights',
+    cards: [
+      {
+        emoji: '☕',
+        title: 'Wild Coffee',
+        desc: 'Yirgacheffe & Sidama roast',
+        link: '/categories/coffee',
+        badge: 'Highland Beans',
+        bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)',
+        border: '#fde68a',
+        titleColor: '#92400e',
+        descColor: '#b45309'
+      },
+      {
+        emoji: '👗',
+        title: 'Habesha Kemis',
+        desc: 'Handwoven Shemma & Tibeb',
+        link: '/categories/traditional%20clothing',
+        badge: 'Handwoven',
+        bg: 'linear-gradient(135deg, #f0fdf4, #dcfce7)',
+        border: '#bbf7d0',
+        titleColor: '#166534',
+        descColor: '#15803d'
+      },
+      {
+        emoji: '🏺',
+        title: 'Handicrafts',
+        desc: 'Jebena, Mesob & Leather craft',
+        link: '/categories/handicrafts',
+        badge: 'Artisan Made',
+        bg: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
+        border: '#bfdbfe',
+        titleColor: '#1e40af',
+        descColor: '#1d4ed8'
+      },
+      {
+        emoji: '🌶️',
+        title: 'Organic Spices',
+        desc: 'Pure Berbere & Highland Honey',
+        link: '/categories/spices%20&%20food',
+        badge: 'Highland Pure',
+        bg: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
+        border: '#fbcfe8',
+        titleColor: '#9d174d',
+        descColor: '#be185d'
+      }
+    ]
+  },
+  {
+    id: 'set-crafts-heritage',
+    badge: 'Highland Heritage',
+    title: 'Highland Specialties',
+    cards: [
+      {
+        emoji: '👞',
+        title: 'Highland Leather',
+        desc: 'Pure handmade bags & wallets',
+        link: '/categories/leather%20goods',
+        badge: 'Full Grain',
+        bg: 'linear-gradient(135deg, #fefce8, #fef08a)',
+        border: '#fde047',
+        titleColor: '#854d0e',
+        descColor: '#a16207'
+      },
+      {
+        emoji: '💍',
+        title: 'Traditional Jewelry',
+        desc: 'Axumite silver & brass ornaments',
+        link: '/categories/jewelry',
+        badge: 'Axumite Crosses',
+        bg: 'linear-gradient(135deg, #faf5ff, #f3e8ff)',
+        border: '#e9d5ff',
+        titleColor: '#6b21a8',
+        descColor: '#7e22ce'
+      },
+      {
+        emoji: '🎨',
+        title: 'Art & Paintings',
+        desc: 'Illuminated parchment & canvas',
+        link: '/categories/art%20&%20paintings',
+        badge: 'Sacred Art',
+        bg: 'linear-gradient(135deg, #f0fdfa, #ccfbf1)',
+        border: '#99f6e4',
+        titleColor: '#115e59',
+        descColor: '#0f766e'
+      },
+      {
+        emoji: '🎵',
+        title: 'Musical Instruments',
+        desc: 'Krar, Masinqo & festive Kebero',
+        link: '/categories/musical%20instruments',
+        badge: 'Acoustic Folk',
+        bg: 'linear-gradient(135deg, #fff1f2, #ffe4e6)',
+        border: '#fecdd3',
+        titleColor: '#9f1239',
+        descColor: '#be123c'
+      }
+    ]
+  }
+]
 
 export default function Home() {
   const { user } = useAuth()
@@ -19,28 +124,30 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
   const [preferredCategoryIds, setPreferredCategoryIds] = useState<string[]>([])
   const [preferencesLoaded, setPreferencesLoaded] = useState(false)
+  const [activeSetIndex, setActiveSetIndex] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+  const [animKey, setAnimKey] = useState(0)
 
-  const heroPhrases = [
-    'Authentic.',
-    'Ethiopian-made.',
-    'Direct from makers.',
-    'Built by locals.',
-  ]
-  const heroTags = [
-    'Single-origin coffee',
-    'Handwoven textiles',
-    'Trusted vendors',
-    'Nationwide delivery',
-  ]
-  const heroTitle = t('heroTitleMain', { defaultValue: 'Authentic Ethiopian goods,|delivered with pride.' })
-  const [phraseIndex, setPhraseIndex] = useState(0)
+  const nextCardSet = useCallback(() => {
+    setActiveSetIndex(prev => (prev + 1) % CATEGORY_SETS.length)
+    setAnimKey(prev => prev + 1)
+  }, [])
+
+  const prevCardSet = useCallback(() => {
+    setActiveSetIndex(prev => (prev - 1 + CATEGORY_SETS.length) % CATEGORY_SETS.length)
+    setAnimKey(prev => prev + 1)
+  }, [])
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setPhraseIndex(i => (i + 1) % heroPhrases.length)
-    }, 2600)
-    return () => clearInterval(t)
-  }, [heroPhrases.length])
+    if (isPaused) return
+    const interval = setInterval(() => {
+      nextCardSet()
+    }, 4500)
+    return () => clearInterval(interval)
+  }, [isPaused, nextCardSet])
+
+  const currentCategorySet = CATEGORY_SETS[activeSetIndex]
+  const heroTitle = t('heroTitleMain', { defaultValue: 'Authentic Ethiopian goods,|delivered with pride.' })
 
   const productIds = useMemo(() => products.map(p => p.id), [products])
   const { ratings } = useProductRatings(productIds)
@@ -121,86 +228,194 @@ export default function Home() {
     return products.filter(p => p.category_id === categoryId)
   }
 
-  const recommendedProducts = preferencesLoaded && preferredCategoryIds.length > 0
-    ? products.filter(p => preferredCategoryIds.includes(p.category_id)).slice(0, 8)
-    : []
+  // Curate diverse products across different categories to prevent duplicates
+  const diverseProducts = useMemo(() => {
+    if (products.length === 0) return []
+    const byCategory: Record<string, Product[]> = {}
+    for (const p of products) {
+      const catId = p.category_id || 'general'
+      if (!byCategory[catId]) byCategory[catId] = []
+      byCategory[catId].push(p)
+    }
+    const catKeys = Object.keys(byCategory)
+    const result: Product[] = []
+    let round = 0
+    while (result.length < products.length && round < 20) {
+      let added = false
+      for (const k of catKeys) {
+        if (round < byCategory[k].length) {
+          result.push(byCategory[k][round])
+          added = true
+        }
+      }
+      if (!added) break
+      round++
+    }
+    return result
+  }, [products])
 
-  const featuredProducts = recommendedProducts.length > 0
-    ? recommendedProducts
-    : products.slice(0, 8)
+  const recommendedProducts = useMemo(() => {
+    if (preferencesLoaded && preferredCategoryIds.length > 0) {
+      return products.filter(p => preferredCategoryIds.includes(p.category_id)).slice(0, 4)
+    }
+    return []
+  }, [preferencesLoaded, preferredCategoryIds, products])
+
+  // Trending picks: select distinct diverse products across categories that do not repeat recommendations
+  const trendingProducts = useMemo(() => {
+    const recIds = new Set(recommendedProducts.map(p => p.id))
+    const pool = diverseProducts.filter(p => !recIds.has(p.id))
+    return pool.length > 0 ? pool.slice(0, 8) : diverseProducts.slice(0, 8)
+  }, [diverseProducts, recommendedProducts])
 
   return (
     <div>
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-banner">
-          <div className="hero-copy">
-            <span className="eyebrow">{t('premierMarketplace')}</span>
-            <h1 className="hero-title">
+          {/* Left Column: Value Proposition & CTAs */}
+          <div className="hero-copy" style={{ flex: '1 1 450px', textAlign: 'left' }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              background: 'rgba(5, 150, 105, 0.08)',
+              color: 'var(--brand-primary-700)',
+              border: '1px solid rgba(5, 150, 105, 0.2)',
+              padding: '0.4rem 0.9rem',
+              borderRadius: '100px',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              marginBottom: '1.25rem'
+            }}>
+              <span>🇪🇹</span> Ethiopia's Premier Multi-Vendor Marketplace
+            </div>
+
+            <h1 className="hero-title" style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.6rem)', fontWeight: 800, lineHeight: 1.15, marginBottom: '1rem' }}>
               {heroTitle.split('|')[0]} <br />
               <span className="gradient-text">{heroTitle.split('|')[1]}</span>
             </h1>
-            <p className="hero-subtitle">
+
+            <p className="hero-subtitle" style={{ fontSize: '1.0625rem', color: 'var(--gray-600)', lineHeight: 1.7, maxWidth: '540px', margin: '0 0 1.75rem 0' }}>
               {t('heroSubtitle')}
             </p>
-            <div className="hero-actions">
-              <Link to="/products">
-                <button className="btn-primary btn-lg">{t('startShopping')}</button>
+
+            <div className="hero-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'flex-start', marginBottom: '2rem' }}>
+              <Link to="/products" style={{ textDecoration: 'none' }}>
+                <button className="btn-primary btn-lg" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.85rem', borderRadius: '100px', fontWeight: 700 }}>
+                  {t('startShopping')} <ArrowRight size={18} />
+                </button>
               </Link>
-              <Link to="/products">
-                <button className="btn-outline btn-lg">{t('viewDeals')}</button>
+              <Link to="/categories" style={{ textDecoration: 'none' }}>
+                <button className="btn-outline btn-lg" style={{ padding: '0.85rem 1.75rem', borderRadius: '100px', fontWeight: 600 }}>
+                  {t('categories')}
+                </button>
               </Link>
+              <Link to="/become-vendor" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--brand-primary-700)', padding: '0.5rem 0.75rem' }}>
+                  Sell on Gebeya →
+                </span>
+              </Link>
+            </div>
+
+            {/* Quick Value Points */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Zap size={15} color="#059669" /> Telebirr & CBE Birr Direct
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Truck size={15} color="#059669" /> Fast Addis Dispatch
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <ShieldCheck size={15} color="#059669" /> 100% Verified Sellers
+              </span>
             </div>
           </div>
 
-          {/* Text-based hero: replaces the old image with an authentic phrase panel */}
+          {/* Right Column: Interactive Ethiopian Category Cards Showcase */}
           <div
-            className="hero-phrases"
-            style={{
-              position: 'relative',
-              borderRadius: 'var(--radius-2xl, 20px)',
-              padding: '2.5rem',
-              background: 'linear-gradient(135deg, var(--brand-primary), var(--brand-accent, #b45309))',
-              color: '#fff',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              gap: '1.5rem',
-              minHeight: '360px',
-              boxShadow: 'var(--shadow-lg)',
-              overflow: 'hidden',
-            }}
+            className="hero-card-showcase"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
           >
-            <span style={{ fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.14em', opacity: 0.85 }}>
-              Proudly Ethiopian
-            </span>
-            <div
-              key={phraseIndex}
-              style={{
-                fontSize: '2rem',
-                fontWeight: 800,
-                lineHeight: 1.15,
-                minHeight: '4.5rem',
-                animation: 'fadeInUp 0.5s ease',
-              }}
-            >
-              {heroPhrases[phraseIndex]}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {heroTags.map(t => (
-                <span
-                  key={t}
-                  style={{
-                    padding: '0.375rem 0.75rem',
-                    borderRadius: '100px',
-                    background: 'rgba(255,255,255,0.18)',
-                    fontSize: '0.8125rem',
-                    fontWeight: 500,
-                  }}
-                >
-                  {t}
+            {/* Header bar with controls */}
+            <div className="hero-card-showcase-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Sparkles size={18} color="var(--brand-primary)" />
+                <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--gray-900)' }}>
+                  {currentCategorySet.title}
                 </span>
+              </div>
+              
+              <div className="hero-carousel-controls">
+                <button
+                  type="button"
+                  onClick={prevCardSet}
+                  className="hero-carousel-btn"
+                  title="Previous categories"
+                  aria-label="Previous categories"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <div className="hero-carousel-dots">
+                  {CATEGORY_SETS.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setActiveSetIndex(idx)
+                        setAnimKey(prev => prev + 1)
+                      }}
+                      className={`hero-carousel-dot ${activeSetIndex === idx ? 'hero-carousel-dot--active' : ''}`}
+                      aria-label={`Go to category set ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={nextCardSet}
+                  className="hero-carousel-btn"
+                  title="Next categories"
+                  aria-label="Next categories"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Curated Category Feature Grid (Auto-cycling / Carousel) */}
+            <div key={animKey} className="hero-card-grid hero-cards-enter">
+              {currentCategorySet.cards.map((card, i) => (
+                <Link key={i} to={card.link} style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div
+                    className="hero-mini-card"
+                    style={{
+                      background: card.bg,
+                      border: `1px solid ${card.border}`
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{card.emoji}</div>
+                      <h4 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 700, color: card.titleColor }}>
+                        {card.title}
+                      </h4>
+                    </div>
+                    <p style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: card.descColor, lineHeight: 1.4 }}>
+                      {card.desc}
+                    </p>
+                  </div>
+                </Link>
               ))}
+            </div>
+
+            {/* Bottom Guarantee Banner */}
+            <div className="hero-guarantee-strip">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <CheckCircle2 size={14} color="#059669" /> Direct from Makers
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <ShieldCheck size={14} color="#059669" /> Escrow Buyer Protection
+              </span>
             </div>
           </div>
         </div>
@@ -337,9 +552,9 @@ export default function Home() {
 
             <div className="product-grid">
               {loading ? (
-                [...Array(4)].map((_, idx) => <div key={idx} className="product-card skeleton" />)
+                [...Array(8)].map((_, idx) => <div key={idx} className="product-card skeleton" />)
               ) : (
-                 featuredProducts.slice(0, 4).map(product => {
+                trendingProducts.slice(0, 8).map(product => {
                    const price = formatPrice(product.price)
                    const rating = getRating(product.id)
                    return (

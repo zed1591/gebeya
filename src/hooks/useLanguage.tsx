@@ -25,10 +25,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = i18nInstance.language
   }, [i18nInstance.language])
 
+  const customT = (key: string, opts?: Record<string, unknown>): string => {
+    let result = t(key, opts)
+    if (opts && typeof result === 'string') {
+      for (const [k, v] of Object.entries(opts)) {
+        if (v !== undefined && v !== null) {
+          const valStr = String(v)
+          result = result.split(`{{${k}}}`).join(valStr).split(`{${k}}`).join(valStr)
+        }
+      }
+    }
+    return result
+  }
+
   const value: LanguageContextType = {
     language: (i18nInstance.language || 'en') as Language,
     setLanguage,
-    t: ((key: string, opts?: Record<string, unknown>) => t(key, opts)) as LanguageContextType['t'],
+    t: customT,
   }
 
   return (
@@ -38,10 +51,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   )
 }
 
+const defaultLanguageContext: LanguageContextType = {
+  language: 'en',
+  setLanguage: () => {},
+  t: (key: string, opts?: Record<string, unknown>) => {
+    let text = key
+    if (opts) {
+      Object.entries(opts).forEach(([k, v]) => {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v))
+      })
+    }
+    return text
+  }
+}
+
 export function useLanguage() {
   const context = useContext(LanguageContext)
-  if (context === undefined) {
-    throw new Error('useLanguage must be used within a LanguageProvider')
-  }
-  return context
+  return context ?? defaultLanguageContext
 }
+

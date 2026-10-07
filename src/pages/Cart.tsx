@@ -11,26 +11,26 @@ import ImageWithFallback from '../components/ImageWithFallback'
 export default function Cart() {
   const { items, loading, updateQuantity, removeFromCart, total, itemCount } = useCart()
   const { addToWishlist } = useWishlist()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { showToast } = useToast()
   const { t } = useLanguage()
+
+  if (authLoading || loading) {
+    return (
+      <div className="container" style={{ padding: '2rem 0' }}>
+        <div className="cart-layout">
+          <div><div className="skeleton" style={{ height: '400px', borderRadius: 'var(--radius-lg)' }} /></div>
+          <div><div className="skeleton" style={{ height: '200px', borderRadius: 'var(--radius-lg)' }} /></div>
+        </div>
+      </div>
+    )
+  }
 
   if (!user) return <Navigate to="/auth" replace />
 
   const handleSaveForLater = async (productId: string) => {
     await addToWishlist(productId)
     showToast('success', t('saveForLater'))
-  }
-
-  if (loading) {
-    return (
-      <div className="container" style={{ padding: '2rem 0' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem' }}>
-          <div><div className="skeleton" style={{ height: '400px', borderRadius: 'var(--radius-lg)' }} /></div>
-          <div><div className="skeleton" style={{ height: '200px', borderRadius: 'var(--radius-lg)' }} /></div>
-        </div>
-      </div>
-    )
   }
 
   if (items.length === 0) {
@@ -63,7 +63,7 @@ export default function Cart() {
     <div style={{ padding: '2rem 0', background: 'var(--surface-secondary)', minHeight: '100vh' }}>
       <div className="container">
         
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(300px, 340px)', gap: '1.5rem', alignItems: 'start' }}>
+        <div className="cart-layout">
           
           {/* Left Column: Cart Items */}
           <div style={{ background: 'white', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>

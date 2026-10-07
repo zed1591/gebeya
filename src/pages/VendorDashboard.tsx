@@ -197,9 +197,14 @@ export default function VendorDashboard() {
 
       setProductForm(prev => ({ ...prev, image_urls: [...prev.image_urls, ...uploadedUrls].slice(0, MAX_PRODUCT_IMAGES) }))
       if (files.length > filesToUpload.length) showToast('info', `Only the first ${remainingSlots} image${remainingSlots === 1 ? '' : 's'} were added.`)
-    } catch (err) {
+    } catch (err: any) {
       console.error('Upload error:', err)
-      showToast('error', t('failedToUploadImage'))
+      const msg = String(err?.message || '')
+      if (msg.includes('bucket') || msg.includes('row-level security') || msg.includes('not found')) {
+        showToast('error', 'Storage bucket not initialized. Please paste an image URL directly below.')
+      } else {
+        showToast('error', t('failedToUploadImage'))
+      }
     } finally {
       setUploading(false)
     }

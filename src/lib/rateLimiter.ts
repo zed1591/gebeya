@@ -1,14 +1,18 @@
-const MAX_ATTEMPTS = 5
-const WINDOW_MS = 15 * 60 * 1000
+// Rate Limiter for Client-side Auth attempts
+// Configured with relaxed limits so users and developers aren't locked out.
 
-interface RateLimitResult {
+const MAX_ATTEMPTS = 20 // Relaxed from 5 to 20
+const WINDOW_MS = 60 * 1000 // 1 minute window (down from 15 minutes)
+const LOCK_DURATION_MS = 30 * 1000 // 30 seconds cooldown when max exceeded
+
+export interface RateLimitResult {
   allowed: boolean
   remaining: number
   retryAfterMs: number
 }
 
 function storageKey(identifier: string, type: string): string {
-  return `gbx_rate_${type}_${identifier}`
+  return `gbx_rate_${type}_${identifier.toLowerCase().trim()}`
 }
 
 interface StoredRecord {
@@ -30,11 +34,13 @@ function writeRecord(key: string, record: StoredRecord): void {
   try {
     localStorage.setItem(key, JSON.stringify(record))
   } catch {
-    // localStorage unavailable (private mode); fall back to in-memory behaviour
+    // localStorage unavailable (e.g. private mode); fall back gracefully
   }
 }
 
-/** Client-side rate limit check (primary defence is server-side via RPC). */
+/**
+ * Client-side rate limit check.
+ */
 export function checkClientRateLimit(
   identifier: string,
   type: string,
@@ -45,14 +51,23 @@ export function checkClientRateLimit(
   const now = Date.now()
   const record = readRecord(key)
 
-  const recent = record.attempts.filter(t => now - t < windowMs)
-
-  if (record.lockedUntil && now < record.lockedUntil) {
-    return { allowed: false, remaining: 0, retryAfterMs: record.lockedUntil - now }
+  // If there's an active lockout, check if it has expired
+  if (record.lockedUntil) {
+    if (now < record.lockedUntil) {
+      return { allowed: false, remaining: 0, retryAfterMs: record.lockedUntil - now }
+    } else {
+      // Cooldown expired; reset lock
+      delete record.lockedUntil
+      record.attempts = []
+      writeRecord(key, record)
+    }
   }
 
+  // Filter out attempts outside the active window
+  const recent = record.attempts.filter(t => now - t < windowMs)
+
   if (recent.length >= max) {
-    const lockMs = Math.max(windowMs - (now - recent[0]), 5 * 60 * 1000)
+    const lockMs = LOCK_DURATION_MS
     writeRecord(key, { attempts: recent, lockedUntil: now + lockMs })
     return { allowed: false, remaining: 0, retryAfterMs: lockMs }
   }
@@ -64,20 +79,48 @@ export function recordClientAttempt(identifier: string, type: string, success: b
   const key = storageKey(identifier, type)
   const record = readRecord(key)
   const now = Date.now()
-  const attempts = [...record.attempts.filter(t => now - t < WINDOW_MS), now]
 
   if (success) {
-    // Successful auth clears the window.
-    localStorage.removeItem(key)
+    // Successful auth clears the attempts and locks immediately.
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // ignore
+    }
     return
   }
+
+  const attempts = [...record.attempts.filter(t => now - t < WINDOW_MS), now]
   writeRecord(key, { attempts })
 }
 
 /**
- * Local UX protection only. Supabase Auth's project-level limits are the
- * enforcement point for unauthenticated sign-in and password-reset requests.
+ * Reset rate limit lock for a user or clear all rate limits completely.
  */
-export async function checkRateLimit(identifier: string, type: string, max = MAX_ATTEMPTS): Promise<RateLimitResult> {
+export function resetRateLimit(identifier?: string, type?: string): void {
+  try {
+    if (identifier && type) {
+      localStorage.removeItem(storageKey(identifier, type))
+    } else {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i)
+        if (key && key.startsWith('gbx_rate_')) {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Local UX protection helper.
+ */
+export async function checkRateLimit(
+  identifier: string,
+  type: string,
+  max = MAX_ATTEMPTS
+): Promise<RateLimitResult> {
   return checkClientRateLimit(identifier, type, max)
 }

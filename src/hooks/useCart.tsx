@@ -68,13 +68,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const removeFromCart = async (itemId: string) => {
-    const { error } = await supabase.from('cart_items').delete().eq('id', itemId)
+    if (!user) return
+    const { error } = await supabase
+      .from('cart_items')
+      .delete()
+      .eq('id', itemId)
+      .eq('user_id', user.id)
     if (!error) {
       setItems(prev => prev.filter(item => item.id !== itemId))
     }
   }
 
   const updateQuantity = async (itemId: string, quantity: number) => {
+    if (!user) return
     if (quantity <= 0) {
       await removeFromCart(itemId)
       return
@@ -83,6 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       .from('cart_items')
       .update({ quantity })
       .eq('id', itemId)
+      .eq('user_id', user.id)
 
     if (!error) {
       setItems(prev => prev.map(item =>
@@ -112,10 +119,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   )
 }
 
+const defaultCartContext: CartContextType = {
+  items: [],
+  loading: false,
+  addToCart: async () => {},
+  removeFromCart: async () => {},
+  updateQuantity: async () => {},
+  clearCart: async () => {},
+  total: 0,
+  itemCount: 0
+}
+
 export function useCart() {
   const context = useContext(CartContext)
-  if (context === undefined) {
-    throw new Error('useCart must be used within a CartProvider')
-  }
-  return context
+  return context ?? defaultCartContext
 }
+

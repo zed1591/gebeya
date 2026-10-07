@@ -634,6 +634,14 @@ export const translations = {
     premierMarketplace: 'የኢትዮጵያ ቀዳሚ ገበያ',
     heroTitleMain: 'ዕውነተኛ የኢትዮጵያ ምርቶች፣|በኩራት የሚደርሱ።',
     happyCustomers: 'ደስተኞች ደላቂዎች',
+    welcomeBackName: 'እንኳን ደህና መጡ፣ {name}!',
+    customer: 'ደንበኛ',
+    ordersPlaced: 'ባለፉት 3 ወራት ውስጥ {count} ትዕዛዞች ተደርገዋል',
+    onlyXLeft: 'የቀረው {count} ብቻ ነው',
+    subtotalXItems: 'ንዑስ ድምር ({count} {itemsLabel})',
+    quantityLabel: 'ብዛት: {count}',
+    itemsAvailable: '{count} ምርቶች ይገኛሉ',
+    tooManyAttempts: 'ብዙ ሙከራዎች ተደርገዋል። እባክዎ {minutes} ደቂቃ ይጠብቁ።',
   },
   om: {
     // Navigation
@@ -753,6 +761,14 @@ export const translations = {
     premierMarketplace: 'Gabaa Innisaa Itiyoophiyaa',
     heroTitleMain: 'Meeshaalee dhugaaf Itiyoophiyaa,|kabajaa waliin geeffamuu.',
     happyCustomers: 'Miseensota Jaalatamoo',
+    welcomeBackName: 'Baga nagaan deebite, {name}!',
+    customer: 'Maamila',
+    ordersPlaced: 'Ji’oota 3 darban keessatti ajajni {count} raawwatameera',
+    onlyXLeft: '{count} qofatu hafe',
+    subtotalXItems: 'Ida’ama xiqqaa ({count} {itemsLabel})',
+    quantityLabel: 'Baay’ina: {count}',
+    itemsAvailable: 'Meeshaalee {count} jiru',
+    tooManyAttempts: 'Yaalii baay’ee taasifameera. Maaloo daqiiqaa {minutes} eegaa.',
   },
 }
 
@@ -771,7 +787,11 @@ i18n.use(initReactI18next).init({
   supportedLngs: SUPPORTED_LANGUAGES,
   fallbackLng: 'en',
   lng: SUPPORTED_LANGUAGES.includes(savedLang as Language) ? (savedLang as Language) : 'en',
-  interpolation: { escapeValue: false },
+  interpolation: {
+    prefix: '{',
+    suffix: '}',
+    escapeValue: false,
+  },
   react: { useSuspense: false },
 })
 

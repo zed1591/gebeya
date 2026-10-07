@@ -9,8 +9,23 @@ import ImageWithFallback from '../components/ImageWithFallback'
 export default function Wishlist() {
   const { items, loading, removeFromWishlist } = useWishlist()
   const { addToCart } = useCart()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { t } = useLanguage()
+
+  if (authLoading) {
+    return (
+      <div className="container" style={{ padding: '2rem 0' }}>
+        <div className="pulse">
+          <div style={{ height: '32px', width: '150px', background: 'var(--gray-200)', marginBottom: '2rem', borderRadius: '4px' }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
+            {[...Array(4)].map((_, i) => (
+              <div key={i} style={{ height: '300px', background: 'var(--gray-200)', borderRadius: '12px' }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!user) return <Navigate to="/auth" replace />
 

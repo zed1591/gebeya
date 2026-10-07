@@ -46,8 +46,8 @@ export default function Bundles() {
   return (
     <div className="page-shell">
       <div className="container" style={{ padding: '2rem 0' }}>
-         <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem' }}>{t('bundleDeals')}</h1>
-         <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>{t('saveMoreTogether')}</p>
+         <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('bundleDeals')}</h1>
+         <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>{t('saveMoreTogether')}</p>
 
         {bundles.length === 0 ? (
            <div className="empty-state">
@@ -60,24 +60,24 @@ export default function Bundles() {
               const products = productsByBundle[b.id] || []
               const { subtotal, total, savings } = bundleTotal(b, products)
               return (
-                <div key={b.id} style={{ border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', background: 'white', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', gap: '0.5rem', padding: '1rem', background: 'var(--gray-50)', borderBottom: '1px solid var(--gray-200)' }}>
+                <div key={b.id} className="bundle-card">
+                  <div className="bundle-card__preview">
                     {products.slice(0, 4).map(p => (
                       <div key={p.id} style={{ width: '56px', height: '56px', borderRadius: '8px', overflow: 'hidden', background: 'var(--surface-tertiary)' }}>
                         <ImageWithFallback src={p.image_url} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                     ))}
                   </div>
-                  <div style={{ padding: '1.25rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <div className="bundle-card__body">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                       <Tag size={16} color="var(--brand-primary)" />
-                      <h3 style={{ fontWeight: 700, fontSize: '1.125rem' }}>{b.name}</h3>
+                      <h3 style={{ fontWeight: 700, fontSize: '1.125rem', color: 'var(--text-main)', margin: 0 }}>{b.name}</h3>
                     </div>
-                    {b.description && <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1rem' }}>{b.description}</p>}
+                    {b.description && <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '1rem', lineHeight: 1.5 }}>{b.description}</p>}
                     <div style={{ marginBottom: '1rem' }}>
-                      <div style={{ textDecoration: 'line-through', color: 'var(--gray-400)', fontSize: '0.875rem' }}>{formatPrice(subtotal)}</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--error-600)' }}>{formatPrice(total)}</div>
-                       {savings > 0 && <div style={{ fontSize: '0.8125rem', color: 'var(--success-600)', fontWeight: 600 }}>{t('youSave', { amount: formatPrice(savings) })}</div>}
+                      <div style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{formatPrice(subtotal)}</div>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--error-500)' }}>{formatPrice(total)}</div>
+                       {savings > 0 && <div style={{ fontSize: '0.8125rem', color: 'var(--success-500)', fontWeight: 600 }}>{t('youSave', { amount: formatPrice(savings) })}</div>}
                     </div>
                     <button
                       className="btn-primary"

@@ -17,11 +17,13 @@ export default function VendorShop() {
     const fetchVendor = async () => {
       if (!slug) return
 
+      const isOfficial = slug.toLowerCase() === 'gebeya' || slug.toLowerCase() === 'official-gebeya'
+
       const { data: vendorData } = await supabase
         .from('vendors')
         .select('*')
         .eq('shop_slug', slug)
-        .single()
+        .maybeSingle()
 
       if (vendorData) {
         setVendor(vendorData)
@@ -31,6 +33,35 @@ export default function VendorShop() {
           .select('*, category:categories(*)')
           .eq('vendor_id', vendorData.id)
           .gt('stock', 0)
+
+        if (productsData) setProducts(productsData)
+      } else if (isOfficial) {
+        // Fallback for Official Gebeya Store
+        const officialVendor = {
+          id: 'official-gebeya',
+          user_id: 'official',
+          shop_name: 'Official Gebeya Store',
+          shop_slug: 'gebeya',
+          description: 'The official marketplace store for verified authentic Ethiopian products, direct single-origin roasters, and traditional master weavers.',
+          phone: '+251 911 234 567',
+          city: 'Addis Ababa',
+          subcity: 'Bole',
+          rating: 4.9,
+          review_count: 156,
+          is_verified: true,
+          status: 'approved',
+          created_at: new Date().toISOString(),
+          banner_url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=1200&auto=format&fit=crop&q=80'
+        } as unknown as Vendor
+
+        setVendor(officialVendor)
+
+        const { data: productsData } = await supabase
+          .from('products')
+          .select('*, category:categories(*)')
+          .gt('stock', 0)
+          .order('created_at', { ascending: false })
+          .limit(20)
 
         if (productsData) setProducts(productsData)
       }

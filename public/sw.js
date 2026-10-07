@@ -1,55 +1,56 @@
-// Gebeya service worker — basic offline shell + asset caching.
-const CACHE = 'gebeya-cache-v2'
-const APP_SHELL = ['/', '/index.html', '/products', '/about', '/contact']
+// Gebeya Marketplace Service Worker for PWA
+const CACHE_NAME = 'gebeya-pwa-v2'
+const PRECACHE_ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json'
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(APP_SHELL).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(PRECACHE_ASSETS)
+    }).then(() => self.skipWaiting())
   )
-  self.skipWaiting()
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    )
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    }).then(() => self.clients.claim())
   )
-  self.clients.claim()
 })
 
-// Network-first for navigations, cache-first for static assets.
 self.addEventListener('fetch', (event) => {
-  const { request } = event
-  if (request.method !== 'GET') return
-
-  const url = new URL(request.url)
-  // Never cache API/auth requests or cross-origin content. Caching only the
-  // same-origin app shell prevents accidental persistence of private data.
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (!response.ok) return response
-          const copy = response.clone()
-          caches.open(CACHE).then(cache => cache.put(request, copy))
-          return response
-        })
-        .catch(() => caches.match(request).then(r => r || caches.match('/index.html')))
-    )
+  // Only handle GET requests and skip Supabase/API calls from service worker cache
+  if (event.request.method !== 'GET') return
+  const url = new URL(event.request.url)
+  if (url.origin.includes('supabase.co') || url.pathname.startsWith('/api') || url.origin.includes('arifpay')) {
     return
   }
 
+  // Network-first strategy: always prefer fresh code, fallback to cache on offline
   event.respondWith(
-    caches.match(request).then(cached =>
-      cached || fetch(request).then(response => {
-        if (!response.ok) return response
-        const copy = response.clone()
-        caches.open(CACHE).then(cache => cache.put(request, copy))
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const responseToCache = response.clone()
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache)
+          })
+        }
         return response
-      }).catch(() => cached)
-    )
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cached) => {
+          if (cached) return cached
+          if (event.request.mode === 'navigate') {
+            return caches.match('/index.html')
+          }
+        })
+      })
   )
 })

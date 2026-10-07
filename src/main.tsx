@@ -8,11 +8,26 @@ import { initErrorTracking } from './lib/errorTracker'
 
 initErrorTracking()
 
-// Register service worker for offline shell + asset caching.
+// Register service worker in production only; clean up in development to prevent stale caches
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  })
+  if (import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {})
+    })
+  } else {
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+      for (const reg of registrations) {
+        reg.unregister().catch(() => {})
+      }
+    }).catch(() => {})
+    if (typeof caches !== 'undefined') {
+      caches.keys().then(keys => {
+        for (const key of keys) {
+          caches.delete(key).catch(() => {})
+        }
+      }).catch(() => {})
+    }
+  }
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

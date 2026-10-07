@@ -65,11 +65,19 @@ export default function Footer() {
             </div>
 
             <div className="footer-socials">
-              {[Globe, MessageCircle].map((Icon, idx) => (
-                <a key={idx} href="#" className="footer-social-btn" aria-label="Social link">
-                  <Icon size={16} />
-                </a>
-              ))}
+              <a
+                href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="Telegram Community"
+                title="Join our Telegram Community"
+              >
+                <MessageCircle size={16} />
+              </a>
+              <a href="#" className="footer-social-btn" aria-label="Website">
+                <Globe size={16} />
+              </a>
             </div>
           </div>
 

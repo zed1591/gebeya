@@ -27,7 +27,10 @@ const BUCKETS = [
 async function main() {
   const { url, serviceKey } = loadEnv()
   if (!url || !serviceKey) {
-    console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env')
+    console.error('❌ Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env')
+    console.log('\nTo set up storage buckets:')
+    console.log('Option 1: Add SUPABASE_SERVICE_ROLE_KEY to your .env from Supabase Dashboard > Settings > API')
+    console.log('Option 2: Run supabase/migrations/20261006000000_storage_buckets_setup.sql in the Supabase Dashboard SQL Editor\n')
     process.exit(1)
   }
 

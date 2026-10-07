@@ -163,53 +163,53 @@ export default function Products() {
       <div className="topbar">
         <div className="container topbar">
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
               {titleText}
             </h1>
-             <p style={{ color: 'var(--gray-600)', margin: '0.5rem 0 0' }}>{totalCount} {t('itemsAvailable')}</p>
+            <p style={{ color: 'var(--text-muted)', margin: '0.5rem 0 0' }}>{t('itemsAvailable', { count: totalCount })}</p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <div ref={searchBoxRef} style={{ position: 'relative' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--gray-50)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--gray-200)' }}>
-                <Search size={16} color="var(--gray-500)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--surface-tertiary)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
+                <Search size={16} color="var(--text-muted)" />
                 <input
                   value={search}
                   onChange={e => onSearchChange(e.target.value)}
                   onFocus={() => setShowSuggestions(true)}
-                   placeholder={t('searchProductsPlaceholder')}
-                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '200px', fontWeight: 500 }}
+                  placeholder={t('searchProductsPlaceholder')}
+                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '200px', fontWeight: 500, color: 'var(--text-main)' }}
                 />
                 {search && (
-                  <button onClick={() => onSearchChange('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', display: 'flex' }} aria-label="Clear search">
+                  <button onClick={() => onSearchChange('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }} aria-label="Clear search">
                     <X size={14} />
                   </button>
                 )}
               </div>
               {showSuggestions && suggestions.length > 0 && (
-                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, background: 'white', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-md)', zIndex: 50, overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-md)', zIndex: 50, overflow: 'hidden' }}>
                   {suggestions.map(s => (
                     <Link
                       key={s.id}
                       to={`/product/${s.id}`}
                       onClick={() => setShowSuggestions(false)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--gray-900)', borderBottom: '1px solid var(--gray-100)' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--text-main)', borderBottom: '1px solid var(--border-light)' }}
                     >
                       <ImageWithFallback src={s.image_url} alt="" style={{ width: '36px', height: '36px', objectFit: 'cover', borderRadius: '4px' }} width={72} />
                       <span style={{ flex: 1, fontSize: '0.875rem' }}>{s.name}</span>
-                      <span style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>{formatPrice(s.price)}</span>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{formatPrice(s.price)}</span>
                     </Link>
                   ))}
                 </div>
               )}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--gray-50)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--gray-200)' }}>
-               <label htmlFor="sort" style={{ fontSize: '0.875rem', color: 'var(--gray-700)', fontWeight: 600 }}>{t('sortLabel')}</label>
-               <select id="sort" value={sortBy} onChange={e => setSortBy(e.target.value as SortOption)} style={{ border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, cursor: 'pointer' }}>
-                 <option value="newest">{t('popularity')}</option>
-                 <option value="price_asc">{t('priceLowHigh')}</option>
-                 <option value="price_desc">{t('priceHighLow')}</option>
-                 <option value="name">{t('newest')}</option>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--surface-tertiary)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
+               <label htmlFor="sort" style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>{t('sortLabel')}</label>
+               <select id="sort" value={sortBy} onChange={e => setSortBy(e.target.value as SortOption)} style={{ border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, cursor: 'pointer', color: 'var(--text-main)' }}>
+                 <option value="newest" style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>{t('popularity')}</option>
+                 <option value="price_asc" style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>{t('priceLowHigh')}</option>
+                 <option value="price_desc" style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>{t('priceHighLow')}</option>
+                 <option value="name" style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>{t('newest')}</option>
                </select>
             </div>
              {(search || selectedCategory || priceMin || priceMax) && (
@@ -252,17 +252,17 @@ export default function Products() {
                     value={priceMin}
                     onChange={e => setPriceMin(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && applyPriceFilter()}
-                     placeholder={t('min')}
-                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--gray-300)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem' }}
+                    placeholder={t('min')}
+                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--border-light)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem', background: 'var(--bg-card)', color: 'var(--text-main)' }}
                   />
-                  <span style={{ color: 'var(--gray-500)' }}>–</span>
+                  <span style={{ color: 'var(--text-muted)' }}>–</span>
                   <input
                     type="number"
                     value={priceMax}
                     onChange={e => setPriceMax(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && applyPriceFilter()}
-                     placeholder={t('max')}
-                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--gray-300)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem' }}
+                    placeholder={t('max')}
+                    style={{ width: '100%', padding: '0.5rem', border: `1px solid ${priceError ? 'var(--error-500)' : 'var(--border-light)'}`, borderRadius: 'var(--radius-md)', outline: 'none', fontSize: '0.875rem', background: 'var(--bg-card)', color: 'var(--text-main)' }}
                   />
                 </div>
                  {priceError && <p style={{ color: 'var(--error-600)', fontSize: '0.75rem', marginTop: '0.25rem' }}>{t('enterValidRange')}</p>}
@@ -321,10 +321,13 @@ export default function Products() {
                 {totalPages > 1 && (
                   <div style={{
                     display: 'flex', justifyContent: 'center', alignItems: 'center',
-                    gap: '1rem', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--gray-200)'
+                    gap: '1rem', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-light)'
                   }}>
                     <button
-                      onClick={() => setPage(p => Math.max(0, p - 1))}
+                      onClick={() => {
+                        setPage(p => Math.max(0, p - 1))
+                        window.scrollTo({ top: 180, behavior: 'smooth' })
+                      }}
                       disabled={page === 0}
                       className="btn-secondary"
                       style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', padding: '0.6rem 1.1rem', cursor: page === 0 ? 'not-allowed' : 'pointer', opacity: page === 0 ? 0.5 : 1 }}
@@ -332,11 +335,14 @@ export default function Products() {
                      >
                        <ChevronLeft size={16} /> {t('prev')}
                      </button>
-                     <span style={{ fontSize: '0.875rem', color: 'var(--gray-600)' }}>
+                     <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
                        {t('pageOf', { page: page + 1, total: totalPages })}
                      </span>
                      <button
-                      onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                      onClick={() => {
+                        setPage(p => Math.min(totalPages - 1, p + 1))
+                        window.scrollTo({ top: 180, behavior: 'smooth' })
+                      }}
                       disabled={page >= totalPages - 1}
                       className="btn-secondary"
                       style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', padding: '0.6rem 1.1rem', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', opacity: page >= totalPages - 1 ? 0.5 : 1 }}

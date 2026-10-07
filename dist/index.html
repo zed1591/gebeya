@@ -3,8 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io; frame-src https://www.youtube.com https://www.youtube-nocookie.com" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Gebeya" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='36' fill='%23059669'/><text x='50%25' y='65%25' font-size='100' text-anchor='middle'>🛍️</text></svg>" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://*.arifpay.org https://*.arifpay.net; frame-src https://www.youtube.com https://www.youtube-nocookie.com" />
     <script>
       (function () {
         try {
@@ -15,6 +20,11 @@
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {}
       })();
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').catch(function() {});
+        });
+      }
     </script>
     <meta name="description" content="Gebeya — Ethiopia's premier online marketplace. Discover authentic Ethiopian coffee, traditional clothing, handicrafts, spices, and more from verified sellers." />
     <meta name="keywords" content="Ethiopian products, coffee, traditional clothing, handicrafts, online shopping, marketplace, Ethiopia" />
@@ -42,14 +52,14 @@
         }
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-Cxltc6Rv.js"></script>
+    <script type="module" crossorigin src="/assets/index-BEZp7bgq.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-Bh1tDfsg.js">
-    <link rel="modulepreload" crossorigin href="/assets/icons-Ws3ZPjBw.js">
-    <link rel="modulepreload" crossorigin href="/assets/react-vendor-pr4DC7gu.js">
+    <link rel="modulepreload" crossorigin href="/assets/icons-CHbv95eX.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-vendor-Cyf6-9QJ.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-DY7v19bc.js">
-    <link rel="modulepreload" crossorigin href="/assets/supabase-D8Nf4Y_X.js">
-    <link rel="modulepreload" crossorigin href="/assets/supabase-BTGZivdo.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-NRfbTVJg.css">
+    <link rel="modulepreload" crossorigin href="/assets/supabase-BDEROhhV.js">
+    <link rel="modulepreload" crossorigin href="/assets/supabase-B5Svi7vF.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-Bsr2MEQ6.css">
   </head>
   <body>
     <div id="root"></div>

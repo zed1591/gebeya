@@ -134,31 +134,75 @@ export default function BecomeVendor() {
 
   if (!user) {
     return (
-      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+      <div style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
         <div style={{
           textAlign: 'center',
-          maxWidth: '500px',
+          maxWidth: '560px',
           background: 'white',
-          padding: '3rem',
-          borderRadius: '16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+          padding: '2.75rem 2rem',
+          borderRadius: '20px',
+          boxShadow: '0 8px 30px rgba(0,0,0,0.08)',
+          border: '1px solid var(--border-light)'
         }}>
-          <Store size={48} color="var(--brand-primary)" style={{ marginBottom: '1rem' }} />
-           <h2 style={{ marginBottom: '1rem' }}>{t('becomeAVendorTitle')}</h2>
-           <p style={{ color: 'var(--gray-600)', marginBottom: '2rem' }}>
-             {t('needAccountVendor')}
-           </p>
-          <Link to="/auth?redirect=/become-vendor">
-            <button style={{
-              padding: '0.75rem 2rem',
-              background: 'var(--primary-600)',
-              color: 'white',
-              borderRadius: '8px',
-              fontWeight: 600
-            }}>
-               {t('signInSignUp')}
-            </button>
-          </Link>
+          <div style={{
+            width: '64px',
+            height: '64px',
+            background: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.25rem',
+            color: 'var(--brand-primary)'
+          }}>
+            <Store size={34} />
+          </div>
+          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--text-main)' }}>
+            {t('becomeAVendorTitle')}
+          </h2>
+          <p style={{ color: 'var(--gray-600)', marginBottom: '1.75rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
+            Sell your handcrafted Ethiopian coffee, Habesha kemis, leather crafts, and organic spices. Enjoy 0% initial listing fees, escrow buyer protection, and direct Telebirr & CBE Birr payouts.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <Link to="/auth?mode=vendor" style={{ textDecoration: 'none' }}>
+              <button
+                className="btn-primary"
+                style={{
+                  width: '100%',
+                  padding: '0.875rem 1.5rem',
+                  borderRadius: '12px',
+                  fontWeight: 700,
+                  fontSize: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)'
+                }}
+              >
+                <span>Create Seller / Vendor Account →</span>
+              </button>
+            </Link>
+
+            <Link to="/auth?redirect=/become-vendor" style={{ textDecoration: 'none' }}>
+              <button
+                style={{
+                  width: '100%',
+                  padding: '0.75rem 1.5rem',
+                  borderRadius: '12px',
+                  fontWeight: 600,
+                  fontSize: '0.925rem',
+                  background: 'transparent',
+                  border: '1.5px solid var(--border-light)',
+                  color: 'var(--gray-700)',
+                  cursor: 'pointer'
+                }}
+              >
+                Already have an account? Sign In
+              </button>
+            </Link>
+          </div>
         </div>
       </div>
     )

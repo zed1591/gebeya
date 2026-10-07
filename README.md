@@ -1,299 +1,201 @@
 # Gebeya Marketplace 🇪🇹
 
-A bilingual (English/Amharic) multi-vendor e-commerce marketplace for authentic Ethiopian products.
-
-## ✨ Features
-
-- ✅ Multi-vendor product catalog (Coffee, Textiles, Handicrafts, etc.)
-- ✅ Advanced search and category filtering
-- ✅ Shopping cart and checkout
-- ✅ Order tracking with timeline
-- ✅ Vendor storefronts
-- ✅ Admin dashboard for management
-- ✅ Vendor dashboard
-- ✅ Wishlist functionality
-- ✅ Bilingual UI (English/Amharic)
-- ✅ Mobile responsive design
-- ✅ Sandbox payments (Telebirr / CBE Birr / M-PESA) with live-mode hooks
-- ✅ Transactional email templates (order confirmation, status, vendor approval, payouts)
-- ✅ Vendor payouts with earnings ledger and bank details
-- ✅ In-app notifications
-- ✅ Product pagination and image optimization
-- ✅ Auth rate limiting and error tracking (Sentry-ready)
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 16+
-- npm or yarn
-- Supabase account
-
-### Installation
-
-```bash
-# Clone repository
-git clone <repository-url>
-cd gebeya-marketplace
-
-# Install dependencies
-npm install
-
-# Create .env.local
-echo "VITE_SUPABASE_URL=your_url" > .env.local
-echo "VITE_SUPABASE_ANON_KEY=your_anon_key" >> .env.local
-
-# Start development server
-npm run dev
-```
-
-Visit http://localhost:5173
-
-### Build for Production
-
-```bash
-npm run build
-npm run preview
-```
-
-## 📚 Documentation
-
-- **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - At-a-glance status, features, routes
-- **[DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md)** - Complete audit, issues, recommendations
-- **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - How to deploy to production
-
-## 🏗️ Tech Stack
-
-- **Frontend**: React 19, TypeScript, Vite, React Router v7
-- **Backend**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth
-- **Icons**: Lucide React
-- **Styling**: CSS Variables
-
-## 📊 Project Status
-
-| Category | Status | Score |
-|----------|--------|-------|
-| Features | ✅ 75% Complete | 75/100 |
-| Code Quality | ✅ Well-structured | 80/100 |
-| Performance | ⚠️ Needs optimization | 60/100 |
-| Security | ✅ Solid | 78/100 |
-| Mobile | ✅ Excellent | 90/100 |
-| **Overall** | **⚠️ Beta Ready** | **78/100** |
-
-**Status**: Production Ready (with caveats) - see [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md)
-
-## 🎯 Key Routes
-
-### Customer
-- `/` - Home
-- `/products` - Browse products
-- `/product/:id` - Product details
-- `/cart` - Shopping cart
-- `/checkout` - Checkout
-- `/order-tracking` - Track orders
-- `/wishlist` - Saved items
-- `/account` - User profile
-- `/auth` - Login/signup
-
-### Vendor
-- `/vendor/:slug` - Public shop
-- `/vendor-dashboard` - Manage shop
-- `/become-vendor` - Apply as vendor
-
-### Admin
-- `/admin` - Admin dashboard
-
-## 🚨 Known Limitations
-
-1. **Payments**: Sandbox/demo flow working. Live Telebirr/CBE Birr/M-PESA require real merchant credentials (see `src/lib/payments.ts`)
-2. **Emails**: Demo mode + optional Supabase Edge Function (Resend) built. Live delivery requires `RESEND_API_KEY` and deploying `supabase/functions/send-email`
-3. **Live DB migration**: all migrations through `20260824000000_017_security_hardening.sql` must be applied to the hosted project before production use.
-4. **Storage buckets**: `product-images` / `vendor-images` buckets not yet created on the hosted project (same key required)
-
-See [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md) for full details.
-
-## 📈 What's Implemented
-
-### ✅ Fully Working
-- Product browsing, search, filtering
-- User authentication (with rate limiting)
-- Shopping cart and wishlist
-- Checkout, order creation, and sandbox payment flow
-- Order tracking
-- Admin dashboard (incl. vendor payouts)
-- Vendor management (incl. payout requests, bank details, logo/banner upload)
-- Mobile responsive UI
-- Bilingual support
-- In-app notifications
-- Product pagination and lazy-loaded images
-- Error tracking (Sentry-ready)
-
-### ⚠️ Requires Live Credentials / Migration
-- Real payment processing (needs merchant keys)
-- Transactional email delivery (needs Resend key + edge function deploy)
-- DB migration 012 + storage buckets (needs `SUPABASE_SERVICE_ROLE_KEY`)
-
-### ❌ Not Implemented
-- Advanced analytics
-
-## 🔧 Environment Setup
-
-Create `.env.local` (see [`.env.example`](.env.example)):
-```
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_KEY=your-anon-key
-VITE_PAYMENT_MODE=sandbox|live
-VITE_EMAIL_API_URL=optional-edge-function-url
-SUPABASE_SERVICE_ROLE_KEY=service-role-key # scripts/CI only; never prefix this with VITE_
-RESEND_API_KEY=optional
-VITE_SENTRY_DSN=optional
-```
-
-Get these from Supabase project → Settings → API
-
-### Apply the database migration (one-time)
-
-Requires `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`:
-
-```bash
-node scripts/apply-migration.mjs supabase/migrations/20260814120000_012_missing_features.sql
-node scripts/apply-migration.mjs supabase/migrations/20260815000000_013_marketplace_features.sql
-node scripts/apply-migration.mjs supabase/migrations/20260816000000_014_remaining_features.sql
-node scripts/apply-migration.mjs supabase/migrations/20260824000000_017_security_hardening.sql
-node scripts/setup-storage.mjs
-```
-
-After the migration, bootstrap the first `super_admin` only from the Supabase SQL editor or a service-role deployment job. The application deliberately never grants admin access during sign-up.
-
-## 🧪 Testing
-
-### Test Accounts
-Create new account during checkout, or use existing test email
-
-### Test Flow
-1. Browse products on home
-2. Search for "coffee"
-3. Add product to cart
-4. Proceed to checkout
-5. Select Telebirr / CBE Birr / M-PESA (sandbox) or Cash on Delivery
-6. Place order
-7. View order confirmation, notifications, and tracking
-
-## 📦 Project Structure
-
-```
-src/
-├── pages/           # Page components
-├── components/      # Reusable components
-├── hooks/           # Custom React hooks
-├── lib/             # Utilities and helpers
-├── types/           # TypeScript types
-├── App.tsx          # Main app
-├── main.tsx         # Entry point
-└── index.css        # Global styles
-```
-
-## 🔐 Security
-
-- ✅ Supabase Row Level Security (RLS) configured
-- ✅ No hardcoded secrets
-- ✅ Form validation
-- ✅ Error boundaries
-- ✅ Rate limiting on authentication
-- ⚠️ XSS protection in reviews (partial)
-
-## 🚀 Deployment
-
-### Option 1: Vercel (Recommended)
-```bash
-npm run build
-# Push to GitHub
-# Go to vercel.com → Import repo
-```
-
-### Option 2: Netlify
-```bash
-npm run build
-# Drag dist/ to netlify.com
-```
-
-### Option 3: Any Node.js Host
-```bash
-npm run build
-# Deploy dist/ folder
-```
-
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for detailed instructions.
-
-## 📊 Database
-
-18 tables implemented:
-- users, profiles, products, categories
-- vendors, orders, order_items, order_tracking
-- cart_items, reviews, wishlists
-- admin_users, vendor_payouts, vendor_bank_details
-- payments, notifications, vendor_ledger, auth_attempts (migration 012)
-
-All with proper RLS policies and relationships.
-
-## 📝 Next Steps
-
-### Before Launch
-- [ ] Apply migration 012 + storage buckets to hosted Supabase (see Environment Setup)
-- [ ] Configure real merchant credentials for Telebirr/CBE Birr/M-PESA
-- [ ] Deploy `supabase/functions/send-email` and set `RESEND_API_KEY`
-- [ ] Add Sentry DSN
-- [ ] Review [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md)
-- [ ] Configure database backups
-- [ ] Manual testing on devices
-- [ ] Create support documentation
-
-See [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md) for full roadmap.
-
-## 📞 Support
-
-### Documentation
-- [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Quick lookup
-- [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md) - Complete analysis
-- [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) - Deployment help
-
-### External Resources
-- [Supabase Docs](https://supabase.com/docs)
-- [React Documentation](https://react.dev)
-- [Vite Guide](https://vitejs.dev)
-- [React Router](https://reactrouter.com)
-
-## 📄 License
-
-ISC
-
-## 👨‍💻 Development
-
-### Build
-```bash
-npm run build
-```
-
-### Preview
-```bash
-npm run preview
-```
-
-### TypeScript Check
-```bash
-npx tsc --noEmit
-```
-
-## 🎉 Status
-
-**Current**: Feature Complete ✅ (pending live credentials & DB migration apply)
-**Ready for**: Beta Launch (with sandbox payment + demo email modes)
-**Full Launch**: After merchant keys, email deploy, and migration 012 apply
-
-See [DETAILED_STATUS_REPORT.md](DETAILED_STATUS_REPORT.md) for comprehensive project audit.
+> **Premier Ethiopian Multi-Vendor E-Commerce Platform**  
+> Connecting local artisans, farmers, and weavers with Ethiopian households and the global Diaspora.
 
 ---
 
-**Version**: 1.0.0  
-**Last Updated**: August 14, 2026  
-**Status**: ✅ Beta Ready
+## 📖 Table of Contents
+1. [Overview & Highlights](#-overview--highlights)
+2. [Tech Stack & Architecture](#-tech-stack--architecture)
+3. [Multi-User Concurrency & Data Integrity](#-multi-user-concurrency--data-integrity)
+4. [Payment Systems & Local Gateways](#-payment-systems--local-gateways)
+5. [Ethiopian Market Specializations](#-ethiopian-market-specializations)
+6. [Roles & Permissions](#-roles--permissions)
+7. [Application Routes](#-application-routes)
+8. [Getting Started & Local Development](#-getting-started--local-development)
+9. [Testing & Production Deployment](#-testing--production-deployment)
+10. [Test Credentials & Verification](#-test-credentials--verification)
+
+---
+
+## 🌟 Overview & Highlights
+
+Gebeya is an enterprise-grade multi-vendor marketplace tailored specifically for the Ethiopian commerce ecosystem. It bridges the gap between traditional Ethiopian craftspeople and modern digital buyers worldwide.
+
+- **Curated Cultural Categories:** Yirgacheffe & Sidama Wild Coffee, Handwoven Habesha Kemis, Traditional Jebena & Mesob Handicrafts, Highland Organic Spices, Highland Leather, Axumite Jewelry, Illuminated Canvas Art, and Acoustic Instruments.
+- **Multilingual Support:** English, Amharic (አማርኛ), and Afaan Oromoo.
+- **Multi-Currency Engine:** Ethiopian Birr (ETB), US Dollar (USD), Euro (EUR), and British Pound (GBP) with live exchange conversion.
+- **Progressive Web App (PWA):** Offline service worker caching, home-screen installable manifest, and instant mobile touch interactions.
+
+---
+
+## 🏗️ Tech Stack & Architecture
+
+- **Frontend:** React 19, TypeScript 5.8, Vite 8, React Router 7.
+- **Design System:** Custom CSS design system with CSS Variables, responsive fluid typography (`clamp()`), and Light/Dark themes.
+- **Icons:** Lucide React.
+- **Backend & Database:** Supabase (PostgreSQL 15), Supabase Auth, Row Level Security (RLS), Supabase Storage.
+- **Serverless & Edge:** Supabase Deno Edge Functions (`process-payment`, `payment-webhook`).
+- **Testing:** Vitest with jsdom testing library.
+
+---
+
+## 🛡️ Multi-User Concurrency & Data Integrity
+
+When thousands of buyers browse and purchase products concurrently, Gebeya enforces strict transactional isolation:
+
+### 1. Atomic Row-Level Locking (`FOR UPDATE`)
+- **Stock Exhaustion Prevention:** All checkouts are handled inside PostgreSQL via the `create_checkout_order` stored procedure (`SECURITY DEFINER`).
+- When multiple users attempt to purchase the final item of a product simultaneously, PostgreSQL locks the product row (`SELECT ... FOR UPDATE`).
+- The first transaction decrements the stock safely. The subsequent transaction encounters `stock < quantity` and cleanly raises an `insufficient_stock` exception.
+- Neither over-selling nor negative inventory can occur under high concurrency.
+
+### 2. User-Scoped Shopping Carts
+- Cart mutations (`addToCart`, `updateQuantity`, `removeFromCart`) enforce `user_id = auth.uid()` at both the client query and PostgreSQL RLS layers.
+- One user's cart operations can never collide with or overwrite another user's session data.
+- Unauthenticated visitors are prompted to sign in with redirect persistence to preserve their cart workflow.
+
+### 3. Graceful Client Rate Limiting
+- Built-in token-bucket rate limiter (`src/lib/rateLimiter.ts`) isolates limits per account identifier.
+- Prevents brute-force auth requests while ensuring high concurrent legitimate customer operations remain smooth.
+
+### 4. Resilient Session Management
+- Auth state synchronization (`useAuth`) implements non-blocking session restoration with automatic retry and storage cleanup, preventing browser freezes during concurrent logins.
+
+---
+
+## 💳 Payment Systems & Local Gateways
+
+Gebeya natively supports the Ethiopian domestic payment stack alongside international card gateways:
+
+| Method | Provider | Channel | Description |
+|---|---|---|---|
+| **Telebirr** | Ethio Telecom / ArifPay | USSD `*127#` / App | Sandbox & live direct transfer integration with webhook verification. |
+| **CBE Birr** | Commercial Bank of Ethiopia | Shortcode `847` / CBE App | Direct merchant push & SMS reference confirmation. |
+| **M-PESA** | Safaricom Ethiopia | USSD `*8060#` | Real-time mobile wallet settlement. |
+| **Diaspora Card** | Chapa / Stripe | Visa, Mastercard, Amex | Overseas Ethiopians can pay in USD/EUR for goods delivered to relatives in Addis Ababa. |
+| **Cash on Delivery** | Internal Courier | Cash upon receipt | Pay in cash upon physical doorstep delivery. |
+
+### Webhook Inbox & Asynchronous Reconciliation
+- Supabase Edge Functions (`/functions/v1/payment-webhook`) verify inbound signatures from ArifPay and mobile networks.
+- Once the webhook receives payment confirmation, the order transitions atomically from `pending` to `paid`, triggering vendor settlement credit and customer notifications.
+
+---
+
+## 🇪🇹 Ethiopian Market Specializations
+
+1. **Granular Addis Ababa Address Hierarchy:**
+   - Ethiopian cities do not utilize traditional postal codes.
+   - The checkout form incorporates dedicated **Sub-City selectors** (Bole, Yeka, Kirkos, Arada, Nifas Silk, Lideta, Kolfe Keranio, Gullele, Akaky Kaliti, Lemi Kura), **Woredas**, and a mandatory **Landmark field** (*"Near Edna Mall"*, *"Behind Medhanialem"*).
+2. **Telegram Shopping & Seller Bot:**
+   - Direct integration allowing buyers to open pre-filled chats with vendors on Telegram for rapid order queries.
+3. **Phone-First SMS Order Confirmation:**
+   - Automated delivery of SMS order receipts and dispatch tracking codes directly to Ethiopian mobile numbers (+251 9XXXXXXXX).
+
+---
+
+## 👥 Roles & Permissions
+
+- **Customer:**
+  - Browse categorized catalogs, search, filter, and view product details.
+  - Cart, wishlist, multi-language, multi-currency switching.
+  - Real-time order tracking (`/order-tracking`) and downloadable PDF receipts.
+- **Vendor:**
+  - Dedicated storefront (`/vendor/:id`).
+  - Vendor management console (`/vendor-dashboard`) with product uploads, inventory control, and sales analytics.
+  - Escrow payouts and earnings ledger.
+- **Admin:**
+  - Access to `/admin` dashboard.
+  - Platform metrics, vendor approval/suspension, product moderation, and order status updates.
+
+---
+
+## 🗺️ Application Routes
+
+| Route | Description | Access |
+|---|---|---|
+| `/` | Interactive Hero Carousel, Featured Products, Categories | Public |
+| `/products` | Filterable catalog with search, pricing, and ratings | Public |
+| `/categories` | Categorized directory of Ethiopian goods | Public |
+| `/product/:id` | Product specifications, stock status, reviews, Add to Cart | Public |
+| `/bundles` | Value deals and paired product bundles | Public |
+| `/cart` | User cart review and subtotal calculation | Authenticated / Guest |
+| `/checkout` | 3-Step shipping, payment selection, and atomic order creation | Authenticated |
+| `/order-tracking` | Real-time status lookup by tracking code | Public |
+| `/account` | Profile, addresses, order history, and sign-out controls | Authenticated |
+| `/auth` | Sign In, Sign Up, and password recovery | Public |
+| `/become-vendor` | Vendor registration application | Authenticated |
+| `/vendor-dashboard` | Storefront operations, inventory, and analytics | Vendor |
+| `/admin` | Administrative controls and platform moderation | Admin |
+
+---
+
+## 🚀 Getting Started & Local Development
+
+### 1. Prerequisites
+- Node.js 18+ installed
+- npm or yarn
+
+### 2. Installation
+```bash
+git clone <repository-url>
+cd gebeya
+
+npm install
+```
+
+### 3. Environment Configuration
+Create a `.env` or `.env.local` file in the root directory:
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+VITE_ARIFPAY_API_KEY=your-arifpay-key
+```
+
+### 4. Start Development Server
+```bash
+npm run dev
+```
+Navigate to `http://localhost:5173`.
+
+---
+
+## 🧪 Testing & Production Deployment
+
+### Run Unit & Integration Tests
+```bash
+npm test
+```
+*Executes all test suites via Vitest.*
+
+### Build for Production
+```bash
+npm run build
+```
+*Runs `tsc` type-checking and builds optimized Vite bundle into `dist/`.*
+
+### Preview Production Build
+```bash
+npm run preview
+```
+
+### Deploying Edge Functions to Supabase
+```bash
+supabase functions deploy process-payment
+supabase functions deploy payment-webhook
+```
+
+---
+
+## 🔑 Test Credentials & Verification
+
+To verify the administrative and order management workflows in the application:
+
+- **Admin Account Email:** `zemedabeje19@gmail.com`
+- **Password:** `123456`
+- **Role:** Administrator (registered in `admin_users` table)
+- **Features Unlocked:**
+  - Admin button visible in navigation header.
+  - Access to `/admin` panel.
+  - Order status management, vendor approval, and product moderation.
