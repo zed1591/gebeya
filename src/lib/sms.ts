@@ -28,7 +28,7 @@ export async function sendOrderSmsConfirmation(payload: OrderSmsPayload): Promis
   const smsUrl = import.meta.env.VITE_SMS_API_URL?.trim()
   const apiKey = import.meta.env.VITE_SMS_API_KEY?.trim()
 
-  const textMessage = `Gebeya Order #${orderRef} Confirmed! Total: ${payload.total.toLocaleString()} ETB. Our courier will contact ${formattedPhone} before delivery${payload.deliveryLandmark ? ` near ${payload.deliveryLandmark}` : ''}. Thank you!`
+  const textMessage = `MudayHub Order #${orderRef} Confirmed! Total: ${payload.total.toLocaleString()} ETB. Our courier will contact ${formattedPhone} before delivery${payload.deliveryLandmark ? ` near ${payload.deliveryLandmark}` : ''}. Thank you!`
 
   // 1. If an SMS gateway endpoint is configured (e.g. AfroMessage API)
   if (smsUrl && apiKey) {
@@ -42,7 +42,7 @@ export async function sendOrderSmsConfirmation(payload: OrderSmsPayload): Promis
         body: JSON.stringify({
           to: formattedPhone,
           message: textMessage,
-          sender: 'GEBEYA',
+          sender: 'MUDAYHUB',
         }),
       })
 

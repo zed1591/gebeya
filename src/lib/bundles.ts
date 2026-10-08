@@ -13,12 +13,75 @@ export interface Bundle {
 }
 
 export async function listActiveBundles(): Promise<Bundle[]> {
-  const { data } = await supabase
-    .from('bundles')
-    .select('*')
-    .eq('active', true)
-    .order('created_at', { ascending: false })
-  return (data ?? []) as Bundle[]
+  try {
+    const { data } = await supabase
+      .from('bundles')
+      .select('*')
+      .eq('active', true)
+      .order('created_at', { ascending: false })
+    if (data && data.length > 0) {
+      return data as Bundle[]
+    }
+  } catch (err) {
+    console.warn('Error fetching bundles from database, checking fallback:', err)
+  }
+
+  // Fallback: If no bundles exist yet in the database, curate bundles from real products
+  try {
+    const { data: prods } = await supabase
+      .from('products')
+      .select('id, name, price')
+      .gt('stock', 0)
+      .limit(20)
+
+    if (prods && prods.length >= 2) {
+      const coffeeItems = prods.filter(p => /coffee|yirgacheffe|sidama|jebena|limmu|jimma/i.test(p.name)).map(p => p.id)
+      const spiceItems = prods.filter(p => /berbere|spice|mitmita|honey|cardamom|shiro|teff/i.test(p.name)).map(p => p.id)
+
+      const fallbackBundles: Bundle[] = []
+      if (coffeeItems.length >= 2) {
+        fallbackBundles.push({
+          id: 'bundle-coffee-tradition',
+          name: 'Traditional Coffee Ceremony Set',
+          description: 'Specialty Ethiopian coffee paired with authentic brewing essentials at an exclusive discount.',
+          product_ids: coffeeItems.slice(0, 3),
+          discount_type: 'percent',
+          discount_value: 15,
+          active: true,
+          created_at: new Date().toISOString()
+        })
+      }
+      if (spiceItems.length >= 2) {
+        fallbackBundles.push({
+          id: 'bundle-spice-heritage',
+          name: 'Highland Culinary & Spices Pack',
+          description: 'Essential Ethiopian seasonings, sun-ripened Berbere, and organic highland white honey.',
+          product_ids: spiceItems.slice(0, 3),
+          discount_type: 'percent',
+          discount_value: 12,
+          active: true,
+          created_at: new Date().toISOString()
+        })
+      }
+      if (fallbackBundles.length === 0 && prods.length >= 2) {
+        fallbackBundles.push({
+          id: 'bundle-curated-favorites',
+          name: 'MudayHub Curated Artisan Bundle',
+          description: 'Handpicked authentic Ethiopian essentials bundled together with special promotional savings.',
+          product_ids: prods.slice(0, 3).map(p => p.id),
+          discount_type: 'percent',
+          discount_value: 10,
+          active: true,
+          created_at: new Date().toISOString()
+        })
+      }
+      return fallbackBundles
+    }
+  } catch {
+    // ignore
+  }
+
+  return []
 }
 
 export async function listAllBundles(): Promise<Bundle[]> {

@@ -3,12 +3,14 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Star, MapPin, Truck, Shield } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
 import type { Vendor, Product } from '../types/database'
 
 export default function VendorShop() {
   const { slug } = useParams<{ slug: string }>()
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [vendor, setVendor] = useState<Vendor | null>(null)
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
@@ -17,7 +19,7 @@ export default function VendorShop() {
     const fetchVendor = async () => {
       if (!slug) return
 
-      const isOfficial = slug.toLowerCase() === 'gebeya' || slug.toLowerCase() === 'official-gebeya'
+      const isOfficial = slug.toLowerCase() === 'mudayhub' || slug.toLowerCase() === 'official-mudayhub' || slug.toLowerCase() === 'gebeya' || slug.toLowerCase() === 'official-gebeya'
 
       const { data: vendorData } = await supabase
         .from('vendors')
@@ -36,12 +38,12 @@ export default function VendorShop() {
 
         if (productsData) setProducts(productsData)
       } else if (isOfficial) {
-        // Fallback for Official Gebeya Store
+        // Fallback for Official MudayHub Store
         const officialVendor = {
-          id: 'official-gebeya',
+          id: 'official-mudayhub',
           user_id: 'official',
-          shop_name: 'Official Gebeya Store',
-          shop_slug: 'gebeya',
+          shop_name: 'Official MudayHub Store',
+          shop_slug: 'mudayhub',
           description: 'The official marketplace store for verified authentic Ethiopian products, direct single-origin roasters, and traditional master weavers.',
           phone: '+251 911 234 567',
           city: 'Addis Ababa',
@@ -69,12 +71,6 @@ export default function VendorShop() {
     }
     fetchVendor()
   }, [slug])
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      maximumFractionDigits: 0
-    }).format(price)
-  }
 
   if (loading) {
     return (

@@ -57,8 +57,8 @@ export default function Invoice() {
       <div style={{ background: 'white', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', padding: '2.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid var(--gray-100)', paddingBottom: '1.5rem', marginBottom: '1.5rem' }}>
           <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: 0 }}>Gebeya</h1>
-            <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem', margin: '0.25rem 0 0' }}>Invoice</p>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: 0, color: 'var(--brand-primary)' }}>MudayHub</h1>
+            <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem', margin: '0.25rem 0 0' }}>Official Invoice</p>
           </div>
           <div style={{ textAlign: 'right', fontSize: '0.875rem', color: 'var(--gray-700)' }}>
             <div><strong>Order:</strong> #{order.id.slice(0, 8)}</div>
@@ -123,7 +123,7 @@ export default function Invoice() {
         </div>
 
         <p style={{ textAlign: 'center', color: 'var(--gray-400)', fontSize: '0.75rem', marginTop: '2rem' }}>
-          Thank you for shopping with Gebeya — Authentic Ethiopian products.
+          Thank you for shopping with MudayHub — The Digital Market at Your Doorstep.
         </p>
       </div>
     </div>

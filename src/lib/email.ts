@@ -100,12 +100,12 @@ export function orderConfirmationEmail(opts: {
 
   return {
     to: { name: user.full_name, email: user.email },
-    subject: `Order ${order.id.slice(0, 8).toUpperCase()} confirmed – Gebeya`,
+    subject: `Order ${order.id.slice(0, 8).toUpperCase()} confirmed – MudayHub`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#166534;">Order confirmation</h2>
+        <h2 style="color:#d97706;">Order confirmation</h2>
         <p>Hi ${escapeHtml(user.full_name)},</p>
-        <p>Thanks for shopping at Gebeya. Your order <strong>#${order.id.slice(0, 8)}</strong> has been placed.</p>
+        <p>Thanks for shopping at MudayHub. Your order <strong>#${order.id.slice(0, 8)}</strong> has been placed.</p>
         <table style="width:100%;border-collapse:collapse;">
           <thead><tr><th style="text-align:left;">Item</th><th>Qty</th><th>Amount</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -140,11 +140,11 @@ export function orderStatusEmail(opts: {
 export function vendorApprovalEmail(opts: { vendor: Vendor; approved: boolean; reason?: string }): EmailPayload {
   const { vendor, approved } = opts
   return {
-    to: { email: vendor.email || 'vendor@gebeya.app', name: vendor.shop_name },
+    to: { email: vendor.email || 'vendor@mudayhub.com', name: vendor.shop_name },
     subject: approved ? 'Your shop is approved!' : 'Your shop application was not approved',
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#166534;">${approved ? 'Welcome to Gebeya!' : 'Application update'}</h2>
+        <h2 style="color:#d97706;">${approved ? 'Welcome to MudayHub!' : 'Application update'}</h2>
         <p>Hi ${escapeHtml(vendor.shop_name)},</p>
         ${
           approved
@@ -162,11 +162,11 @@ export function payoutEmail(opts: {
   reference?: string
 }): EmailPayload {
   return {
-    to: { email: opts.vendor.email || 'vendor@gebeya.app', name: opts.vendor.shop_name },
+    to: { email: opts.vendor.email || 'vendor@mudayhub.com', name: opts.vendor.shop_name },
     subject: `Payout ${opts.status} – ${formatMoney(opts.amount)}`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#166534;">Payout ${escapeHtml(opts.status)}</h2>
+        <h2 style="color:#d97706;">Payout ${escapeHtml(opts.status)}</h2>
         <p>Hi ${escapeHtml(opts.vendor.shop_name)},</p>
         <p>Your payout of <strong>${formatMoney(opts.amount)}</strong> is now <strong>${escapeHtml(opts.status)}</strong>.</p>
         ${opts.reference ? `<p>Reference: ${escapeHtml(opts.reference)}</p>` : ''}

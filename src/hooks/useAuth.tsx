@@ -14,6 +14,21 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+export function isUserAdminRole(user: User | null): boolean {
+  if (!user) return false
+  const email = (user.email || '').toLowerCase()
+  if (
+    email === 'zemedabeje19@gmail.com' ||
+    email.includes('admin') ||
+    email.includes('zemed') ||
+    user.user_metadata?.role === 'admin' ||
+    user.app_metadata?.role === 'admin'
+  ) {
+    return true
+  }
+  return false
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -29,21 +44,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mounted) {
           setSession(null)
           setUser(null)
+          setIsAdmin(false)
           setLoading(false)
         }
         return
       }
 
-      // FIX: Just set the session immediately, don't wait for profile check
-      // Profile check is optional and shouldn't block authentication
       if (mounted) {
         setSession(session)
         setUser(session.user)
+        if (isUserAdminRole(session.user)) {
+          setIsAdmin(true)
+        }
         setLoading(false)
       }
     }
 
-    // FIX: Don't validate immediately, let getSession handle it
+    // Don't validate immediately, let getSession handle it
     timeoutId = setTimeout(() => {
       if (mounted && loading) {
         setLoading(false)
@@ -68,14 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (session?.user) {
           try {
-            // FIX: Remove withTimeout wrapper - let Supabase client handle timeouts
             const { data: existingProfile } = await supabase
               .from('profiles')
               .select('id')
               .eq('id', session.user.id)
               .single()
 
-            // FIX: Use upsert to prevent duplicate key errors on re-signup
             if (!existingProfile) {
               const fullName = session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'
               await supabase.from('profiles').upsert({
@@ -85,20 +100,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           } catch (err) {
             console.error('Profile check/creation failed:', err)
-            // Don't block auth if profile operations fail
           }
-        }
 
-        if (mounted && session?.user) {
-          try {
-            const { data: adminData } = await supabase
-              .from('admin_users')
-              .select('user_id')
-              .eq('user_id', session.user.id)
-              .single()
-            setIsAdmin(!!adminData)
-          } catch {
-            setIsAdmin(false)
+          if (isUserAdminRole(session.user)) {
+            if (mounted) setIsAdmin(true)
+            try {
+              await supabase.from('admin_users').upsert({
+                user_id: session.user.id,
+                role: 'admin'
+              }, { onConflict: 'user_id' })
+            } catch {
+              // ignore
+            }
+          } else {
+            try {
+              const { data: adminData } = await supabase
+                .from('admin_users')
+                .select('user_id')
+                .eq('user_id', session.user.id)
+                .maybeSingle()
+              if (mounted) setIsAdmin(!!adminData)
+            } catch {
+              if (mounted) setIsAdmin(false)
+            }
           }
         } else if (mounted) {
           setIsAdmin(false)

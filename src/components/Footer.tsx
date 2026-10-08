@@ -1,12 +1,35 @@
 import { Link } from 'react-router-dom'
-import { ShoppingBag, MapPin, Mail, Phone, Globe, MessageCircle } from 'lucide-react'
+import { MapPin, Mail, Phone, Globe, MessageCircle } from 'lucide-react'
+import { useLanguage } from '../hooks/useLanguage'
+import logoImg from '../images/logo.jpeg'
 
-const shopLinks = ['All Products', 'Ethiopian Coffee', 'Traditional Clothing', 'Handicrafts', 'Spices & Food']
-const makeMoneyLinks = ['Sell on Gebeya', 'Sell under Accelerator', 'Protect and Build Your Brand', 'Gebeya Global Selling', 'Become an Affiliate']
-const helpLinks = ['Your Account', 'Your Orders', 'Shipping Rates & Policies', 'Returns & Replacements', 'Help Center']
 const paymentMethods = ['Telebirr', 'CBE Birr', 'M-PESA', 'Cash on Delivery']
 
 export default function Footer() {
+  const { t } = useLanguage()
+
+  const shopLinks = [
+    { label: t('allProductsLink'), to: '/products' },
+    { label: t('ethiopianCoffeeLink'), to: '/categories/coffee' },
+    { label: t('traditionalClothingLink'), to: '/categories/traditional-clothing' },
+    { label: t('handicraftsLink'), to: '/categories/handicrafts' },
+    { label: t('spicesFoodLink'), to: '/categories/spices' },
+  ]
+  const makeMoneyLinks = [
+    { label: t('sellOnMudayHub'), to: '/become-vendor' },
+    { label: t('sellUnderAccelerator'), to: '/become-vendor' },
+    { label: t('protectBuildBrand'), to: '/become-vendor' },
+    { label: t('globalSelling'), to: '/become-vendor' },
+    { label: t('becomeAffiliate'), to: '/become-vendor' },
+  ]
+  const helpLinks = [
+    { label: t('myAccount'), to: '/account' },
+    { label: t('yourOrders'), to: '/account?tab=orders' },
+    { label: t('shippingRatesPolicies'), to: '/contact' },
+    { label: t('returnsReplacements'), to: '/contact' },
+    { label: t('helpCenter'), to: '/contact' },
+  ]
+
   return (
     <footer className="site-footer">
       {/* ── Newsletter ── */}
@@ -14,18 +37,18 @@ export default function Footer() {
         <div className="container">
           <div className="footer-newsletter-inner">
             <div className="footer-newsletter-copy">
-              <h3>Get Exclusive Ethiopian Deals</h3>
-              <p>Subscribe and get 10% off your first order of authentic Ethiopian coffee or traditional crafts.</p>
+              <h3>{t('footerExclusiveDeals')}</h3>
+              <p>{t('footerSubscribeDesc')}</p>
             </div>
             <div className="footer-newsletter-form">
               <input
                 type="email"
-                placeholder="Enter your email address"
+                placeholder={t('enterEmailAddress')}
                 className="footer-email-input"
                 aria-label="Email address for newsletter"
               />
               <button className="btn-primary" style={{ padding: '0.75rem 1.5rem', fontWeight: 700 }}>
-                Subscribe
+                {t('subscribe')}
               </button>
             </div>
           </div>
@@ -38,15 +61,20 @@ export default function Footer() {
 
           {/* Brand column */}
           <div style={{ gridColumn: 'span 2' }}>
-            <div className="footer-brand-logo">
-              <div className="footer-brand-icon">
-                <ShoppingBag size={20} color="white" />
+            <div className="footer-brand-logo" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+              <div style={{ background: '#FFFFFF', borderRadius: '10px', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
+                <img src={logoImg} alt="MudayHub" style={{ height: '36px', width: 'auto', objectFit: 'contain', display: 'block' }} />
               </div>
-              <span>Gebeya</span>
+              <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+                <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.2px', fontFamily: 'var(--font-display)' }}>
+                  <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: '#FFFFFF' }}>Hub</span>
+                </span>
+                <span style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ</span>
+              </div>
             </div>
             <p className="footer-brand-desc">
-              Ethiopia's premier online marketplace. We bridge the gap between local artisans,
-              roasters, and global consumers seeking authentic products.
+              Ethiopia's premier digital marketplace — the digital market at your doorstep.
+              We connect local artisans, roasters, and verified vendors with customers seeking authentic Ethiopian products.
             </p>
 
             <div className="footer-contact">
@@ -60,11 +88,25 @@ export default function Footer() {
               </div>
               <div className="footer-contact-item">
                 <Mail size={16} color="var(--brand-primary)" />
-                support@gebeya.com
+                support@mudayhub.com
               </div>
             </div>
 
             <div className="footer-socials">
+              <a
+                href={import.meta.env.VITE_LINKEDIN_LINK?.trim() || 'https://www.linkedin.com/company/mudayhub'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="LinkedIn"
+                title="MudayHub on LinkedIn"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect x="2" y="9" width="4" height="12" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+              </a>
               <a
                 href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
                 target="_blank"
@@ -75,7 +117,7 @@ export default function Footer() {
               >
                 <MessageCircle size={16} />
               </a>
-              <a href="#" className="footer-social-btn" aria-label="Website">
+              <a href="#" className="footer-social-btn" aria-label="Website" title="MudayHub Marketplace">
                 <Globe size={16} />
               </a>
             </div>
@@ -83,30 +125,30 @@ export default function Footer() {
 
           {/* Shop links */}
           <div>
-            <h4 className="footer-col-title">Shop</h4>
+            <h4 className="footer-col-title">{t('shopColTitle')}</h4>
             <nav className="footer-nav">
               {shopLinks.map(link => (
-                <Link key={link} to="/products" className="footer-nav-link">{link}</Link>
+                <Link key={link.label} to={link.to} className="footer-nav-link">{link.label}</Link>
               ))}
             </nav>
           </div>
 
           {/* Make Money links */}
           <div>
-            <h4 className="footer-col-title">Make Money</h4>
+            <h4 className="footer-col-title">{t('makeMoneyColTitle')}</h4>
             <nav className="footer-nav">
               {makeMoneyLinks.map(link => (
-                <Link key={link} to="/become-vendor" className="footer-nav-link">{link}</Link>
+                <Link key={link.label} to={link.to} className="footer-nav-link">{link.label}</Link>
               ))}
             </nav>
           </div>
 
           {/* Help links */}
           <div>
-            <h4 className="footer-col-title">Let Us Help You</h4>
+            <h4 className="footer-col-title">{t('helpColTitle')}</h4>
             <nav className="footer-nav">
               {helpLinks.map(link => (
-                <Link key={link} to="/account" className="footer-nav-link">{link}</Link>
+                <Link key={link.label} to={link.to} className="footer-nav-link">{link.label}</Link>
               ))}
             </nav>
           </div>
@@ -115,19 +157,19 @@ export default function Footer() {
         {/* ── Bottom Bar ── */}
         <div className="footer-bottom">
           <div className="footer-payments">
-            <span className="footer-payments-label">Secure Payments:</span>
+            <span className="footer-payments-label">{t('securePaymentsLabel')}</span>
             {paymentMethods.map(method => (
               <span key={method} className="footer-payment-badge">{method}</span>
             ))}
           </div>
           <div className="footer-legal">
-            <a href="#" className="footer-legal-link">Conditions of Use</a>
-            <a href="#" className="footer-legal-link">Privacy Notice</a>
+            <a href="#" className="footer-legal-link">{t('conditionsOfUse')}</a>
+            <a href="#" className="footer-legal-link">{t('privacyNoticeLink')}</a>
           </div>
         </div>
 
         <div className="footer-copyright">
-          <p>© {new Date().getFullYear()} Gebeya Marketplace. All rights reserved. Designed for Ethiopia.</p>
+          <p>{t('footerCopyright', { year: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

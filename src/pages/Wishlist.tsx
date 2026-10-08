@@ -4,6 +4,7 @@ import { useWishlist } from '../hooks/useWishlist'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
+import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
 
 export default function Wishlist() {
@@ -11,6 +12,7 @@ export default function Wishlist() {
   const { addToCart } = useCart()
   const { user, loading: authLoading } = useAuth()
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
 
   if (authLoading) {
     return (
@@ -28,14 +30,6 @@ export default function Wishlist() {
   }
 
   if (!user) return <Navigate to="/auth" replace />
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      style: 'currency',
-      currency: 'ETB',
-      minimumFractionDigits: 0
-    }).format(price)
-  }
 
   const handleAddToCart = async (productId: string) => {
     await addToCart(productId, 1)

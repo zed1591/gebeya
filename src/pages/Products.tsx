@@ -3,7 +3,8 @@ import { Link, useSearchParams, useParams } from 'react-router-dom'
 import { RefreshCw, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
-import { formatPrice } from '../lib/utils'
+import { useCurrency } from '../lib/currency'
+import { translateCategoryName } from '../lib/i18n'
 import { throttle } from '../lib/signing'
 import ImageWithFallback from '../components/ImageWithFallback'
 import type { Product, Category } from '../types/database'
@@ -13,7 +14,8 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name'
 const PAGE_SIZE = 12
 
 export default function Products() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [searchParams, setSearchParams] = useSearchParams()
   const { category: categoryParam } = useParams<{ category?: string }>()
   const [products, setProducts] = useState<Product[]>([])
@@ -63,12 +65,17 @@ export default function Products() {
   }, [])
 
   useEffect(() => {
+    const fromParam = categoryParam || searchParams.get('category') || ''
+    setSelectedCategory(fromParam)
+  }, [categoryParam, searchParams])
+
+  useEffect(() => {
     setPage(0)
   }, [debouncedSearch, selectedCategory, sortBy, refreshKey, priceMin, priceMax])
 
   useEffect(() => {
     const fetchCategories = async () => {
-      const { data, error } = await supabase.from('categories').select('*')
+      const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true })
       if (!error && data) setCategories(data)
     }
     fetchCategories()
@@ -83,8 +90,19 @@ export default function Products() {
       if (debouncedSearch) query = query.ilike('name', `%${debouncedSearch}%`)
 
       if (selectedCategory) {
-        const category = categories.find(c => c.name.toLowerCase() === selectedCategory.toLowerCase())
-        if (category) query = query.eq('category_id', category.id)
+        const decoded = decodeURIComponent(selectedCategory).toLowerCase().trim()
+        const category = categories.find(c => 
+          c.id === selectedCategory ||
+          c.name.toLowerCase() === decoded ||
+          c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === decoded.replace(/[^a-z0-9]+/g, '-') ||
+          c.name.toLowerCase().includes(decoded) ||
+          decoded.includes(c.name.toLowerCase())
+        )
+        if (category) {
+          query = query.eq('category_id', category.id)
+        } else if (categories.length > 0) {
+          query = query.eq('category_id', selectedCategory)
+        }
       }
 
       const min = parseFloat(priceMin)
@@ -275,9 +293,9 @@ export default function Products() {
                  </div>
                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                    <button onClick={() => setSelectedCategory('')} className={selectedCategory ? '' : 'active-filter'}>{t('allDepartments')}</button>
-                  {categories.map(category => (
+                   {categories.map(category => (
                     <button key={category.id} onClick={() => setSelectedCategory(category.name.toLowerCase())} className={selectedCategory === category.name.toLowerCase() ? 'active-filter' : ''}>
-                      {category.name}
+                      {translateCategoryName(category.name, language)}
                     </button>
                   ))}
                 </div>
@@ -305,7 +323,7 @@ export default function Products() {
                         <ImageWithFallback src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} width={240} />
                       </div>
                       <div className="product-row__body">
-                       <span className="eyebrow">{product.category?.name || t('localPick')}</span>
+                       <span className="eyebrow">{product.category?.name ? translateCategoryName(product.category.name, language) : t('localPick')}</span>
                          <h2>{product.name}</h2>
                          <p>{product.description || t('freshProduct')}</p>
                          <div className="product-row__meta">
@@ -313,7 +331,7 @@ export default function Products() {
                            <span>{product.stock > 10 ? t('inStock') : t('onlyXLeft', { count: product.stock })}</span>
                          </div>
                       </div>
-                      <div className="product-row__action">View</div>
+                      <div className="product-row__action">{t('view')}</div>
                     </Link>
                   ))}
                 </div>

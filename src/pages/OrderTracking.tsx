@@ -201,7 +201,7 @@ export default function OrderTrackingPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
                     <Bike size={20} color="var(--brand-primary-700)" />
-                    <span>Assigned Courier (Gebeya Express)</span>
+                    <span>Assigned Courier (MudayHub Express)</span>
                   </div>
                   <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.875rem', fontWeight: 600 }}>
                     Dawit Tadesse • Motorbike Dispatch

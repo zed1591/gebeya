@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
-import { formatPrice } from '../lib/utils'
+import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
 
 export default function Cart() {
@@ -14,6 +14,7 @@ export default function Cart() {
   const { user, loading: authLoading } = useAuth()
   const { showToast } = useToast()
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
 
   if (authLoading || loading) {
     return (

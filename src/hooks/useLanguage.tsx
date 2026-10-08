@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode, useEffect } from 'react'
+import { createContext, useContext, ReactNode, useEffect, useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Language } from '../lib/i18n'
 
@@ -12,20 +12,33 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { i18n: i18nInstance, t } = useTranslation()
+  const [language, setLanguageState] = useState<Language>(
+    () => (i18nInstance.language as Language) || (localStorage?.getItem('gebeya-language') as Language) || 'en'
+  )
 
-  const setLanguage = (lang: Language) => {
-    i18nInstance.changeLanguage(lang)
-    localStorage.setItem('gebeya-language', lang)
+  useEffect(() => {
+    const onLanguageChanged = (lng: string) => {
+      setLanguageState(lng as Language)
+      document.documentElement.lang = lng
+      document.documentElement.dir = 'ltr'
+    }
+    i18nInstance.on('languageChanged', onLanguageChanged)
+    return () => {
+      i18nInstance.off('languageChanged', onLanguageChanged)
+    }
+  }, [i18nInstance])
+
+  const setLanguage = useCallback((lang: Language) => {
+    i18nInstance.changeLanguage(lang).catch(() => {})
+    setLanguageState(lang)
+    try {
+      localStorage.setItem('gebeya-language', lang)
+    } catch { /* ignore */ }
     document.documentElement.lang = lang
     document.documentElement.dir = 'ltr'
-  }
+  }, [i18nInstance])
 
-  // Keep the lang attribute in sync if changed elsewhere (e.g. detector).
-  useEffect(() => {
-    document.documentElement.lang = i18nInstance.language
-  }, [i18nInstance.language])
-
-  const customT = (key: string, opts?: Record<string, unknown>): string => {
+  const customT = useCallback((key: string, opts?: Record<string, unknown>): string => {
     let result = t(key, opts)
     if (opts && typeof result === 'string') {
       for (const [k, v] of Object.entries(opts)) {
@@ -36,13 +49,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       }
     }
     return result
-  }
+  }, [t])
 
-  const value: LanguageContextType = {
-    language: (i18nInstance.language || 'en') as Language,
+  const value: LanguageContextType = useMemo(() => ({
+    language,
     setLanguage,
     t: customT,
-  }
+  }), [language, setLanguage, customT])
 
   return (
     <LanguageContext.Provider value={value}>

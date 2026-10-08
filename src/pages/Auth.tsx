@@ -359,7 +359,7 @@ export default function Auth() {
         }}
       >
         <Loader2 size={36} color="var(--color-primary)" className="spin" />
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>Loading Gebeya...</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>Loading MudayHub...</span>
       </div>
     )
   }
@@ -446,7 +446,7 @@ export default function Auth() {
           </span>
 
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
-            Welcome to Gebeya Makers, {vendorData.shopName || 'Partner'}!
+            Welcome to MudayHub Makers, {vendorData.shopName || 'Partner'}!
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.55, marginBottom: '1.5rem' }}>
             Your vendor account has been created. Our team reviews new merchant shops within 24 hours while you prepare your catalog.
@@ -859,7 +859,7 @@ export default function Auth() {
             left: 0,
             right: 0,
             height: '5px',
-            background: 'linear-gradient(90deg, #059669 0%, #10b981 50%, #f59e0b 100%)'
+            background: 'linear-gradient(90deg, var(--brand-terracotta) 0%, var(--brand-amber) 100%)'
           }}
         />
 
@@ -869,13 +869,13 @@ export default function Auth() {
             style={{
               width: '58px',
               height: '58px',
-              background: 'linear-gradient(135deg, #059669, #047857)',
+              background: 'linear-gradient(135deg, var(--brand-terracotta), var(--brand-amber))',
               borderRadius: '16px',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '1rem',
-              boxShadow: '0 8px 18px rgba(5, 150, 105, 0.28)',
+              boxShadow: '0 8px 18px rgba(189, 93, 56, 0.28)',
               color: 'white'
             }}
           >
@@ -1426,7 +1426,7 @@ export default function Auth() {
               ) : (
                 <>
                   <Store size={18} />
-                  <span>Register as Gebeya Vendor / ሻጭ ሁን</span>
+                  <span>Register as MudayHub Vendor / ሻጭ ሁን</span>
                 </>
               )}
             </button>

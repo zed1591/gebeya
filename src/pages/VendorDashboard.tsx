@@ -55,6 +55,8 @@ export default function VendorDashboard() {
   const [imageUrlInput, setImageUrlInput] = useState('')
   const [productVariants, setProductVariants] = useState<EditableVariant[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [isCustomCategory, setIsCustomCategory] = useState(false)
+  const [customCategoryName, setCustomCategoryName] = useState('')
   const [settingsForm, setSettingsForm] = useState({ shop_name: '', description: '', phone: '', email: '', location: '', city: '' })
   const fileInputRef = useRef<HTMLInputElement>(null)
   const logoInputRef = useRef<HTMLInputElement>(null)
@@ -312,10 +314,12 @@ export default function VendorDashboard() {
     setProductForm(createEmptyProductForm())
     setProductVariants([])
     setImageUrlInput('')
+    setIsCustomCategory(false)
+    setCustomCategoryName('')
   }
 
   const handleSaveProduct = async () => {
-    if (!productForm.name || !productForm.price || !productForm.category_id) return
+    if (!productForm.name || !productForm.price || (!productForm.category_id && !isCustomCategory)) return
     if (!vendor) return
 
     try {
@@ -324,6 +328,39 @@ export default function VendorDashboard() {
       showToast('error', error instanceof Error ? error.message : 'Check the product options.')
       return
     }
+
+    let finalCategoryId = productForm.category_id
+    if (isCustomCategory) {
+      const trimmed = customCategoryName.trim()
+      if (!trimmed) {
+        showToast('error', 'Please enter a name for the custom category')
+        return
+      }
+      const existing = categories.find(c => c.name.toLowerCase() === trimmed.toLowerCase())
+      if (existing) {
+        finalCategoryId = existing.id
+      } else {
+        const { data: newCat, error: catError } = await supabase
+          .from('categories')
+          .insert({
+            name: trimmed,
+            description: `Authentic Ethiopian ${trimmed}`,
+            image_url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800',
+            created_at: new Date().toISOString()
+          })
+          .select('id, name')
+          .single()
+        if (catError) {
+          showToast('error', 'Failed to create category: ' + catError.message)
+          return
+        }
+        if (newCat) {
+          finalCategoryId = newCat.id
+          setCategories(prev => [...prev, newCat])
+        }
+      }
+    }
+
     const imageUrls = getProductImages({ image_url: null, image_urls: productForm.image_urls })
     const productData = {
       name: productForm.name,
@@ -341,7 +378,7 @@ export default function VendorDashboard() {
       weight_grams: productForm.weight_grams ? Number(productForm.weight_grams) : null,
       delivery_days: productForm.delivery_days ? Number(productForm.delivery_days) : null,
       return_policy: productForm.return_policy.trim() || null,
-      category_id: productForm.category_id,
+      category_id: finalCategoryId,
       vendor_id: vendor.id,
       stock: parseInt(productForm.stock) || 0
     }
@@ -380,6 +417,8 @@ export default function VendorDashboard() {
     setProductForm(createEmptyProductForm())
     setProductVariants([])
     setImageUrlInput('')
+    setIsCustomCategory(false)
+    setCustomCategoryName('')
 
     // Refresh products
     const { data: productsData } = await supabase
@@ -395,11 +434,15 @@ export default function VendorDashboard() {
     setProductForm(createEmptyProductForm())
     setProductVariants([])
     setImageUrlInput('')
+    setIsCustomCategory(false)
+    setCustomCategoryName('')
     setShowProductModal(true)
   }
 
   const openEditProduct = async (product: Product) => {
     setEditingProduct(product)
+    setIsCustomCategory(false)
+    setCustomCategoryName('')
     setProductForm({
       name: product.name,
       description: product.description || '',
@@ -1149,8 +1192,15 @@ export default function VendorDashboard() {
               <div>
                 <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>Category *</label>
                 <select
-                  value={productForm.category_id}
-                  onChange={e => setProductForm({ ...productForm, category_id: e.target.value })}
+                  value={isCustomCategory ? '__other__' : productForm.category_id}
+                  onChange={e => {
+                    if (e.target.value === '__other__') {
+                      setIsCustomCategory(true)
+                    } else {
+                      setIsCustomCategory(false)
+                      setProductForm({ ...productForm, category_id: e.target.value })
+                    }
+                  }}
                   style={{
                     width: '100%',
                     padding: '0.75rem',
@@ -1162,7 +1212,29 @@ export default function VendorDashboard() {
                   {categories.map(cat => (
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
+                  <option value="__other__">+ Other / ሌላ (Add Custom Category)</option>
                 </select>
+                {isCustomCategory && (
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <input
+                      type="text"
+                      required
+                      value={customCategoryName}
+                      onChange={e => setCustomCategoryName(e.target.value)}
+                      placeholder="e.g. Traditional Pottery, Musical Instruments..."
+                      style={{
+                        width: '100%',
+                        padding: '0.65rem 0.75rem',
+                        border: '1px solid var(--brand-primary, #DF8A33)',
+                        borderRadius: '6px',
+                        fontSize: '0.875rem'
+                      }}
+                    />
+                    <small style={{ color: 'var(--gray-500)', display: 'block', marginTop: '0.25rem' }}>
+                      This new category will be created and added to the marketplace catalog automatically.
+                    </small>
+                  </div>
+                )}
               </div>
 
               <div>

@@ -7,7 +7,9 @@ import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
-import { formatPrice, getYoutubeEmbedUrl, sanitizeText } from '../lib/utils'
+import { useCurrency } from '../lib/currency'
+import { translateCategoryName } from '../lib/i18n'
+import { getYoutubeEmbedUrl, sanitizeText } from '../lib/utils'
 import { getProductImages } from '../lib/productImages'
 import { validators } from '../lib/validation'
 import ImageWithFallback from '../components/ImageWithFallback'
@@ -63,7 +65,8 @@ async function fetchProductReviews(productId: string): Promise<Review[]> {
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [product, setProduct] = useState<Product | null>(null)
   const [reviews, setReviews] = useState<Review[]>([])
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
@@ -123,7 +126,7 @@ export default function ProductDetail() {
     if (!product) return
     const telegramBase = import.meta.env.VITE_TELEGRAM_LINK?.trim()
     const currentUrl = window.location.href
-    const orderText = `Hi! I want to order "${product.name}" (${formatPrice(effectivePrice)}) on Gebeya: ${currentUrl}`
+    const orderText = `Hi! I want to order "${product.name}" (${formatPrice(effectivePrice)}) on MudayHub: ${currentUrl}`
     
     if (telegramBase) {
       const cleanBase = telegramBase.startsWith('http')
@@ -138,7 +141,7 @@ export default function ProductDetail() {
   const openWhatsAppShare = () => {
     if (!product) return
     const currentUrl = window.location.href
-    const text = encodeURIComponent(`Hi! I want to order "${product.name}" (${formatPrice(effectivePrice)}) on Gebeya Marketplace: ${currentUrl}`)
+    const text = encodeURIComponent(`Hi! I want to order "${product.name}" (${formatPrice(effectivePrice)}) on MudayHub Marketplace: ${currentUrl}`)
     window.open(`https://wa.me/?text=${text}`, '_blank')
   }
 
@@ -373,17 +376,18 @@ export default function ProductDetail() {
           <span>›</span>
           <Link to="/categories">{t('categories')}</Link>
           <span>›</span>
-          <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{product.category?.name}</Link>
+          <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{translateCategoryName(product.category?.name || '', language)}</Link>
           <span>›</span>
           <span style={{ color: 'var(--gray-900)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
         </div>
       </div>
 
       {/* Admin Quick Management Banner */}
+      {/* Admin Quick Management Banner */}
       {isAdmin && (
         <div className="container" style={{ marginBottom: '1.25rem' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
+            background: 'linear-gradient(135deg, #272B30 0%, #1e2227 100%)',
             color: 'white',
             borderRadius: 'var(--radius-lg)',
             padding: '0.875rem 1.25rem',
@@ -392,11 +396,13 @@ export default function ProductDetail() {
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: '1rem',
-            boxShadow: 'var(--shadow-md)'
+            boxShadow: 'var(--shadow-md)',
+            border: '1px solid rgba(223, 138, 51, 0.3)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{
-                background: 'rgba(255,255,255,0.2)',
+                background: 'rgba(223, 138, 51, 0.25)',
+                color: 'var(--brand-amber)',
                 padding: '0.2rem 0.5rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.75rem',
@@ -433,7 +439,7 @@ export default function ProductDetail() {
                     border: 'none',
                     textAlign: 'center',
                     fontWeight: 700,
-                    color: '#064e3b'
+                    color: 'var(--brand-charcoal)'
                   }}
                   title="Change stock and blur to save"
                 />
@@ -461,7 +467,7 @@ export default function ProductDetail() {
                 to={`/admin?tab=products&search=${encodeURIComponent(product.name)}`}
                 style={{
                   background: 'white',
-                  color: '#064e3b',
+                  color: 'var(--brand-charcoal)',
                   padding: '0.35rem 0.85rem',
                   borderRadius: 'var(--radius-md)',
                   fontSize: '0.8125rem',
@@ -515,7 +521,7 @@ export default function ProductDetail() {
                   )}
                   <button onClick={async () => {
                     const url = window.location.href
-                    const shareData = { title: product.name, text: product.description || 'Check out this product on Gebeya', url }
+                    const shareData = { title: product.name, text: product.description || 'Check out this product on MudayHub', url }
                     try {
                       if (navigator.share) { await navigator.share(shareData); return }
                     } catch { /* user dismissed or unsupported — fall through to copy */ }
@@ -663,7 +669,7 @@ export default function ProductDetail() {
             </div>
             
              <div style={{ fontSize: '0.875rem', color: 'var(--gray-700)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-               <div><span style={{ color: 'var(--brand-primary-700)' }}>{t('freeDelivery')}</span> on orders shipped by Gebeya over 2,000 ETB</div>
+               <div><span style={{ color: 'var(--brand-primary-700)' }}>{t('freeDelivery')}</span> on orders shipped by MudayHub over 2,000 ETB</div>
                <div>{product.delivery_days ? `Estimated delivery in ${product.delivery_days} day${product.delivery_days === 1 ? '' : 's'}.` : t('fastestDelivery', { date: 'Tomorrow' })}</div>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--brand-primary-700)' }}><MapPin size={14} /> {t('deliverTo', { city: 'Addis Ababa' })}</div>
              </div>
@@ -781,7 +787,7 @@ export default function ProductDetail() {
             </div>
 
              <div style={{ fontSize: '0.75rem', color: 'var(--gray-600)', display: 'grid', gridTemplateColumns: '70px 1fr', gap: '0.25rem', marginBottom: '1rem' }}>
-               <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>Gebeya Fulfillment</span>
+               <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>MudayHub Fulfillment</span>
                <span>{t('soldBy')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.vendor?.shop_name || t('gebeya')}</span>
                <span>{t('returnsLabel')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.return_policy || t('eligibleReturnRefund')}</span>
                <span>{t('payment')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{t('secureTransaction')}</span>

@@ -177,7 +177,7 @@ export default function Checkout() {
         const mobileRes = await processMobileMoneyPayment({
           orderId: checkout.orderId,
           phone: formData.phone,
-          email: user.email || 'customer@gebeya.app',
+          email: user.email || 'customer@mudayhub.com',
           amount: checkout.total,
           paymentMethod,
         })

@@ -4,28 +4,20 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import StatCard from '../components/ui/StatCard'
 import ValueCard from '../components/ui/ValueCard'
-import TeamCard from '../components/ui/TeamCard'
 import SectionHeader from '../components/ui/SectionHeader'
 import Button from '../components/ui/Button'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-const values = [
-  { icon: Heart, title: 'Authenticity', desc: 'Every product tells a story of Ethiopian heritage and craftsmanship.' },
-  { icon: Users, title: 'Community', desc: 'Supporting local artisans and farmers across Ethiopia.' },
-  { icon: Globe, title: 'Sustainability', desc: 'Eco-friendly practices and fair trade principles.' },
-  { icon: Award, title: 'Quality', desc: 'Rigorous quality checks ensure only the best reaches you.' },
-]
-
-const team = [
-  { name: 'Abebe Bekele', role: 'Founder & CEO', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300' },
-  { name: 'Sara Tesfaye', role: 'Head of Operations', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300' },
-  { name: 'Dawit Haile', role: 'Head of Products', image: 'https://images.unsplash.com/photo-1472099625465-1234d1d0a0e4?w=300' },
-  { name: 'Meron Alemayehu', role: 'Customer Success', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300' },
-]
-
 export default function About() {
   const { t } = useLanguage()
+
+  const values = [
+    { icon: Heart, title: t('authenticity'), desc: t('authenticityDesc') },
+    { icon: Users, title: t('community'), desc: t('communityDesc') },
+    { icon: Globe, title: t('sustainability'), desc: t('sustainabilityDesc') },
+    { icon: Award, title: t('quality'), desc: t('qualityDesc') },
+  ]
   const [stats, setStats] = useState([
     { value: '0+', label: t('happyCustomers') },
     { value: '0+', label: t('productsLabel') },
@@ -74,7 +66,7 @@ export default function About() {
       </section>
 
       {/* ── Stats ── */}
-      <section className="section-block" style={{ background: 'white' }}>
+      <section className="section-block" style={{ background: 'var(--surface-primary)' }}>
         <div className="container">
           <div className="stats-grid">
             {stats.map((stat, idx) => (
@@ -118,7 +110,7 @@ export default function About() {
       </section>
 
       {/* ── Values ── */}
-      <section className="section-block" style={{ background: 'white' }}>
+      <section className="section-block" style={{ background: 'var(--surface-primary)' }}>
         <div className="container">
            <SectionHeader
              eyebrow={t('whatDrivesUs')}
@@ -133,21 +125,6 @@ export default function About() {
         </div>
       </section>
 
-      {/* ── Team ── */}
-      <section className="section-block">
-        <div className="container">
-           <SectionHeader
-             eyebrow={t('peopleBehindGebeya')}
-             title={t('meetOurTeam')}
-             subtitle={t('passionateAbout')}
-           />
-          <div className="team-grid">
-            {team.map((member, idx) => (
-              <TeamCard key={idx} name={member.name} role={member.role} image={member.image} />
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ── CTA ── */}
       <section className="about-cta">

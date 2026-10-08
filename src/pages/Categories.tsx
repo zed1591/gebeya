@@ -1,107 +1,163 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck, Truck, Layers } from 'lucide-react'
+import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck, Truck, Layers, Music, Palette } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useLanguage } from '../hooks/useLanguage'
+import { translateCategoryName } from '../lib/i18n'
 import ImageWithFallback from '../components/ImageWithFallback'
-import type { Product } from '../types/database'
+import type { Product, Category } from '../types/database'
 
-interface CategoryCardInfo {
-  slug: string
-  name: string
+interface CategoryCardMeta {
   amharic: string
   description: string
-  icon: typeof Coffee
+  icon: any
   badge: string
   fallbackImage: string
 }
 
-const CATEGORY_CARDS: CategoryCardInfo[] = [
-  {
-    slug: 'coffee',
-    name: 'Ethiopian Coffee',
+const PRESET_METAS: Record<string, CategoryCardMeta> = {
+  'coffee': {
     amharic: 'የኢትዮጵያ ቡና',
     description: 'Single-origin Yirgacheffe, Sidama, Harar, and Guji specialty beans roasted to perfection.',
     icon: Coffee,
     badge: 'World Famous',
     fallbackImage: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&auto=format&fit=crop&q=80'
   },
-  {
-    slug: 'traditional clothing',
-    name: 'Traditional Clothing',
+  'traditional clothing': {
     amharic: 'የሀበሻ ልብስ',
     description: 'Handwoven Shemma, authentic Habesha Kemis, Tibeb shawls, and cultural festival attire.',
     icon: Scissors,
     badge: 'Handmade Shemma',
     fallbackImage: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&auto=format&fit=crop&q=80'
   },
-  {
-    slug: 'handicrafts',
-    name: 'Handicrafts & Art',
+  'handicrafts': {
     amharic: 'የእጅ ጥበብ እና ቅርሶች',
     description: 'Authentic clay Jebena, woven Mesob baskets, hand-carved wooden crafts, and orthodox crosses.',
     icon: Sparkles,
     badge: 'Artisan Crafted',
     fallbackImage: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=800&auto=format&fit=crop&q=80'
   },
-  {
-    slug: 'spices & food',
-    name: 'Spices & Gourmet Food',
+  'spices & food': {
     amharic: 'ቅመማ ቅመም እና ማር',
     description: 'Pure sun-dried Berbere, Mitmita, Korarima, and raw highland organic white honey.',
     icon: Utensils,
     badge: '100% Organic',
     fallbackImage: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=800&auto=format&fit=crop&q=80'
   },
-  {
-    slug: 'leather goods',
-    name: 'Leather Goods',
+  'leather goods': {
     amharic: 'የቆዳ ውጤቶች',
     description: 'Premium Ethiopian highland leather shoes, artisan bags, belts, and luxury wallets.',
     icon: Package,
     badge: 'Highland Leather',
     fallbackImage: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&auto=format&fit=crop&q=80'
+  },
+  'musical instruments': {
+    amharic: 'የሙዚቃ መሳሪያዎች',
+    description: 'Traditional Ethiopian musical instruments including Krar, Masinqo, and festive Kebero drums.',
+    icon: Music,
+    badge: 'Acoustic Folk',
+    fallbackImage: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=800&auto=format&fit=crop&q=80'
+  },
+  'art & paintings': {
+    amharic: 'ስዕል እና ቅርጻ ቅርጽ',
+    description: 'Contemporary and traditional Ethiopian art, illuminated parchment, and vibrant canvas paintings.',
+    icon: Palette,
+    badge: 'Sacred Art',
+    fallbackImage: 'https://images.unsplash.com/photo-1579783902614-a3fec3937b99?w=800&auto=format&fit=crop&q=80'
+  },
+  'jewelry': {
+    amharic: 'ጌጣጌጥ እና መስቀሎች',
+    description: 'Traditional Ethiopian jewelry, handcrafted Axumite crosses, and vintage brass ornaments.',
+    icon: Sparkles,
+    badge: 'Axumite Heritage',
+    fallbackImage: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&auto=format&fit=crop&q=80'
+  },
+  'home decor': {
+    amharic: 'የቤት ማስጌጫዎች',
+    description: 'Ethiopian-inspired living room decor, artisan woven mats, and cultural table centerpieces.',
+    icon: Layers,
+    badge: 'Authentic Living',
+    fallbackImage: 'https://images.unsplash.com/photo-1584100935957-c19342f1368c?w=800&auto=format&fit=crop&q=80'
+  },
+  'textiles': {
+    amharic: 'የጥበብ ጨርቆች',
+    description: 'Handwoven Ethiopian textiles, pure cotton Gabi blankets, Netela wraps, and festive fabrics.',
+    icon: Scissors,
+    badge: 'Pure Cotton',
+    fallbackImage: 'https://images.unsplash.com/photo-1558171813-4c088b5d3ac7?w=800&auto=format&fit=crop&q=80'
   }
-]
+}
 
 export default function Categories() {
+  const { t, language } = useLanguage()
+  const [categories, setCategories] = useState<Category[]>([])
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({})
   const [featuredProducts, setFeaturedProducts] = useState<Record<string, Product[]>>({})
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const loadCategoriesData = async () => {
-      const { data: products } = await supabase
-        .from('products')
-        .select('*, category:categories(*)')
-        .gt('stock', 0)
-        .order('created_at', { ascending: false })
+      try {
+        const [catsRes, prodsRes] = await Promise.all([
+          supabase.from('categories').select('*').order('name', { ascending: true }),
+          supabase.from('products').select('*, category:categories(*)').gt('stock', 0).order('created_at', { ascending: false })
+        ])
 
-      if (products) {
+        const loadedCats = (catsRes.data || []) as Category[]
+        const products = (prodsRes.data || []) as Product[]
+
         const counts: Record<string, number> = {}
         const grouped: Record<string, Product[]> = {}
 
         for (const p of products) {
+          const catId = p.category_id || ''
           const catName = p.category?.name?.toLowerCase() || ''
-          const matchedCard = CATEGORY_CARDS.find(c => catName.includes(c.slug.toLowerCase()) || c.slug.toLowerCase().includes(catName))
-          const key = matchedCard ? matchedCard.slug : (p.category?.name || 'other')
 
-          counts[key] = (counts[key] || 0) + 1
-          if (!grouped[key]) grouped[key] = []
-          if (grouped[key].length < 3) grouped[key].push(p)
+          if (catId) counts[catId] = (counts[catId] || 0) + 1
+          if (catName) counts[catName] = (counts[catName] || 0) + 1
+
+          const groupKey = catId || catName
+          if (groupKey) {
+            if (!grouped[groupKey]) grouped[groupKey] = []
+            if (grouped[groupKey].length < 3) grouped[groupKey].push(p)
+          }
         }
 
+        setCategories(loadedCats)
         setCategoryCounts(counts)
         setFeaturedProducts(grouped)
+      } catch (err) {
+        console.error('Categories page fetch error:', err)
+      } finally {
+        setLoading(false)
       }
     }
 
     loadCategoriesData()
   }, [])
 
+  const getCategoryMeta = (cat: Category): CategoryCardMeta => {
+    const key = cat.name.toLowerCase()
+    const matchedKey = Object.keys(PRESET_METAS).find(k => key.includes(k) || k.includes(key))
+    if (matchedKey && PRESET_METAS[matchedKey]) {
+      return PRESET_METAS[matchedKey]
+    }
+    return {
+      amharic: 'የተመረጠ ምርት',
+      description: cat.description || `Authentic Ethiopian ${cat.name} handcrafted with pride.`,
+      icon: Layers,
+      badge: 'Ethiopian Original',
+      fallbackImage: cat.image_url || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800'
+    }
+  }
+
+  const totalProducts = Object.values(categoryCounts).reduce((a, b) => a + b, 0)
+
   return (
     <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', paddingBottom: '4rem' }}>
       {/* Category Directory Hero Banner */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--brand-primary) 0%, #064e3b 100%)',
+        background: 'linear-gradient(135deg, var(--brand-terracotta) 0%, var(--brand-primary) 100%)',
         color: 'white',
         padding: '3.5rem 0 3rem',
         marginBottom: '2.5rem'
@@ -141,163 +197,171 @@ export default function Categories() {
       </div>
 
       <div className="container">
-        {/* Category Visual Showcase Cards */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '1.75rem',
-          marginBottom: '3.5rem'
-        }}>
-          {CATEGORY_CARDS.map(card => {
-            const IconComponent = card.icon
-            const itemCount = categoryCounts[card.slug] || 0
-            const previewProducts = featuredProducts[card.slug] || []
+        {loading ? (
+          <div style={{ padding: '3rem 0', textAlign: 'center' }}>
+            <div className="skeleton" style={{ height: '280px', borderRadius: 'var(--radius-lg)' }} />
+          </div>
+        ) : (
+          /* Category Visual Showcase Cards */
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: '1.75rem',
+            marginBottom: '3.5rem'
+          }}>
+            {categories.map(cat => {
+              const meta = getCategoryMeta(cat)
+              const IconComponent = meta.icon
+              const itemCount = categoryCounts[cat.id] || categoryCounts[cat.name.toLowerCase()] || 0
+              const previews = featuredProducts[cat.id] || featuredProducts[cat.name.toLowerCase()] || []
 
-            return (
-              <div
-                key={card.slug}
-                style={{
-                  background: 'white',
-                  borderRadius: 'var(--radius-lg)',
-                  overflow: 'hidden',
-                  border: '1px solid var(--gray-200)',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  transition: 'transform 0.2s ease, box-shadow 0.2s ease'
-                }}
-              >
-                {/* Visual Header Image */}
-                <div style={{ position: 'relative', height: '180px', overflow: 'hidden' }}>
-                  <ImageWithFallback
-                    src={previewProducts[0]?.image_url || card.fallbackImage}
-                    alt={card.name}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    width={500}
-                  />
-                  <div style={{
-                    position: 'absolute',
-                    top: '12px',
-                    right: '12px',
-                    background: 'rgba(0,0,0,0.7)',
-                    backdropFilter: 'blur(4px)',
-                    color: 'white',
-                    padding: '4px 10px',
-                    borderRadius: '999px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700
-                  }}>
-                    {card.badge}
-                  </div>
-                  <div style={{
-                    position: 'absolute',
-                    bottom: '12px',
-                    left: '12px',
-                    background: 'white',
-                    color: 'var(--brand-primary)',
-                    borderRadius: '10px',
-                    padding: '8px',
+              return (
+                <div
+                  key={cat.id}
+                  style={{
+                    background: 'var(--bg-card)',
+                    borderRadius: 'var(--radius-lg)',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-light)',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
                     display: 'flex',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
-                  }}>
-                    <IconComponent size={22} />
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.25rem' }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--gray-900)' }}>
-                      {card.name}
-                    </h3>
-                    <span style={{ fontSize: '0.8125rem', color: 'var(--brand-primary)', fontWeight: 600 }}>
-                      {card.amharic}
-                    </span>
-                  </div>
-
-                  <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.25rem', flex: 1 }}>
-                    {card.description}
-                  </p>
-
-                  {/* Quick Product Snippet Pills */}
-                  {previewProducts.length > 0 && (
-                    <div style={{ marginBottom: '1.25rem' }}>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                        Top Items:
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                        {previewProducts.map(p => (
-                          <Link
-                            key={p.id}
-                            to={`/product/${p.id}`}
-                            style={{
-                              fontSize: '0.75rem',
-                              background: 'var(--gray-100)',
-                              color: 'var(--gray-800)',
-                              padding: '3px 8px',
-                              borderRadius: '4px',
-                              textDecoration: 'none',
-                              whiteSpace: 'nowrap',
-                              maxWidth: '180px',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}
-                          >
-                            {p.name}
-                          </Link>
-                        ))}
-                      </div>
+                    flexDirection: 'column',
+                    transition: 'transform 0.2s ease, box-shadow 0.2s ease'
+                  }}
+                >
+                  {/* Visual Header Image */}
+                  <div style={{ position: 'relative', height: '180px', overflow: 'hidden' }}>
+                    <ImageWithFallback
+                      src={cat.image_url || previews[0]?.image_url || meta.fallbackImage}
+                      alt={cat.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      width={500}
+                    />
+                    <div style={{
+                      position: 'absolute',
+                      top: '12px',
+                      right: '12px',
+                      background: 'rgba(0,0,0,0.7)',
+                      backdropFilter: 'blur(4px)',
+                      color: 'white',
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700
+                    }}>
+                      {meta.badge}
                     </div>
-                  )}
+                    <div style={{
+                      position: 'absolute',
+                      bottom: '12px',
+                      left: '12px',
+                      background: 'var(--bg-card)',
+                      color: 'var(--brand-primary)',
+                      borderRadius: '10px',
+                      padding: '8px',
+                      display: 'flex',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                    }}>
+                      <IconComponent size={22} />
+                    </div>
+                  </div>
 
-                  {/* Bottom Action */}
-                  <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--gray-100)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.8125rem', color: 'var(--gray-500)', fontWeight: 500 }}>
-                      {itemCount > 0 ? `${itemCount} products available` : 'Browse collection'}
-                    </span>
-                    <Link
-                      to={`/categories/${encodeURIComponent(card.slug)}`}
-                      className="btn-primary"
-                      style={{
-                        padding: '0.5rem 1rem',
-                        fontSize: '0.875rem',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        textDecoration: 'none'
-                      }}
-                    >
-                      <span>Shop Now</span>
-                      <ArrowRight size={14} />
-                    </Link>
+                  {/* Content */}
+                  <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.25rem' }}>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                        {language === 'am' ? meta.amharic : (language === 'om' ? translateCategoryName(cat.name, 'om') : cat.name)}
+                      </h3>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--brand-primary)', fontWeight: 600 }}>
+                        {language === 'am' ? cat.name : meta.amharic}
+                      </span>
+                    </div>
+
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.25rem', flex: 1 }}>
+                      {cat.description || meta.description}
+                    </p>
+
+                    {/* Quick Product Snippet Pills */}
+                    {previews.length > 0 && (
+                      <div style={{ marginBottom: '1.25rem' }}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                          Top Items:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                          {previews.map(p => (
+                            <Link
+                              key={p.id}
+                              to={`/product/${p.id}`}
+                              style={{
+                                fontSize: '0.75rem',
+                                background: 'var(--surface-tertiary)',
+                                color: 'var(--text-main)',
+                                padding: '3px 8px',
+                                borderRadius: '4px',
+                                textDecoration: 'none',
+                                whiteSpace: 'nowrap',
+                                maxWidth: '180px',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                border: '1px solid var(--border-light)'
+                              }}
+                            >
+                              {p.name}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bottom Action */}
+                    <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                        {itemCount > 0 ? `${itemCount} products available` : 'Browse collection'}
+                      </span>
+                      <Link
+                        to={`/categories/${encodeURIComponent(cat.name.toLowerCase())}`}
+                        className="btn-primary"
+                        style={{
+                          padding: '0.5rem 1rem',
+                          fontSize: '0.875rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          textDecoration: 'none'
+                        }}
+                      >
+                        <span>{t('shopNow')}</span>
+                        <ArrowRight size={14} />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        )}
 
         {/* Quick jump to all products */}
         <div style={{
           textAlign: 'center',
-          background: 'white',
+          background: 'var(--bg-card)',
           padding: '2.5rem 2rem',
           borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--gray-200)',
+          border: '1px solid var(--border-light)',
           boxShadow: 'var(--shadow-sm)'
         }}>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-main)' }}>
             Looking for something specific?
           </h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem', maxWidth: '500px', margin: '0 auto 1.5rem' }}>
+          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', maxWidth: '500px', margin: '0 auto 1.5rem' }}>
             View our complete catalog with advanced filters, price sorting, and customer ratings.
           </p>
           <Link
             to="/products"
             className="btn-primary"
-            style={{ padding: '0.75rem 2rem', fontWeight: 700, fontSize: '0.95rem', textDecoration: 'none' }}
+            style={{ padding: '0.75rem 2rem', fontWeight: 700, fontSize: '0.95rem', textDecoration: 'none', display: 'inline-block' }}
           >
-            Browse All Products ({Object.values(categoryCounts).reduce((a, b) => a + b, 0)} items)
+            Browse All Products {totalProducts > 0 ? `(${totalProducts} items)` : ''}
           </Link>
         </div>
       </div>

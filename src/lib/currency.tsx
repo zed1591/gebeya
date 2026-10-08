@@ -52,9 +52,11 @@ export function formatMoney(amountETB: number, code?: string): string {
   }).format(amountETB * def.rate)
 }
 
-interface CurrencyContextType {
+export interface CurrencyContextType {
   currency: CurrencyDef
   setCurrencyCode: (code: string) => void
+  formatPrice: (amountETB: number) => string
+  convertPrice: (amountETB: number) => number
 }
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined)
@@ -81,8 +83,16 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     setCurrencyState(def)
   }
 
+  const formatPrice = (amountETB: number) => {
+    return formatMoney(amountETB, currency.code)
+  }
+
+  const convertPrice = (amountETB: number) => {
+    return convert(amountETB, currency.code)
+  }
+
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrencyCode }}>
+    <CurrencyContext.Provider value={{ currency, setCurrencyCode, formatPrice, convertPrice }}>
       {children}
     </CurrencyContext.Provider>
   )
@@ -90,6 +100,13 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
 
 export function useCurrency(): CurrencyContextType {
   const ctx = useContext(CurrencyContext)
-  if (!ctx) return { currency: currentCurrency, setCurrencyCode: setCurrency }
+  if (!ctx) {
+    return {
+      currency: currentCurrency,
+      setCurrencyCode: setCurrency,
+      formatPrice: (amount: number) => formatMoney(amount, currentCurrency.code),
+      convertPrice: (amount: number) => convert(amount, currentCurrency.code),
+    }
+  }
   return ctx
 }

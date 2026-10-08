@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Check, Clock, MapPin, Phone } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
 import type { Order, OrderItem } from '../types/database'
 
@@ -12,6 +13,7 @@ export default function OrderConfirmation() {
   const [orderItems, setOrderItems] = useState<OrderItem[]>([])
   const [loading, setLoading] = useState(true)
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -35,14 +37,6 @@ export default function OrderConfirmation() {
     }
     fetchOrder()
   }, [id])
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-ET', {
-      style: 'currency',
-      currency: 'ETB',
-      minimumFractionDigits: 0
-    }).format(price)
-  }
 
   if (loading) {
     return (

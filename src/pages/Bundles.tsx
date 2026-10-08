@@ -5,7 +5,7 @@ import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
-import { formatPrice } from '../lib/utils'
+import { useCurrency } from '../lib/currency'
 import { listActiveBundles, getBundleProducts, bundleTotal, type Bundle } from '../lib/bundles'
 import ImageWithFallback from '../components/ImageWithFallback'
 
@@ -14,6 +14,7 @@ export default function Bundles() {
   const { user } = useAuth()
   const { showToast } = useToast()
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [bundles, setBundles] = useState<Bundle[]>([])
   const [productsByBundle, setProductsByBundle] = useState<Record<string, any[]>>({})
   const [loading, setLoading] = useState(true)

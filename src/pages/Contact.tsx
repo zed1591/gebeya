@@ -45,13 +45,13 @@ export default function Contact() {
   const contactInfo = [
     {
       icon: MessageCircle,
-      label: 'Telegram Support',
-      value: import.meta.env.VITE_TELEGRAM_LINK?.replace('https://t.me/', '@') || '@gebeyamarketplace',
-      subtext: 'Chat directly on Telegram',
-      link: import.meta.env.VITE_TELEGRAM_LINK || 'https://t.me/gebeyamarketplace'
+      label: t('telegramSupport'),
+      value: import.meta.env.VITE_TELEGRAM_LINK?.replace('https://t.me/', '@') || '@mudayhub',
+      subtext: t('chatDirectlyTelegram'),
+      link: import.meta.env.VITE_TELEGRAM_LINK || 'https://t.me/mudayhub'
     },
     { icon: Phone, label: t('phone'), value: '+251 11 234 5678', subtext: t('monSat') },
-    { icon: Mail, label: t('email'), value: 'support@gebeya.et', subtext: t('twentyFourSupport') },
+    { icon: Mail, label: t('email'), value: 'support@mudayhub.com', subtext: t('twentyFourSupport') },
     { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Ethiopia' },
     { icon: Clock, label: t('workingHours'), value: 'Mon-Sat: 8AM-8PM', subtext: 'Sunday: 10AM-6PM' }
   ]
@@ -284,18 +284,18 @@ export default function Contact() {
 
             {/* Ethiopian Marketplace Support Card */}
             <div style={{
-              background: 'linear-gradient(135deg, var(--brand-primary), #064e3b)',
+              background: 'linear-gradient(135deg, var(--brand-terracotta), var(--brand-primary))',
               borderRadius: '12px',
               padding: '1.5rem',
               color: 'white',
               textAlign: 'center',
-              boxShadow: '0 4px 16px rgba(7, 94, 84, 0.25)'
+              boxShadow: '0 4px 16px rgba(189, 93, 56, 0.25)'
             }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.1rem', color: 'white' }}>
-                Telegram Community & Support
+                {t('telegramCommunityTitle')}
               </h3>
               <p style={{ opacity: 0.9, fontSize: '0.875rem', marginBottom: '1rem', color: '#e5e7eb', lineHeight: 1.4 }}>
-                Join our Telegram channel for direct live order updates, artisan announcements, and instant Ethiopian support.
+                {t('telegramCommunityDesc')}
               </p>
               <a
                 href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
@@ -315,7 +315,7 @@ export default function Contact() {
                 }}
               >
                 <MessageCircle size={16} />
-                <span>Join Gebeya on Telegram</span>
+                <span>{t('joinMudayHubTelegram')}</span>
               </a>
             </div>
           </div>

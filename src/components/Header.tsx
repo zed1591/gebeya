@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ShoppingBag, Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User } from 'lucide-react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User } from 'lucide-react'
 import { useState } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
@@ -7,6 +7,7 @@ import type { Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
+import logoImg from '../images/logo.jpeg'
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -22,45 +23,52 @@ export default function Header() {
     { to: '/', label: t('home') },
     { to: '/products', label: t('allProducts') },
     { to: '/categories', label: t('categories') },
-    { to: '/bundles', label: 'Bundles' },
-    { to: '/about', label: 'About' },
-    { to: '/contact', label: 'Contact' },
+    { to: '/bundles', label: t('bundles') },
+    { to: '/about', label: t('about') },
+    { to: '/contact', label: t('contact') },
   ]
 
   return (
     <header className="header-main" style={{ height: '64px', display: 'flex', alignItems: 'center' }}>
       <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'nowrap', width: '100%', height: '100%' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'nowrap', flex: '1 1 auto', minWidth: 0 }}>
-          <Link to="/" className="brand-logo" style={{ color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-            <div style={{
-              background: 'linear-gradient(135deg, var(--brand-primary), var(--brand-accent))',
-              borderRadius: '8px', padding: '6px', display: 'flex'
-            }}>
-              <ShoppingBag size={20} color="white" />
+          <Link to="/" className="brand-logo" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+            <img
+              src={logoImg}
+              alt="MudayHub"
+              style={{ height: '38px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-display)', letterSpacing: '-0.2px' }}>
+                <span style={{ color: '#DF8A33' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
+              </span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--brand-hub-color, var(--text-main))', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ</span>
             </div>
-            <span style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-display)', color: 'white' }}>Gebeya</span>
           </Link>
 
           <nav className="primary-nav" style={{ display: 'flex', flexWrap: 'nowrap', gap: '0.25rem', alignItems: 'center', whiteSpace: 'nowrap' }}>
-            {navLinks.map(link => (
-              <Link
-                key={link.to}
-                to={link.to}
-                style={{
-                  color: 'white',
-                  textDecoration: 'none',
-                  fontWeight: 600,
-                  padding: '0.45rem 0.65rem',
-                  borderRadius: 'var(--radius-sm)',
-                  background: location.pathname === link.to ? 'rgba(255,255,255,0.18)' : 'transparent',
-                  fontSize: '0.9rem',
-                  whiteSpace: 'nowrap',
-                  transition: 'background 0.2s'
-                }}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map(link => {
+              const isActive = location.pathname === link.to
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  style={{
+                    color: isActive ? 'var(--brand-primary)' : 'var(--text-main)',
+                    textDecoration: 'none',
+                    fontWeight: 600,
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: isActive ? 'var(--brand-primary-50)' : 'transparent',
+                    fontSize: '0.9rem',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
           </nav>
         </div>
 
@@ -73,7 +81,7 @@ export default function Header() {
                 title={t('wishlist')}
                 aria-label={t('wishlist')}
                 style={{
-                  color: 'white',
+                  color: 'var(--text-main)',
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -81,8 +89,8 @@ export default function Header() {
                   width: '36px',
                   height: '36px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.12)',
-                  border: '1px solid rgba(255,255,255,0.25)',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
                   transition: 'background 0.2s'
                 }}
               >
@@ -95,7 +103,7 @@ export default function Header() {
                 title={t('cart')}
                 aria-label={t('cart')}
                 style={{
-                  color: 'white',
+                  color: 'var(--text-main)',
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -103,8 +111,8 @@ export default function Header() {
                   width: '36px',
                   height: '36px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.12)',
-                  border: '1px solid rgba(255,255,255,0.25)',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
                   position: 'relative',
                   transition: 'background 0.2s'
                 }}
@@ -115,7 +123,7 @@ export default function Header() {
                     position: 'absolute',
                     top: '-3px',
                     right: '-3px',
-                    background: 'var(--brand-accent)',
+                    background: '#DF8A33',
                     color: 'white',
                     fontSize: '0.625rem',
                     fontWeight: 800,
@@ -126,7 +134,7 @@ export default function Header() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: '0 4px',
-                    border: '1.5px solid var(--brand-primary)'
+                    border: '1.5px solid var(--bg-card)'
                   }}>
                     {itemCount}
                   </span>
@@ -144,17 +152,17 @@ export default function Header() {
               height: '36px',
               padding: '0 0.5rem',
               borderRadius: 'var(--radius-sm)',
-              background: 'rgba(255,255,255,0.12)',
-              border: '1px solid rgba(255,255,255,0.25)',
-              color: 'white',
+              background: 'var(--surface-tertiary)',
+              border: '1px solid var(--border-light)',
+              color: 'var(--text-main)',
               fontWeight: 600,
               cursor: 'pointer',
               fontSize: '0.8125rem'
             }}
           >
-            <option value="en" style={{ color: 'var(--gray-900)' }}>EN</option>
-            <option value="am" style={{ color: 'var(--gray-900)' }}>አማ</option>
-            <option value="om" style={{ color: 'var(--gray-900)' }}>OM</option>
+            <option value="en">EN</option>
+            <option value="am">አማ</option>
+            <option value="om">OM</option>
           </select>
 
           <select
@@ -166,16 +174,16 @@ export default function Header() {
               height: '36px',
               padding: '0 0.5rem',
               borderRadius: 'var(--radius-sm)',
-              background: 'rgba(255,255,255,0.12)',
-              border: '1px solid rgba(255,255,255,0.25)',
-              color: 'white',
+              background: 'var(--surface-tertiary)',
+              border: '1px solid var(--border-light)',
+              color: 'var(--text-main)',
               fontWeight: 600,
               cursor: 'pointer',
               fontSize: '0.8125rem'
             }}
           >
             {CURRENCIES.map(c => (
-              <option key={c.code} value={c.code} style={{ color: 'var(--gray-900)' }}>{c.code}</option>
+              <option key={c.code} value={c.code}>{c.code}</option>
             ))}
           </select>
 
@@ -186,9 +194,9 @@ export default function Header() {
             style={{
               width: '36px',
               height: '36px',
-              background: 'rgba(255,255,255,0.12)',
-              border: '1px solid rgba(255,255,255,0.25)',
-              color: 'white',
+              background: 'var(--surface-tertiary)',
+              border: '1px solid var(--border-light)',
+              color: 'var(--text-main)',
               cursor: 'pointer',
               borderRadius: 'var(--radius-sm)',
               padding: 0,
@@ -211,15 +219,15 @@ export default function Header() {
                   height: '36px',
                   padding: '0 0.75rem',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'white',
-                  color: 'var(--brand-primary)',
+                  background: 'var(--brand-primary)',
+                  color: 'white',
                   textDecoration: 'none',
                   fontWeight: 700,
                   fontSize: '0.85rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                  boxShadow: '0 2px 8px rgba(223, 138, 51, 0.25)',
                   whiteSpace: 'nowrap'
                 }}
               >
@@ -236,12 +244,12 @@ export default function Header() {
                     height: '36px',
                     padding: '0 0.65rem',
                     borderRadius: 'var(--radius-sm)',
-                    background: 'rgba(255,255,255,0.18)',
-                    color: 'white',
+                    background: 'var(--surface-tertiary)',
+                    color: 'var(--text-main)',
                     textDecoration: 'none',
                     fontWeight: 700,
                     fontSize: '0.8125rem',
-                    border: '1px solid rgba(255,255,255,0.4)',
+                    border: '1px solid var(--border-light)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     whiteSpace: 'nowrap'
@@ -260,9 +268,9 @@ export default function Header() {
                   height: '36px',
                   width: '36px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.12)',
-                  color: 'white',
-                  border: '1px solid rgba(255,255,255,0.25)',
+                  background: 'var(--surface-tertiary)',
+                  color: 'var(--text-main)',
+                  border: '1px solid var(--border-light)',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -282,15 +290,15 @@ export default function Header() {
                 height: '36px',
                 padding: '0 0.85rem',
                 borderRadius: 'var(--radius-sm)',
-                background: 'white',
-                color: 'var(--brand-primary)',
+                background: '#DF8A33',
+                color: 'white',
                 textDecoration: 'none',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                boxShadow: '0 2px 8px rgba(223, 138, 51, 0.25)',
                 whiteSpace: 'nowrap'
               }}
             >
@@ -302,7 +310,7 @@ export default function Header() {
           <button
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            style={{ color: 'white', border: 'none', background: 'transparent', padding: '0.5rem', cursor: 'pointer' }}
+            style={{ color: 'var(--text-main)', border: 'none', background: 'transparent', padding: '0.5rem', cursor: 'pointer' }}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -310,13 +318,13 @@ export default function Header() {
       </div>
 
       {mobileMenuOpen && (
-        <div style={{ background: 'white', borderBottom: '1px solid var(--gray-200)', padding: '1rem 0', animation: 'fadeInDown 0.2s ease' }}>
+        <div style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '1rem 0', animation: 'fadeInDown 0.2s ease' }}>
           <div className="container" style={{ marginBottom: '1rem' }}>
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--gray-200)' }}>
+            <div style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
               <input
                 type="text"
                 placeholder="Search products..."
-                style={{ flex: 1, padding: '0.75rem 1rem', border: 'none', outline: 'none', fontSize: '0.9375rem' }}
+                style={{ flex: 1, padding: '0.75rem 1rem', border: 'none', outline: 'none', fontSize: '0.9375rem', background: 'transparent', color: 'var(--text-main)' }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') {
                     const query = (e.target as HTMLInputElement).value
@@ -335,7 +343,7 @@ export default function Header() {
                     setMobileMenuOpen(false)
                   }
                 }}
-                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'var(--gray-900)', border: 'none' }}
+                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'white', border: 'none' }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
               </button>
@@ -352,7 +360,7 @@ export default function Header() {
                   borderRadius: 'var(--radius-sm)',
                   fontWeight: 500,
                   background: location.pathname === item.to ? 'var(--brand-primary-50)' : 'transparent',
-                  color: location.pathname === item.to ? 'var(--brand-primary)' : 'var(--gray-600)',
+                  color: location.pathname === item.to ? 'var(--brand-primary)' : 'var(--text-main)',
                   textDecoration: 'none'
                 }}
               >
@@ -373,14 +381,14 @@ export default function Header() {
                 gap: '0.5rem'
               }}
             >
-              <span>Sell on Gebeya →</span>
+              <span>{t('sellOnMudayHubBtn')}</span>
             </Link>
             {isAuthenticated && (
               <>
-                <Link to="/cart" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--gray-600)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Link to="/cart" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <ShoppingCart size={18} />
-                    <span>Cart</span>
+                    <span>{t('cart')}</span>
                   </span>
                   {itemCount > 0 && (
                     <span style={{ background: 'var(--brand-accent)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '100px' }}>
@@ -388,13 +396,13 @@ export default function Header() {
                     </span>
                   )}
                 </Link>
-                <Link to="/wishlist" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--gray-600)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Link to="/wishlist" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Heart size={18} />
-                  <span>Wishlist</span>
+                  <span>{t('wishlist')}</span>
                 </Link>
-                <Link to="/account" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--gray-600)', textDecoration: 'none' }}>{t('myAccount')}</Link>
+                <Link to="/account" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none' }}>{t('myAccount')}</Link>
                 {isAdmin && (
-                  <Link to="/admin" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--brand-primary)', textDecoration: 'none' }}>Admin Dashboard</Link>
+                  <Link to="/admin" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--brand-primary)', textDecoration: 'none' }}>{t('adminDashboard')}</Link>
                 )}
                 <button
                   onClick={async () => {

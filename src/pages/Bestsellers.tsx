@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { TrendingUp, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
-import { formatPrice } from '../lib/utils'
+import { useCurrency } from '../lib/currency'
+import { translateCategoryName } from '../lib/i18n'
 import { useProductRatings } from '../hooks/useProductRatings'
 import StarRating from '../components/StarRating'
 import ImageWithFallback from '../components/ImageWithFallback'
@@ -14,7 +15,8 @@ interface BestsellerProduct extends Product {
 }
 
 export default function Bestsellers() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [products, setProducts] = useState<BestsellerProduct[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -108,7 +110,7 @@ export default function Bestsellers() {
           >
              <option value="">{t('allCategories')}</option>
             {categories.map(cat => (
-              <option key={cat.id} value={cat.name}>{cat.name}</option>
+              <option key={cat.id} value={cat.name}>{translateCategoryName(cat.name, language)}</option>
             ))}
           </select>
         </div>
