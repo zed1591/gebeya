@@ -19,7 +19,14 @@ export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { category: categoryParam } = useParams<{ category?: string }>()
   const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categories, setCategories] = useState<Category[]>(() => {
+    try {
+      const cached = sessionStorage.getItem('gebeya_cached_categories')
+      return cached ? JSON.parse(cached) : []
+    } catch {
+      return []
+    }
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState(searchParams.get('search') || '')
@@ -76,7 +83,10 @@ export default function Products() {
   useEffect(() => {
     const fetchCategories = async () => {
       const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true })
-      if (!error && data) setCategories(data)
+      if (!error && data) {
+        setCategories(data)
+        try { sessionStorage.setItem('gebeya_cached_categories', JSON.stringify(data)) } catch {}
+      }
     }
     fetchCategories()
   }, [])

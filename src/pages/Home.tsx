@@ -15,9 +15,29 @@ export default function Home() {
   const { user } = useAuth()
   const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
-  const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
+  const [products, setProducts] = useState<Product[]>(() => {
+    try {
+      const cached = sessionStorage.getItem('gebeya_cached_products')
+      return cached ? JSON.parse(cached) : []
+    } catch {
+      return []
+    }
+  })
+  const [categories, setCategories] = useState<Category[]>(() => {
+    try {
+      const cached = sessionStorage.getItem('gebeya_cached_categories')
+      return cached ? JSON.parse(cached) : []
+    } catch {
+      return []
+    }
+  })
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('gebeya_cached_products')
+    } catch {
+      return true
+    }
+  })
   const [error, setError] = useState<string | null>(null)
   const [preferredCategoryIds, setPreferredCategoryIds] = useState<string[]>([])
   const [preferencesLoaded, setPreferencesLoaded] = useState(false)
@@ -28,9 +48,11 @@ export default function Home() {
 
   const fetchData = useCallback(async () => {
     setError(null)
-    setLoading(true)
+    // If we already have cached products, keep them visible while refreshing in background
+    if (products.length === 0) {
+      setLoading(true)
+    }
     try {
-      // FIX: Add better timeout handling and error logging
       const productsPromise = supabase
         .from('products')
         .select('*, category:categories(*)')
@@ -55,21 +77,26 @@ export default function Home() {
         throw new Error(categoriesRes.error.message)
       }
 
-      console.log('Products loaded:', productsRes.data?.length || 0)
-      console.log('Categories loaded:', categoriesRes.data?.length || 0)
-
-      if (productsRes.data) setProducts(productsRes.data)
-      else setProducts([])
+      if (productsRes.data) {
+        setProducts(productsRes.data)
+        try { sessionStorage.setItem('gebeya_cached_products', JSON.stringify(productsRes.data)) } catch {}
+      } else {
+        setProducts([])
+      }
       
-      if (categoriesRes.data) setCategories(categoriesRes.data)
-      else setCategories([])
+      if (categoriesRes.data) {
+        setCategories(categoriesRes.data)
+        try { sessionStorage.setItem('gebeya_cached_categories', JSON.stringify(categoriesRes.data)) } catch {}
+      } else {
+        setCategories([])
+      }
     } catch (err) {
       console.error('Home fetch error:', err)
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [products.length])
 
   useEffect(() => {
     fetchData()
