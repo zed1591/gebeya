@@ -3357,56 +3357,78 @@ body {
    The inline script in index.html sets the initial value from the saved
    preference (falling back to the system preference) before first paint. */
 [data-theme="dark"] {
-  --bg-main: #0b1120;
-  --bg-card: #1e293b;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --border-light: #334155;
-  --surface-primary: #1e293b;
-  --surface-secondary: #0b1120;
-  --surface-tertiary: #1e293b;
-  --brand-charcoal: #f8fafc;
-  --brand-charcoal-header: #f8fafc;
-  --brand-charcoal-soft: #cbd5e1;
-  --brand-hub-color: #f8fafc;
-  --brand-white: #1e293b;
-  --brand-offwhite: #0b1120;
-  --brand-warm-surface: #1e293b;
-  --gray-50: #1e293b;
-  --gray-100: #334155;
-  --gray-200: #475569;
-  --gray-300: #64748b;
-  --gray-400: #94a3b8;
-  --gray-500: #a1a1aa;
-  --gray-600: #cbd5e1;
-  --gray-700: #e2e8f0;
-  --gray-800: #f1f5f9;
-  --gray-900: #ffffff;
-  --surface: #1e293b;
+  /* Deep Sovereign Cyber Canvas */
+  --bg-main: #070B14;
+  --bg-card: #0D1424;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --border-light: #1E293B;
+  --border-focus: #DF8A33;
+  --surface-primary: #0D1424;
+  --surface-secondary: #050811;
+  --surface-tertiary: #131E35;
+  --brand-charcoal: #F8FAFC;
+  --brand-charcoal-header: #F8FAFC;
+  --brand-charcoal-soft: #CBD5E1;
+  --brand-hub-color: #F8FAFC;
+  --brand-white: #0D1424;
+  --brand-offwhite: #070B14;
+  --brand-warm-surface: #0E1626;
+  --gray-50: #0D1424;
+  --gray-100: #131E35;
+  --gray-200: #1E293B;
+  --gray-300: #334155;
+  --gray-400: #64748B;
+  --gray-500: #94A3B8;
+  --gray-600: #CBD5E1;
+  --gray-700: #E2E8F0;
+  --gray-800: #F1F5F9;
+  --gray-900: #FFFFFF;
+  --surface: #0D1424;
   --color-primary: #DF8A33;
   --color-primary-hover: #F1C58F;
   --brand-primary: #DF8A33;
   --brand-primary-600: #BD5D38;
-  --brand-primary-700: #a54f2e;
-  --brand-primary-50: rgba(223, 138, 51, 0.15);
-  --brand-primary-10: rgba(223, 138, 51, 0.12);
-  --brand-primary-200: rgba(241, 197, 143, 0.3);
+  --brand-primary-700: #A54F2E;
+  --brand-primary-50: rgba(223, 138, 51, 0.16);
+  --brand-primary-10: rgba(223, 138, 51, 0.10);
+  --brand-primary-200: rgba(241, 197, 143, 0.35);
   --brand-accent: #BD5D38;
-  --brand-accent-dark: #a54f2e;
-  --brand-accent-light: rgba(189, 93, 56, 0.25);
-  --brand-secondary: #333A42;
-  --brand-secondary-hover: #454d58;
-  --brand-secondary-light: #272B30;
+  --brand-accent-dark: #A54F2E;
+  --brand-accent-light: rgba(189, 93, 56, 0.30);
+  --brand-secondary: #131E35;
+  --brand-secondary-hover: #1E2C4A;
+  --brand-secondary-light: #0D1424;
+  /* Cyber / AI Glow & Shadows */
+  --cyber-cyan: #06B6D4;
+  --cyber-cyan-glow: rgba(6, 182, 212, 0.25);
+  --cyber-amber-glow: rgba(223, 138, 51, 0.25);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.7), 0 0 12px rgba(223, 138, 51, 0.12);
+  --shadow-premium: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 20px rgba(6, 182, 212, 0.10);
 }
 
 [data-theme="dark"] body {
   background-color: var(--bg-main);
   color: var(--text-main);
+  /* Futuristic subtle grid backdrop */
+  background-image: 
+    radial-gradient(circle at 15% 20%, rgba(223, 138, 51, 0.05) 0%, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.04) 0%, transparent 45%);
 }
 
-/* Force dark surface and card styles across all modules */
+/* Cyber Header in Dark Mode */
+[data-theme="dark"] .header-main {
+  background: rgba(13, 20, 36, 0.88) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(223, 138, 51, 0.35) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 15px rgba(223, 138, 51, 0.12) !important;
+}
+
+/* Force dark surface and card styles with subtle neon edge */
 [data-theme="dark"] .stat-card,
 [data-theme="dark"] .feature-card,
 [data-theme="dark"] .vendor-card,
@@ -3424,8 +3446,19 @@ body {
 [data-theme="dark"] .admin-panel,
 [data-theme="dark"] .admin-card {
   background: var(--bg-card) !important;
-  border-color: var(--border-light) !important;
+  border-color: #1E293B !important;
   color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .product-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] .product-card:hover {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 14px rgba(223, 138, 51, 0.22) !important;
+  transform: translateY(-3px);
 }
 
 [data-theme="dark"] .bundle-card__preview {

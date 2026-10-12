@@ -186,57 +186,77 @@ export default function ProductDetail() {
   }
 
   useEffect(() => {
+    let isMounted = true
     const fetchProduct = async () => {
       if (!id) return
-      const { data } = await supabase
-        .from('products')
-        .select('*, category:categories(*), vendor:vendors(*)')
-        .eq('id', id)
-        .single()
+      setLoading(true)
 
-      if (data) {
-        setProduct(data)
-        setSelectedImageIndex(0)
-        setShowVideo(false)
+      try {
+        // Step 1: Fetch primary product immediately and unblock page render
+        const { data } = await supabase
+          .from('products')
+          .select('*, category:categories(*), vendor:vendors(*)')
+          .eq('id', id)
+          .single()
 
-        try {
-          const key = 'gebeya-recent-product-ids'
-          const previous = JSON.parse(localStorage.getItem(key) || '[]') as string[]
-          const recentIds = [data.id, ...previous.filter(productId => productId !== data.id)].slice(0, 8)
-          localStorage.setItem(key, JSON.stringify(recentIds))
+        if (!isMounted) return
 
-          const [relatedResult, recentResult] = await Promise.all([
-            supabase.from('products').select('*, category:categories(*)')
-              .eq('category_id', data.category_id).neq('id', data.id).gt('stock', 0)
-              .order('created_at', { ascending: false }).limit(4),
-            recentIds.length > 1
-              ? supabase.from('products').select('*, category:categories(*)').in('id', recentIds.filter(productId => productId !== data.id)).gt('stock', 0)
-              : Promise.resolve({ data: [] as Product[] }),
-          ])
-          if (relatedResult.data) setRelatedProducts(relatedResult.data as Product[])
-          if (recentResult.data) {
-            const recentById = new Map((recentResult.data as Product[]).map(recent => [recent.id, recent]))
-            setRecentProducts(recentIds.map(productId => recentById.get(productId)).filter((recent): recent is Product => Boolean(recent)))
+        if (data) {
+          setProduct(data)
+          setSelectedImageIndex(0)
+          setShowVideo(false)
+          // Unblock main UI as soon as product data arrives!
+          setLoading(false)
+
+          // Step 2: Fetch ancillary data in parallel without blocking main view
+          void fetchProductReviews(id).then(reviewData => {
+            if (isMounted) setReviews(reviewData)
+          })
+
+          void supabase
+            .from('product_variants')
+            .select('*')
+            .eq('product_id', id)
+            .order('created_at', { ascending: true })
+            .then(({ data: variantData }) => {
+              if (isMounted && variantData) setVariants(variantData)
+            })
+
+          // Step 3: Deferred related and recent discovery products
+          try {
+            const key = 'gebeya-recent-product-ids'
+            const previous = JSON.parse(localStorage.getItem(key) || '[]') as string[]
+            const recentIds = [data.id, ...previous.filter(productId => productId !== data.id)].slice(0, 8)
+            localStorage.setItem(key, JSON.stringify(recentIds))
+
+            void Promise.all([
+              supabase.from('products').select('*, category:categories(*)')
+                .eq('category_id', data.category_id).neq('id', data.id).gt('stock', 0)
+                .order('created_at', { ascending: false }).limit(4),
+              recentIds.length > 1
+                ? supabase.from('products').select('*, category:categories(*)').in('id', recentIds.filter(productId => productId !== data.id)).gt('stock', 0)
+                : Promise.resolve({ data: [] as Product[] }),
+            ]).then(([relatedResult, recentResult]) => {
+              if (!isMounted) return
+              if (relatedResult.data) setRelatedProducts(relatedResult.data as Product[])
+              if (recentResult.data) {
+                const recentById = new Map((recentResult.data as Product[]).map(recent => [recent.id, recent]))
+                setRecentProducts(recentIds.map(productId => recentById.get(productId)).filter((recent): recent is Product => Boolean(recent)))
+              }
+            }).catch(() => {})
+          } catch {
+            // Enhancement only
           }
-        } catch {
-          // Product discovery is an enhancement; it should never block details.
+        } else {
+          setLoading(false)
         }
+      } catch {
+        if (isMounted) setLoading(false)
       }
-
-      const reviewData = await fetchProductReviews(id)
-      setReviews(reviewData)
-
-      const { data: variantData } = await supabase
-        .from('product_variants')
-        .select('*')
-        .eq('product_id', id)
-        .order('created_at', { ascending: true })
-
-      if (variantData) setVariants(variantData)
-
-      setLoading(false)
     }
+
     fetchProduct()
+    return () => { isMounted = false }
   }, [id])
 
   const handleAddToCart = async () => {
@@ -490,7 +510,22 @@ export default function ProductDetail() {
             <div style={{ border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', background: 'white', position: 'relative' }}>
               {showVideo && product.video_url ? (
                 <div style={{ position: 'relative', paddingBottom: '100%', height: 0 }}>
-                  <iframe src={getYoutubeEmbedUrl(product.video_url) || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none' }} allowFullScreen />
+                  {getYoutubeEmbedUrl(product.video_url) ? (
+                    <iframe
+                      src={getYoutubeEmbedUrl(product.video_url)!}
+                      title={product.name}
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none' }}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1rem', textAlign: 'center' }}>
+                      <p style={{ color: 'var(--gray-600)', marginBottom: '0.75rem' }}>Unable to embed video directly.</p>
+                      <a href={product.video_url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                        Watch on YouTube &rarr;
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div style={{ aspectRatio: '1/1', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>

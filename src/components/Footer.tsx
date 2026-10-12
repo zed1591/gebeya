@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MapPin, Mail, Phone, Globe, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
-import logoImg from '../images/logo.jpeg'
+import logoImg from '../images/logo-emblem.png'
 
 const paymentMethods = ['Telebirr', 'CBE Birr', 'M-PESA', 'Cash on Delivery']
 
@@ -62,14 +62,28 @@ export default function Footer() {
           {/* Brand column */}
           <div style={{ gridColumn: 'span 2' }}>
             <div className="footer-brand-logo" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div style={{ background: '#FFFFFF', borderRadius: '10px', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
-                <img src={logoImg} alt="MudayHub" style={{ height: '36px', width: 'auto', objectFit: 'contain', display: 'block' }} />
-              </div>
+              <img src={logoImg} alt="MudayHub" style={{ height: '40px', width: 'auto', objectFit: 'contain', display: 'block' }} />
               <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-                <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.2px', fontFamily: 'var(--font-display)' }}>
-                  <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: '#FFFFFF' }}>Hub</span>
-                </span>
-                <span style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.2px', fontFamily: 'var(--font-display)' }}>
+                    <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: '#FFFFFF' }}>Hub</span>
+                  </span>
+                  <span style={{
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '100px',
+                    background: 'rgba(223, 138, 51, 0.25)',
+                    color: '#F1C58F',
+                    border: '1px solid rgba(223, 138, 51, 0.45)',
+                    lineHeight: 1.3
+                  }}>
+                    Marketplace
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ &bull; ገበያ</span>
               </div>
             </div>
             <p className="footer-brand-desc">

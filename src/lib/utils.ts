@@ -33,7 +33,8 @@ export function generateSlug(name: string): string {
 }
 
 export function getYoutubeEmbedUrl(url: string): string | null {
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/)
+  if (!url || typeof url !== 'string') return null
+  const match = url.trim().match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i)
   return match ? `https://www.youtube.com/embed/${match[1]}` : null
 }
 

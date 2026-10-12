@@ -7,7 +7,7 @@ import type { Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
-import logoImg from '../images/logo.jpeg'
+import logoImg from '../images/logo-emblem.png'
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -39,10 +39,26 @@ export default function Header() {
               style={{ height: '38px', width: 'auto', objectFit: 'contain', display: 'block' }}
             />
             <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-display)', letterSpacing: '-0.2px' }}>
-                <span style={{ color: '#DF8A33' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
-              </span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--brand-hub-color, var(--text-main))', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span style={{ fontSize: '1.22rem', fontWeight: 800, fontFamily: 'var(--font-display)', letterSpacing: '-0.2px' }}>
+                  <span style={{ color: '#DF8A33' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
+                </span>
+                <span className="marketplace-badge" style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  padding: '0.15rem 0.5rem',
+                  borderRadius: '100px',
+                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.16), rgba(189, 93, 56, 0.22))',
+                  color: 'var(--brand-primary, #DF8A33)',
+                  border: '1px solid rgba(223, 138, 51, 0.35)',
+                  lineHeight: 1.3
+                }}>
+                  Marketplace
+                </span>
+              </div>
+              <span style={{ fontSize: '0.72rem', color: 'var(--brand-hub-color, var(--text-main))', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ &bull; ገበያ</span>
             </div>
           </Link>
 
