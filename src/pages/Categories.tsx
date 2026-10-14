@@ -203,10 +203,10 @@ export default function Categories() {
           </div>
         ) : (
           /* Category Visual Showcase Cards */
-          <div style={{
+          <div className="categories-grid" style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '1.75rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+            gap: '1.5rem',
             marginBottom: '3.5rem'
           }}>
             {categories.map(cat => {

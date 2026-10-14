@@ -7,7 +7,7 @@ import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import ImageWithFallback from '../components/ImageWithFallback'
 import { getVendorBalance, requestPayout, listPayouts, listVendorLedger, saveBankDetails, getBankDetails } from '../lib/payouts'
-import { formatPrice } from '../lib/utils'
+import { formatPrice, getYoutubeEmbedUrl } from '../lib/utils'
 import { getProductImages, isProductImageUrl, MAX_PRODUCT_IMAGES } from '../lib/productImages'
 import type { Vendor, Product, ProductVariant, Order, OrderItem } from '../types/database'
 
@@ -54,6 +54,7 @@ export default function VendorDashboard() {
   const [productForm, setProductForm] = useState(createEmptyProductForm)
   const [imageUrlInput, setImageUrlInput] = useState('')
   const [productVariants, setProductVariants] = useState<EditableVariant[]>([])
+  const [variantPresetTab, setVariantPresetTab] = useState<'auto' | 'clothing' | 'shoes' | 'food' | 'custom'>('auto')
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [isCustomCategory, setIsCustomCategory] = useState(false)
   const [customCategoryName, setCustomCategoryName] = useState('')
@@ -247,7 +248,33 @@ export default function VendorDashboard() {
   }
 
   const addVariant = () => {
-    setProductVariants(prev => [...prev, { id: crypto.randomUUID(), name: '', value: '', price_delta: 0, stock: 0, sku: '' }])
+    setProductVariants(prev => [...prev, { id: crypto.randomUUID(), name: '', value: '', price_delta: 0, stock: Number(productForm.stock) || 10, sku: '' }])
+  }
+
+  const addPresetVariant = (name: string, value: string) => {
+    const existing = productVariants.find(v => v.name.toLowerCase() === name.toLowerCase() && v.value.toLowerCase() === value.toLowerCase())
+    if (existing) {
+      setProductVariants(prev => prev.filter(v => v.id !== existing.id))
+      return
+    }
+    const defaultStock = Number(productForm.stock) || 10
+    setProductVariants(prev => [...prev, { id: crypto.randomUUID(), name, value, price_delta: 0, stock: defaultStock, sku: '' }])
+  }
+
+  const addBatchVariants = (name: string, values: string[]) => {
+    const defaultStock = Number(productForm.stock) || 10
+    setProductVariants(prev => {
+      const existingVals = new Set(prev.filter(v => v.name.toLowerCase() === name.toLowerCase()).map(v => v.value.toLowerCase()))
+      const toAdd = values.filter(val => !existingVals.has(val.toLowerCase())).map(val => ({
+        id: crypto.randomUUID(),
+        name,
+        value: val,
+        price_delta: 0,
+        stock: defaultStock,
+        sku: ''
+      }))
+      return [...prev, ...toAdd]
+    })
   }
 
   const normalizeVariants = () => {
@@ -1383,48 +1410,271 @@ export default function VendorDashboard() {
               </div>
 
               <div style={{ borderTop: '1px solid var(--gray-200)', paddingTop: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600 }}>Options and variants</label>
-                    <small style={{ color: 'var(--gray-500)' }}>Add sizes, colors, or other purchasable options.</small>
+                    <label style={{ display: 'block', fontWeight: 600 }}>Options & Product Variants (የምርት መጠኖችና አማራጮች)</label>
+                    <small style={{ color: 'var(--gray-500)' }}>
+                      Quickly add sizes for clothing (S, M, L, XL), shoe numbers (38-45), packaging weights, or custom options.
+                    </small>
                   </div>
-                  <button type="button" onClick={addVariant} style={{ padding: '0.5rem 0.75rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>
-                    <Plus size={15} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} /> Add option
+                  <button type="button" onClick={addVariant} style={{ padding: '0.45rem 0.75rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '6px', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    <Plus size={14} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} /> Custom option
                   </button>
                 </div>
+
+                {/* Category-aware preset variant selector */}
+                {(() => {
+                  const selCat = categories.find(c => c.id === productForm.category_id)
+                  const catName = (selCat?.name || '').toLowerCase()
+                  const autoType = /shoe|ጫማ|footwear|sneaker|boot|sandal/i.test(catName)
+                    ? 'shoes'
+                    : /coffee|spice|food|grain|teff|honey|ምግብ|ቡና/i.test(catName)
+                    ? 'food'
+                    : 'clothing'
+                  const activePreset = variantPresetTab === 'auto' ? autoType : variantPresetTab
+
+                  const clothingSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Free Size']
+                  const shoeNumbers = ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46']
+                  const packageWeights = ['250g', '500g', '1kg', '2kg', '5kg']
+
+                  return (
+                    <div style={{ background: 'var(--gray-50, #f9fafb)', border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '0.75rem', marginBottom: '0.85rem' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => setVariantPresetTab('clothing')}
+                          style={{
+                            padding: '0.3rem 0.65rem',
+                            borderRadius: '6px',
+                            border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            background: activePreset === 'clothing' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                            color: activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          👕 Clothing Sizes (የልብስ መጠን)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVariantPresetTab('shoes')}
+                          style={{
+                            padding: '0.3rem 0.65rem',
+                            borderRadius: '6px',
+                            border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            background: activePreset === 'shoes' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                            color: activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          👟 Shoe Numbers (የጫማ ቁጥር)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVariantPresetTab('food')}
+                          style={{
+                            padding: '0.3rem 0.65rem',
+                            borderRadius: '6px',
+                            border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            background: activePreset === 'food' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                            color: activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          ☕ Weights / Packages (ክብደት)
+                        </button>
+                      </div>
+
+                      {/* Quick preset chips */}
+                      {activePreset === 'clothing' && (
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle clothing sizes:</span>
+                            <button
+                              type="button"
+                              onClick={() => addBatchVariants('Size', ['S', 'M', 'L', 'XL', '2XL'])}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                            >
+                              + Add Standard (S, M, L, XL, 2XL)
+                            </button>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                            {clothingSizes.map(sz => {
+                              const isAdded = productVariants.some(v => v.name.toLowerCase() === 'size' && v.value.toLowerCase() === sz.toLowerCase())
+                              return (
+                                <button
+                                  key={sz}
+                                  type="button"
+                                  onClick={() => addPresetVariant('Size', sz)}
+                                  style={{
+                                    padding: '0.3rem 0.55rem',
+                                    borderRadius: '6px',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    color: isAdded ? 'white' : 'var(--gray-700)',
+                                    fontWeight: 700,
+                                    fontSize: '0.78rem',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {sz} {isAdded ? '✓' : '+'}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {activePreset === 'shoes' && (
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle shoe numbers:</span>
+                            <button
+                              type="button"
+                              onClick={() => addBatchVariants('Shoe Size', ['39', '40', '41', '42', '43', '44'])}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                            >
+                              + Add Popular (39-44)
+                            </button>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                            {shoeNumbers.map(num => {
+                              const isAdded = productVariants.some(v => v.name.toLowerCase() === 'shoe size' && v.value === num)
+                              return (
+                                <button
+                                  key={num}
+                                  type="button"
+                                  onClick={() => addPresetVariant('Shoe Size', num)}
+                                  style={{
+                                    padding: '0.3rem 0.55rem',
+                                    borderRadius: '6px',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    color: isAdded ? 'white' : 'var(--gray-700)',
+                                    fontWeight: 700,
+                                    fontSize: '0.78rem',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {num} {isAdded ? '✓' : '+'}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {activePreset === 'food' && (
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle package weights:</span>
+                            <button
+                              type="button"
+                              onClick={() => addBatchVariants('Weight', ['250g', '500g', '1kg'])}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                            >
+                              + Add Standard (250g, 500g, 1kg)
+                            </button>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                            {packageWeights.map(wt => {
+                              const isAdded = productVariants.some(v => v.name.toLowerCase() === 'weight' && v.value.toLowerCase() === wt.toLowerCase())
+                              return (
+                                <button
+                                  key={wt}
+                                  type="button"
+                                  onClick={() => addPresetVariant('Weight', wt)}
+                                  style={{
+                                    padding: '0.3rem 0.55rem',
+                                    borderRadius: '6px',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    color: isAdded ? 'white' : 'var(--gray-700)',
+                                    fontWeight: 700,
+                                    fontSize: '0.78rem',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {wt} {isAdded ? '✓' : '+'}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
+
                 {productVariants.length > 0 && (
                   <div style={{ display: 'grid', gap: '0.5rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.85fr 0.8fr auto', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gray-500)', padding: '0 0.2rem' }}>
+                      <span>Option Type</span>
+                      <span>Value / Size</span>
+                      <span>Price ± (ETB)</span>
+                      <span>Stock</span>
+                      <span></span>
+                    </div>
                     {productVariants.map((variant, index) => (
                       <div key={variant.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.85fr 0.8fr auto', gap: '0.4rem', alignItems: 'center' }}>
-                        <input aria-label="Option name" value={variant.name} onChange={e => updateVariant(index, 'name', e.target.value)} placeholder="Size" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px' }} />
-                        <input aria-label="Option value" value={variant.value} onChange={e => updateVariant(index, 'value', e.target.value)} placeholder="Large" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px' }} />
-                        <input aria-label="Price adjustment" type="number" value={variant.price_delta} onChange={e => updateVariant(index, 'price_delta', e.target.value)} placeholder="Price ±" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px' }} />
-                        <input aria-label="Variant stock" type="number" min="0" value={variant.stock} onChange={e => updateVariant(index, 'stock', e.target.value)} placeholder="Stock" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px' }} />
+                        <input aria-label="Option name" value={variant.name} onChange={e => updateVariant(index, 'name', e.target.value)} placeholder="Size" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                        <input aria-label="Option value" value={variant.value} onChange={e => updateVariant(index, 'value', e.target.value)} placeholder="XL" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                        <input aria-label="Price adjustment" type="number" value={variant.price_delta} onChange={e => updateVariant(index, 'price_delta', e.target.value)} placeholder="0" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                        <input aria-label="Variant stock" type="number" min="0" value={variant.stock} onChange={e => updateVariant(index, 'stock', e.target.value)} placeholder="Stock" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
                         <button type="button" onClick={() => setProductVariants(prev => prev.filter((_, currentIndex) => currentIndex !== index))} aria-label={`Remove ${variant.name || 'option'}`} style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', border: '1px solid var(--gray-200)', borderRadius: '6px', color: 'var(--error-600)', background: 'white', cursor: 'pointer' }}><X size={16} /></button>
                       </div>
                     ))}
-                    <small style={{ color: 'var(--gray-500)' }}>Price adjustment is added to the base price; use a negative number for a discount.</small>
+                    <small style={{ color: 'var(--gray-500)', fontSize: '0.75rem' }}>Price adjustment is added to the base price (e.g. +100 for XL or larger shoe); set 0 for standard price.</small>
                   </div>
                 )}
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
-                  <Video size={14} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle' }} />
-                  Product Video URL (optional)
+                <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  <Video size={16} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle', color: '#DF8A33' }} />
+                  Product Video URL (optional / አማራጭ ቪዲዮ)
                 </label>
-                <input
-                  type="url"
-                  value={productForm.video_url}
-                  onChange={e => setProductForm({ ...productForm, video_url: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid var(--gray-200)',
-                    borderRadius: '6px'
-                  }}
-                  placeholder="https://youtube.com/..."
-                />
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input
+                    type="url"
+                    value={productForm.video_url}
+                    onChange={e => setProductForm({ ...productForm, video_url: e.target.value })}
+                    style={{
+                      flex: 1,
+                      padding: '0.75rem',
+                      border: '1px solid var(--gray-200)',
+                      borderRadius: '6px',
+                      fontSize: '0.875rem'
+                    }}
+                    placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
+                  />
+                  {productForm.video_url && (
+                    <button
+                      type="button"
+                      onClick={() => setProductForm({ ...productForm, video_url: '' })}
+                      style={{ padding: '0 0.75rem', background: 'var(--gray-100)', border: '1px solid var(--gray-200)', borderRadius: '6px', color: 'var(--gray-600)', cursor: 'pointer' }}
+                      title="Clear video URL"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+                <small style={{ display: 'block', marginTop: '0.3rem', color: 'var(--gray-500)', fontSize: '0.75rem' }}>
+                  Add a YouTube showcase video or MP4 video link demonstrating this specific product.
+                </small>
+                {productForm.video_url && (
+                  <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--success-700, #15803d)' }}>
+                    <span>✓ Video link attached</span>
+                    {getYoutubeEmbedUrl(productForm.video_url) && (
+                      <span style={{ color: 'var(--gray-500)' }}>(YouTube ready for embed)</span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>

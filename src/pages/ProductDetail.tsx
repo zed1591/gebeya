@@ -389,16 +389,47 @@ export default function ProductDetail() {
 
   return (
     <div style={{ padding: '1rem 0 4rem', background: 'white' }}>
-      {/* Breadcrumbs */}
+      {/* Breadcrumbs with Return / Back Button */}
       <div style={{ background: 'var(--surface-secondary)', borderBottom: '1px solid var(--gray-200)', marginBottom: '1.5rem' }}>
-        <div className="container" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
-          <Link to="/">{t('home')}</Link>
-          <span>›</span>
-          <Link to="/categories">{t('categories')}</Link>
-          <span>›</span>
-          <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{translateCategoryName(product.category?.name || '', language)}</Link>
-          <span>›</span>
-          <span style={{ color: 'var(--gray-900)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
+        <div className="container" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflowX: 'auto', whiteSpace: 'nowrap', minWidth: 0, paddingRight: '0.5rem' }}>
+            <Link to="/">{t('home')}</Link>
+            <span>›</span>
+            <Link to="/categories">{t('categories')}</Link>
+            <span>›</span>
+            <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{translateCategoryName(product.category?.name || '', language)}</Link>
+            <span>›</span>
+            <span style={{ color: 'var(--gray-900)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1)
+              } else {
+                navigate('/products')
+              }
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.35rem 0.75rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'white',
+              border: '1px solid var(--border-light, #e5e7eb)',
+              color: 'var(--text-main)',
+              fontWeight: 700,
+              fontSize: '0.8125rem',
+              cursor: 'pointer',
+              flexShrink: 0,
+              boxShadow: 'var(--shadow-xs)'
+            }}
+            aria-label="Return to previous page"
+          >
+            <ChevronLeft size={15} />
+            <span>{language === 'am' ? 'ተመለስ' : 'Return / Back'}</span>
+          </button>
         </div>
       </div>
 
@@ -509,7 +540,7 @@ export default function ProductDetail() {
           <div style={{ position: 'sticky', top: '100px' }}>
             <div style={{ border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', background: 'white', position: 'relative' }}>
               {showVideo && product.video_url ? (
-                <div style={{ position: 'relative', paddingBottom: '100%', height: 0 }}>
+                <div style={{ position: 'relative', paddingBottom: '100%', height: 0, background: '#000' }}>
                   {getYoutubeEmbedUrl(product.video_url) ? (
                     <iframe
                       src={getYoutubeEmbedUrl(product.video_url)!}
@@ -518,14 +549,48 @@ export default function ProductDetail() {
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                     />
+                  ) : /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(product.video_url) ? (
+                    <video
+                      src={product.video_url}
+                      controls
+                      autoPlay
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
+                    />
                   ) : (
-                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1rem', textAlign: 'center' }}>
-                      <p style={{ color: 'var(--gray-600)', marginBottom: '0.75rem' }}>Unable to embed video directly.</p>
-                      <a href={product.video_url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                        Watch on YouTube &rarr;
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', textAlign: 'center', background: '#111827' }}>
+                      <Video size={42} style={{ color: '#DF8A33', marginBottom: '0.75rem' }} />
+                      <p style={{ color: '#f3f4f6', marginBottom: '1rem', fontSize: '0.9rem' }}>External Product Video</p>
+                      <a href={product.video_url} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span>Watch Video</span>
+                        <ChevronRight size={16} />
                       </a>
                     </div>
                   )}
+                  {/* Close Video button to return to images */}
+                  <button
+                    type="button"
+                    onClick={() => setShowVideo(false)}
+                    aria-label="Close video and show photos"
+                    style={{
+                      position: 'absolute',
+                      top: '0.75rem',
+                      right: '0.75rem',
+                      background: 'rgba(0,0,0,0.75)',
+                      color: 'white',
+                      border: '1px solid rgba(255,255,255,0.3)',
+                      borderRadius: '50%',
+                      width: '36px',
+                      height: '36px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      zIndex: 20,
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
+                    }}
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
               ) : (
                 <div style={{ aspectRatio: '1/1', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
@@ -584,6 +649,34 @@ export default function ProductDetail() {
                 </div>
               )}
             </div>
+
+            {/* Quick Watch Video Link under gallery */}
+            {product.video_url && !showVideo && (
+              <button
+                type="button"
+                onClick={() => setShowVideo(true)}
+                style={{
+                  marginTop: '0.65rem',
+                  width: '100%',
+                  padding: '0.55rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.1), rgba(189, 93, 56, 0.12))',
+                  border: '1px dashed var(--brand-primary)',
+                  color: 'var(--brand-primary)',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem'
+                }}
+              >
+                <Video size={17} />
+                <span>{language === 'am' ? 'የምርት ቪዲዮ ይመልከቱ (Watch Video)' : '▶ Watch Product Video'}</span>
+              </button>
+            )}
+
             {(productImages.length > 1 || product.video_url) && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
                 {productImages.map((image, index) => (
@@ -592,8 +685,27 @@ export default function ProductDetail() {
                   </button>
                 ))}
                 {product.video_url && (
-                  <button type="button" aria-label="Show product video" onClick={() => setShowVideo(true)} style={{ border: showVideo ? '2px solid var(--brand-accent)' : '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', width: '60px', height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--gray-50)', color: 'var(--gray-700)', cursor: 'pointer', flexShrink: 0 }}>
-                    <Video size={24} />
+                  <button
+                    type="button"
+                    aria-label="Show product video"
+                    onClick={() => setShowVideo(true)}
+                    style={{
+                      border: showVideo ? '2px solid var(--brand-accent)' : '1px solid var(--gray-200)',
+                      borderRadius: 'var(--radius-md)',
+                      width: '60px',
+                      height: '60px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: showVideo ? 'var(--brand-primary-50)' : 'var(--gray-50)',
+                      color: showVideo ? 'var(--brand-primary)' : 'var(--gray-700)',
+                      cursor: 'pointer',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Video size={20} />
+                    <span style={{ fontSize: '0.625rem', fontWeight: 800, marginTop: '2px', textTransform: 'uppercase' }}>Video</span>
                   </button>
                 )}
               </div>
@@ -693,7 +805,7 @@ export default function ProductDetail() {
           </div>
 
           {/* Right Column: Amazon-style Buy Box */}
-          <div style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'sticky', top: '100px', background: 'white', boxShadow: 'var(--shadow-sm)' }}>
+          <div className="product-buybox" style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'sticky', top: '100px', background: 'white', boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--gray-900)' }}>{formatPrice(effectivePrice * quantity)}</div>
               {quantity > 1 && (
@@ -714,38 +826,95 @@ export default function ProductDetail() {
              </div>
 
              {variants.length > 0 && (
-               <div style={{ marginBottom: '1rem' }}>
-                 <label style={{ display: 'block', fontWeight: 700, fontSize: '0.875rem', marginBottom: '0.5rem' }}>{t('options')}</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedVariant(null)}
-                    style={{
-                      padding: '0.5rem 0.875rem', borderRadius: 'var(--radius-md)', border: `1px solid ${!selectedVariant ? 'var(--brand-primary)' : 'var(--gray-300)'}`,
-                      background: !selectedVariant ? 'var(--brand-primary-50)' : 'white', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem'
-                    }}
-                   >
-                     {t('default')}
-                   </button>
-                  {variants.map(v => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      disabled={v.stock <= 0}
-                      onClick={() => { setSelectedVariant(v); setQuantity(1) }}
-                      style={{
-                        padding: '0.5rem 0.875rem', borderRadius: 'var(--radius-md)',
-                        border: `1px solid ${selectedVariant?.id === v.id ? 'var(--brand-primary)' : 'var(--gray-300)'}`,
-                        background: selectedVariant?.id === v.id ? 'var(--brand-primary-50)' : 'white',
-                        fontWeight: 600, cursor: v.stock <= 0 ? 'not-allowed' : 'pointer', opacity: v.stock <= 0 ? 0.5 : 1, fontSize: '0.875rem'
-                      }}
-                    >
-                      {v.name}: {v.value}{v.price_delta ? ` (+${formatPrice(v.price_delta)})` : ''}
-                    </button>
-                  ))}
+                <div style={{ marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {Object.entries(
+                    variants.reduce((acc: Record<string, any[]>, v) => {
+                      const groupKey = v.name || 'Option'
+                      if (!acc[groupKey]) acc[groupKey] = []
+                      acc[groupKey].push(v)
+                      return acc
+                    }, {})
+                  ).map(([groupName, groupVariants]) => {
+                    const isClothing = /size|ልብስ|cloth/i.test(groupName) && !/shoe|ጫማ/i.test(groupName)
+                    const isShoes = /shoe|ጫማ|footwear/i.test(groupName)
+                    const isWeight = /weight|ክብደት|ጥቅል|package/i.test(groupName)
+
+                    return (
+                      <div key={groupName} style={{ background: 'var(--surface-secondary, #fafafa)', padding: '0.75rem 0.85rem', borderRadius: 'var(--radius-md, 8px)', border: '1px solid var(--border-light, #e5e7eb)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-main, #111827)' }}>
+                            {isClothing ? (language === 'am' ? '👕 የልብስ መጠን' : '👕 Clothing Size') :
+                             isShoes ? (language === 'am' ? '👟 የጫማ ቁጥር' : '👟 Shoe Number') :
+                             isWeight ? (language === 'am' ? '⚖️ የጥቅል መጠን / ክብደት' : '⚖️ Package Size / Weight') :
+                             groupName}:
+                            {selectedVariant && selectedVariant.name === groupName && (
+                              <span style={{ marginLeft: '0.4rem', color: 'var(--brand-primary, #DF8A33)', fontWeight: 800 }}>
+                                {selectedVariant.value}
+                              </span>
+                            )}
+                          </span>
+                          {selectedVariant && selectedVariant.name === groupName && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedVariant(null)}
+                              style={{ background: 'none', border: 'none', color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                          {groupVariants.map(v => {
+                            const isSelected = selectedVariant?.id === v.id
+                            const isOutOfStock = v.stock <= 0
+                            return (
+                              <button
+                                key={v.id}
+                                type="button"
+                                disabled={isOutOfStock}
+                                onClick={() => { setSelectedVariant(v); setQuantity(1) }}
+                                title={isOutOfStock ? 'Out of stock' : `${v.value} (${v.stock} in stock)`}
+                                style={{
+                                  minWidth: (isClothing || isShoes) ? '44px' : 'auto',
+                                  padding: (isClothing || isShoes) ? '0.4rem 0.65rem' : '0.45rem 0.8rem',
+                                  borderRadius: 'var(--radius-sm, 6px)',
+                                  border: isSelected
+                                    ? '2px solid var(--brand-primary, #DF8A33)'
+                                    : `1px solid ${isOutOfStock ? 'var(--gray-200, #e5e7eb)' : 'var(--gray-300, #d1d5db)'}`,
+                                  background: isSelected
+                                    ? 'linear-gradient(135deg, rgba(223, 138, 51, 0.15), rgba(189, 93, 56, 0.15))'
+                                    : (isOutOfStock ? 'var(--gray-100, #f3f4f6)' : 'white'),
+                                  color: isSelected
+                                    ? 'var(--brand-primary, #DF8A33)'
+                                    : (isOutOfStock ? 'var(--gray-400, #9ca3af)' : 'var(--text-main, #111827)'),
+                                  fontWeight: isSelected ? 800 : 600,
+                                  cursor: isOutOfStock ? 'not-allowed' : 'pointer',
+                                  fontSize: '0.85rem',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.35rem',
+                                  position: 'relative',
+                                  textDecoration: isOutOfStock ? 'line-through' : 'none',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                <span>{v.value}</span>
+                                {v.price_delta !== 0 && (
+                                  <span style={{ fontSize: '0.72rem', opacity: 0.85, fontWeight: 700 }}>
+                                    {v.price_delta > 0 ? `+${formatPrice(v.price_delta)}` : formatPrice(v.price_delta)}
+                                  </span>
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              </div>
-            )}
+              )}
 
             {effectiveStock > 0 && (
               <div style={{ marginBottom: '1rem' }}>

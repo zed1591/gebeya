@@ -75,20 +75,20 @@ export default function Cart() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               {items.map(item => (
-                <div key={item.id} style={{ display: 'flex', gap: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--gray-100)' }}>
+                <div key={item.id} className="cart-item-row" style={{ display: 'flex', gap: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--gray-100)' }}>
                    
                    {/* Checkbox & Image */}
                    <div style={{ display: 'flex', gap: '1rem', flexShrink: 0 }}>
                      <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)', marginTop: '0.5rem', width: '16px', height: '16px' }} />
-                      <Link to={`/product/${item.product_id}`} style={{ width: '140px', height: '140px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                      <Link to={`/product/${item.product_id}`} className="cart-item-image-wrapper" style={{ width: '140px', height: '140px', background: 'var(--surface-tertiary)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
                         <ImageWithFallback src={item.product?.image_url} alt={item.product?.name || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                       </Link>
                    </div>
 
                    {/* Details */}
-                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                       <Link to={`/product/${item.product_id}`}>
+                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                       <Link to={`/product/${item.product_id}`} style={{ textDecoration: 'none', flex: '1 1 200px' }}>
                         <h3 className="line-clamp-2" style={{ fontWeight: 600, fontSize: '1.125rem', color: 'var(--gray-900)', lineHeight: 1.4, marginBottom: '0.25rem' }}>
                             {item.product?.name}
                           </h3>
@@ -115,7 +115,7 @@ export default function Cart() {
                          </span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 'auto' }}>
+                      <div className="cart-item-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: 'auto', flexWrap: 'wrap' }}>
                         <select 
                           value={item.quantity}
                           onChange={e => updateQuantity(item.id, Number(e.target.value))}
@@ -127,16 +127,16 @@ export default function Cart() {
                           )) : null}
                         </select>
                        
-                       <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                       <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('delete')}</button>
-                       <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
-                       <button onClick={() => handleSaveForLater(item.product_id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('saveForLater')}</button>
-                        <div style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                       <div className="cart-divider" style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                       <button onClick={() => removeFromCart(item.id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer', background: 'none', border: 'none', padding: '0.25rem' }}>{t('delete')}</button>
+                       <div className="cart-divider" style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
+                       <button onClick={() => handleSaveForLater(item.product_id)} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer', background: 'none', border: 'none', padding: '0.25rem' }}>{t('saveForLater')}</button>
+                        <div className="cart-divider" style={{ width: '1px', height: '16px', background: 'var(--gray-300)' }} />
                          <button onClick={() => {
                            const shareData = { title: item.product?.name || 'Product', text: t('shareText'), url: window.location.origin + '/product/' + item.product_id }
                            if (navigator.share) { navigator.share(shareData).catch(() => {}) } else { navigator.clipboard.writeText(shareData.url).then(() => showToast('success', t('linkCopied'))) }
-                         }} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer' }}>{t('share')}</button>
-                     </div>
+                         }} style={{ color: 'var(--brand-primary-700)', fontSize: '0.8125rem', cursor: 'pointer', background: 'none', border: 'none', padding: '0.25rem' }}>{t('share')}</button>
+                      </div>
                    </div>
                 </div>
               ))}

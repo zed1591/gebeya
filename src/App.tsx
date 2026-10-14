@@ -9,6 +9,7 @@ import { CurrencyProvider } from './lib/currency'
 import ErrorBoundary from './components/ErrorBoundary'
 import Header from './components/Header'
 import Footer from './components/Footer'
+import MobileBottomNav from './components/MobileBottomNav'
 import BackToTop from './components/BackToTop'
 import { Link } from 'react-router-dom'
 
@@ -103,6 +104,7 @@ export default function App() {
                      </Suspense>
                    </main>
                     <Footer />
+                    <MobileBottomNav />
                     <BackToTop />
                   </div>
                  </CurrencyProvider>

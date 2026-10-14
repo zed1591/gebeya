@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Truck, RefreshCw, CheckCircle2, ShieldCheck, Zap, Shield, HeadphonesIcon, Star } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Truck, RefreshCw, CheckCircle2, ShieldCheck, Zap, Shield, HeadphonesIcon, Star, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
@@ -41,6 +41,15 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
   const [preferredCategoryIds, setPreferredCategoryIds] = useState<string[]>([])
   const [preferencesLoaded, setPreferencesLoaded] = useState(false)
+  const navigate = useNavigate()
+  const [mobileSearch, setMobileSearch] = useState('')
+
+  const handleMobileSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (mobileSearch.trim()) {
+      navigate(`/products?search=${encodeURIComponent(mobileSearch.trim())}`)
+    }
+  }
 
   const productIds = useMemo(() => products.map(p => p.id), [products])
   const { ratings } = useProductRatings(productIds)
@@ -169,7 +178,56 @@ export default function Home() {
   }, [diverseProducts, recommendedProducts])
 
   return (
-    <div>
+    <div className="home-page-wrapper">
+      {/* Mobile-Only Search & Quick Category Discovery */}
+      <div className="mobile-home-search-bar">
+        <div className="container">
+          <form onSubmit={handleMobileSearch} className="mobile-search-form">
+            <Search size={18} className="mobile-search-icon" />
+            <input
+              type="text"
+              value={mobileSearch}
+              onChange={e => setMobileSearch(e.target.value)}
+              placeholder={language === 'am' ? 'ምርቶችን ይፈልጉ (ቡና፣ የሀበሻ ልብስ...)' : 'Search products (Coffee, Shemma, Crafts...)'}
+              className="mobile-search-input"
+            />
+            {mobileSearch && (
+              <button type="button" onClick={() => setMobileSearch('')} className="mobile-search-clear">
+                <X size={16} />
+              </button>
+            )}
+          </form>
+
+          {/* Quick Category Discovery Pills */}
+          <div className="mobile-category-pills">
+            <Link to="/products" className="mobile-pill mobile-pill--active">
+              <span>🔥 {t('allProducts') || 'All'}</span>
+            </Link>
+            <Link to="/categories/coffee" className="mobile-pill">
+              <span>☕ {language === 'am' ? 'ቡና' : 'Coffee'}</span>
+            </Link>
+            <Link to="/categories/traditional%20clothing" className="mobile-pill">
+              <span>👗 {language === 'am' ? 'የሀበሻ ልብስ' : 'Clothing'}</span>
+            </Link>
+            <Link to="/categories/handicrafts" className="mobile-pill">
+              <span>🏺 {language === 'am' ? 'እደ-ጥበብ' : 'Crafts'}</span>
+            </Link>
+            <Link to="/categories/spices%20%26%20food" className="mobile-pill">
+              <span>🌶️ {language === 'am' ? 'ቅመማቅመም' : 'Spices'}</span>
+            </Link>
+            <Link to="/categories/leather%20goods" className="mobile-pill">
+              <span>👞 {language === 'am' ? 'ቆዳ' : 'Leather'}</span>
+            </Link>
+            <Link to="/bestsellers" className="mobile-pill">
+              <span>✨ {t('bestsellers') || 'Bestsellers'}</span>
+            </Link>
+            <Link to="/bundles" className="mobile-pill">
+              <span>🏷️ {t('bundles') || 'Bundles'}</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* Hero Section */}
       <section className="hero-section">
         <div className="container">

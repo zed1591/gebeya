@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User } from 'lucide-react'
-import { useState } from 'react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft } from 'lucide-react'
+import { useState, useEffect } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
 import type { Language } from '../lib/i18n'
@@ -8,6 +8,12 @@ import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
 import logoImg from '../images/logo-emblem.png'
+
+const PORTAL_URL = (import.meta as any).env?.VITE_PORTAL_URL || (
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? 'http://localhost:5173'
+    : 'https://mudayhub.com'
+)
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -19,6 +25,23 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
 
+  // Auto-close mobile drawer on route navigation
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [location.pathname])
+
+  // Prevent background scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [mobileMenuOpen])
+
   const navLinks = [
     { to: '/', label: t('home') },
     { to: '/products', label: t('allProducts') },
@@ -29,9 +52,9 @@ export default function Header() {
   ]
 
   return (
-    <header className="header-main" style={{ height: '64px', display: 'flex', alignItems: 'center' }}>
-      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'nowrap', width: '100%', height: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'nowrap', flex: '1 1 auto', minWidth: 0 }}>
+    <header className="header-main">
+      <div className="container header-inner" style={{ height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'nowrap', width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'nowrap', flex: '1 1 auto', minWidth: 0 }}>
           <Link to="/" className="brand-logo" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
             <img
               src={logoImg}
@@ -62,7 +85,7 @@ export default function Header() {
             </div>
           </Link>
 
-          <nav className="primary-nav" style={{ display: 'flex', flexWrap: 'nowrap', gap: '0.25rem', alignItems: 'center', whiteSpace: 'nowrap' }}>
+          <nav className="primary-nav">
             {navLinks.map(link => {
               const isActive = location.pathname === link.to
               return (
@@ -90,74 +113,73 @@ export default function Header() {
 
         <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'nowrap', flexShrink: 0 }}>
           {isAuthenticated && (
-            <>
-              <Link
-                to="/wishlist"
-                className="header-icon-btn"
-                title={t('wishlist')}
-                aria-label={t('wishlist')}
-                style={{
-                  color: 'var(--text-main)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--surface-tertiary)',
-                  border: '1px solid var(--border-light)',
-                  transition: 'background 0.2s'
-                }}
-              >
-                <Heart size={18} />
-              </Link>
-
-              <Link
-                to="/cart"
-                className="header-icon-btn"
-                title={t('cart')}
-                aria-label={t('cart')}
-                style={{
-                  color: 'var(--text-main)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--surface-tertiary)',
-                  border: '1px solid var(--border-light)',
-                  position: 'relative',
-                  transition: 'background 0.2s'
-                }}
-              >
-                <ShoppingCart size={18} />
-                {itemCount > 0 && (
-                  <span style={{
-                    position: 'absolute',
-                    top: '-3px',
-                    right: '-3px',
-                    background: '#DF8A33',
-                    color: 'white',
-                    fontSize: '0.625rem',
-                    fontWeight: 800,
-                    minWidth: '18px',
-                    height: '18px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0 4px',
-                    border: '1.5px solid var(--bg-card)'
-                  }}>
-                    {itemCount}
-                  </span>
-                )}
-              </Link>
-            </>
+            <Link
+              to="/wishlist"
+              className="header-icon-btn header-wishlist-btn"
+              title={t('wishlist')}
+              aria-label={t('wishlist')}
+              style={{
+                color: 'var(--text-main)',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '36px',
+                height: '36px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--surface-tertiary)',
+                border: '1px solid var(--border-light)',
+                transition: 'background 0.2s'
+              }}
+            >
+              <Heart size={18} />
+            </Link>
           )}
+
+          {/* Cart button always visible for all visitors */}
+          <Link
+            to="/cart"
+            className="header-icon-btn header-cart-btn"
+            title={t('cart')}
+            aria-label={t('cart')}
+            style={{
+              color: 'var(--text-main)',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--surface-tertiary)',
+              border: '1px solid var(--border-light)',
+              position: 'relative',
+              transition: 'background 0.2s'
+            }}
+          >
+            <ShoppingCart size={18} />
+            {itemCount > 0 && (
+              <span style={{
+                position: 'absolute',
+                top: '-3px',
+                right: '-3px',
+                background: '#DF8A33',
+                color: 'white',
+                fontSize: '0.625rem',
+                fontWeight: 800,
+                minWidth: '18px',
+                height: '18px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0 4px',
+                border: '1.5px solid var(--bg-card)'
+              }}>
+                {itemCount}
+              </span>
+            )}
+          </Link>
 
           <select
             value={language}
@@ -248,7 +270,7 @@ export default function Header() {
                 }}
               >
                 <User size={15} />
-                <span>{t('myAccount')}</span>
+                <span className="header-account-text">{t('myAccount')}</span>
               </Link>
 
               {isAdmin && (
@@ -302,6 +324,7 @@ export default function Header() {
             <Link
               to="/auth"
               className="header-account-btn"
+              title={t('signIn')}
               style={{
                 height: '36px',
                 padding: '0 0.85rem',
@@ -319,13 +342,40 @@ export default function Header() {
               }}
             >
               <User size={15} />
-              <span>{t('signIn')}</span>
+              <span className="header-account-text">{t('signIn')}</span>
             </Link>
           )}
 
+          {/* MudayHub Ecosystem Return Link */}
+          <a
+            href={PORTAL_URL}
+            className="header-portal-link"
+            title={language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ ይመለሱ' : 'Return to MudayHub Main Portal'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              color: 'var(--text-main)',
+              textDecoration: 'none',
+              padding: '0 0.65rem',
+              height: '36px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--surface-tertiary)',
+              border: '1px solid var(--border-light)',
+              transition: 'background 0.2s',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <ArrowLeft size={15} style={{ color: '#DF8A33' }} />
+            <span className="header-portal-text">{language === 'am' ? 'ዋና ገጽ' : 'MudayHub'}</span>
+          </a>
+
           <button
             className="mobile-menu-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => setMobileMenuOpen(prev => !prev)}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             style={{ color: 'var(--text-main)', border: 'none', background: 'transparent', padding: '0.5rem', cursor: 'pointer' }}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -334,8 +384,67 @@ export default function Header() {
       </div>
 
       {mobileMenuOpen && (
-        <div style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '1rem 0', animation: 'fadeInDown 0.2s ease' }}>
-          <div className="container" style={{ marginBottom: '1rem' }}>
+        <>
+          <div
+            className="mobile-menu-backdrop"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu backdrop"
+          />
+          <div className="mobile-menu-drawer" style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '0.75rem 0 2rem', animation: 'fadeInDown 0.2s ease' }}>
+            {/* Top Close Header */}
+            <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)' }}>MudayHub Gebeya</span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>ማውጫ</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  padding: '0.4rem 0.75rem',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-sm)',
+                  color: 'var(--text-main)',
+                  fontWeight: 700,
+                  fontSize: '0.825rem',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={16} />
+                <span>Close</span>
+              </button>
+            </div>
+
+            {/* MudayHub Portal Return Button */}
+            <div className="container" style={{ marginBottom: '0.75rem' }}>
+              <a
+                href={PORTAL_URL}
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  padding: '0.75rem 1rem',
+                  borderRadius: 'var(--radius-md)',
+                  fontWeight: 700,
+                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.15), rgba(189, 93, 56, 0.18))',
+                  color: 'var(--brand-primary, #DF8A33)',
+                  border: '1.5px solid rgba(223, 138, 51, 0.35)',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  fontSize: '0.9rem'
+                }}
+              >
+                <ArrowLeft size={18} />
+                <span>{language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ (Main Portal)' : '← Return to MudayHub Main Portal'}</span>
+              </a>
+            </div>
+
+            <div className="container" style={{ marginBottom: '1rem' }}>
             <div style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
               <input
                 type="text"
@@ -399,19 +508,22 @@ export default function Header() {
             >
               <span>{t('sellOnMudayHubBtn')}</span>
             </Link>
-            {isAuthenticated && (
+
+            {/* Cart link available for all users */}
+            <Link to="/cart" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <ShoppingCart size={18} />
+                <span>{t('cart')}</span>
+              </span>
+              {itemCount > 0 && (
+                <span style={{ background: 'var(--brand-accent)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '100px' }}>
+                  {itemCount}
+                </span>
+              )}
+            </Link>
+
+            {isAuthenticated ? (
               <>
-                <Link to="/cart" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <ShoppingCart size={18} />
-                    <span>{t('cart')}</span>
-                  </span>
-                  {itemCount > 0 && (
-                    <span style={{ background: 'var(--brand-accent)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '100px' }}>
-                      {itemCount}
-                    </span>
-                  )}
-                </Link>
                 <Link to="/wishlist" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 500, color: 'var(--text-main)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Heart size={18} />
                   <span>{t('wishlist')}</span>
@@ -444,10 +556,31 @@ export default function Header() {
                   <span>{t('signOut')}</span>
                 </button>
               </>
+            ) : (
+              <Link
+                to="/auth"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius-sm)',
+                  fontWeight: 700,
+                  color: 'white',
+                  background: 'var(--brand-primary)',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  marginTop: '0.5rem'
+                }}
+              >
+                <User size={18} />
+                <span>{t('signIn')} / {t('register')}</span>
+              </Link>
             )}
             
             {/* Mobile Preferences (Language, Currency, Theme) */}
-            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--gray-200)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
               <select
                 value={language}
                 onChange={e => setLanguage(e.target.value as Language)}
@@ -456,9 +589,9 @@ export default function Header() {
                   flex: '1 1 120px',
                   padding: '0.5rem 0.75rem',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'var(--gray-100)',
-                  border: '1px solid var(--gray-300)',
-                  color: 'var(--gray-800)',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-main)',
                   fontWeight: 600,
                   fontSize: '0.875rem'
                 }}
@@ -476,9 +609,9 @@ export default function Header() {
                   flex: '1 1 90px',
                   padding: '0.5rem 0.75rem',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'var(--gray-100)',
-                  border: '1px solid var(--gray-300)',
-                  color: 'var(--gray-800)',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-main)',
                   fontWeight: 600,
                   fontSize: '0.875rem'
                 }}
@@ -494,9 +627,9 @@ export default function Header() {
                 style={{
                   padding: '0.5rem 0.75rem',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'var(--gray-100)',
-                  border: '1px solid var(--gray-300)',
-                  color: 'var(--gray-800)',
+                  background: 'var(--surface-tertiary)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-main)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -511,6 +644,7 @@ export default function Header() {
             </div>
           </nav>
         </div>
+        </>
       )}
     </header>
   )

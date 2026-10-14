@@ -435,7 +435,7 @@ export default function Checkout() {
               </div>
 
               {activeStep === 1 ? (
-                <div style={{ marginTop: '1.5rem', paddingLeft: '2rem', maxWidth: '450px' }}>
+                <div className="checkout-step-content" style={{ marginTop: '1.5rem', maxWidth: '450px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <div>
                        <label style={{ display: 'block', fontWeight: 700, fontSize: '0.875rem', marginBottom: '0.25rem' }}>{t('fullNameLabel')}</label>
@@ -519,7 +519,7 @@ export default function Checkout() {
                   </div>
                 </div>
               ) : activeStep > 1 && (
-                <div style={{ paddingLeft: '2rem', marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
+                <div className="checkout-step-content" style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
                   <p><strong>{formData.fullName}</strong> ({formData.phone})</p>
                   <p>{formData.city}{formData.city === 'Addis Ababa' ? `, ${formData.subCity}` : ''}{formData.woreda ? `, Woreda ${formData.woreda}` : ''}</p>
                   <p style={{ color: 'var(--brand-primary-700)' }}>Landmark: {formData.landmark || 'None specified'}</p>
@@ -538,7 +538,7 @@ export default function Checkout() {
               </div>
 
               {activeStep === 2 && (
-                <div style={{ marginTop: '1.5rem', paddingLeft: '2rem' }}>
+                <div className="checkout-step-content" style={{ marginTop: '1.5rem' }}>
                   <div style={{ border: '1px solid var(--gray-300)', borderRadius: '8px', overflow: 'hidden' }}>
                     {paymentOptions.map((opt, idx) => (
                       <div key={opt.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderBottom: idx !== paymentOptions.length - 1 ? '1px solid var(--gray-200)' : 'none', background: paymentMethod === opt.id ? 'var(--brand-primary-50)' : 'white', cursor: 'pointer' }} onClick={() => setPaymentMethod(opt.id)}>
@@ -598,7 +598,7 @@ export default function Checkout() {
                 </div>
               )}
               {activeStep > 2 && (
-                <div style={{ paddingLeft: '2rem', marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
+                <div className="checkout-step-content" style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--gray-900)' }}>
                   <p style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     {paymentMethod === 'cod' ? <CreditCard size={16} /> : <Smartphone size={16} />} 
                     {paymentOptions.find(p => p.id === paymentMethod)?.name}
@@ -616,7 +616,7 @@ export default function Checkout() {
               </div>
 
               {activeStep === 3 && (
-                <div style={{ marginTop: '1.5rem', paddingLeft: '2rem' }}>
+                <div className="checkout-step-content" style={{ marginTop: '1.5rem' }}>
                   <div style={{ border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '1rem', marginBottom: '1.5rem' }}>
                      <div style={{ color: 'var(--success-700)', fontWeight: 700, fontSize: '1.125rem', marginBottom: '0.25rem' }}>
                        {t('deliveryTomorrow')}
@@ -640,8 +640,8 @@ export default function Checkout() {
                     </div>
                   </div>
                   
-                  <div style={{ background: 'var(--gray-50)', border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                     <button onClick={handleSubmit} disabled={loading} className="btn-accent" style={{ padding: '0.5rem 1.5rem', width: '200px', display: 'flex', justifyContent: 'center', cursor: 'pointer' }}>
+                  <div className="checkout-place-order-banner" style={{ background: 'var(--gray-50)', border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                     <button onClick={handleSubmit} disabled={loading} className="btn-accent checkout-submit-btn" style={{ padding: '0.65rem 1.5rem', display: 'flex', justifyContent: 'center', cursor: 'pointer' }}>
                        {loading ? <Loader2 size={20} className="spin" /> : t('placeYourOrder')}
                      </button>
                      <div style={{ textAlign: 'right' }}>

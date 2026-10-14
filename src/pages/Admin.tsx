@@ -5,13 +5,13 @@ import {
   Eye, X, Check, Store, RefreshCw, Edit,
   AlertCircle, ShieldOff, Wallet, Loader2,
   Undo2, Bell, ChevronDown, Plus, Trash2, Search,
-  ArrowLeft, Upload, Link as LinkIcon, Image as ImageIcon
+  ArrowLeft, Upload, Link as LinkIcon, Image as ImageIcon, Video
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import ImageWithFallback from '../components/ImageWithFallback'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
-import { formatPrice } from '../lib/utils'
+import { formatPrice, getYoutubeEmbedUrl } from '../lib/utils'
 import { processPayout } from '../lib/payouts'
 import { listCoupons, upsertCoupon, deleteCoupon, isCouponValid } from '../lib/coupons'
 import { listAllRefunds, processRefund } from '../lib/refunds'
@@ -51,6 +51,15 @@ const NAV_GROUPS: { label: string; tabs: TabType[] }[] = [
   { label: 'Commerce', tabs: ['orders', 'discounts', 'coupons', 'payouts', 'refunds'] },
   { label: 'People', tabs: ['vendors', 'users', 'support'] },
 ]
+
+type EditableVariant = {
+  id: string
+  name: string
+  value: string
+  price_delta: number
+  stock: number
+  sku?: string | null
+}
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
@@ -140,6 +149,8 @@ export default function Admin() {
   const [uploadingProductImage, setUploadingProductImage] = useState(false)
   const [isCustomCategory, setIsCustomCategory] = useState(false)
   const [customCategoryName, setCustomCategoryName] = useState('')
+  const [adminProductVariants, setAdminProductVariants] = useState<EditableVariant[]>([])
+  const [adminVariantPresetTab, setAdminVariantPresetTab] = useState<'auto' | 'clothing' | 'shoes' | 'food' | 'custom'>('auto')
   const productFileInputRef = useRef<HTMLInputElement>(null)
 
   // Category Management State
@@ -164,6 +175,8 @@ export default function Admin() {
   }, [user, authLoading])
 
   const handleOpenNewProduct = () => {
+    setAdminProductVariants([])
+    setAdminVariantPresetTab('auto')
     setEditingProduct({
       name: '',
       description: '',
@@ -172,6 +185,7 @@ export default function Admin() {
       stock: 10,
       category_id: categories[0]?.id || '',
       image_url: '',
+      video_url: '',
       status: 'active'
     })
     setIsCustomCategory(false)
@@ -180,17 +194,71 @@ export default function Admin() {
   }
 
   const handleOpenEditProduct = (product: Product) => {
-    setEditingProduct(product)
+    setEditingProduct({
+      ...product,
+      video_url: (product as any).video_url || ''
+    })
+    setAdminProductVariants([])
+    setAdminVariantPresetTab('auto')
     setIsCustomCategory(false)
     setCustomCategoryName('')
     setImageUploadMode(product.image_url ? 'url' : 'file')
+
+    // Fetch product variants
+    supabase
+      .from('product_variants')
+      .select('*')
+      .eq('product_id', product.id)
+      .order('created_at')
+      .then(({ data }) => {
+        setAdminProductVariants((data || []) as EditableVariant[])
+      })
   }
 
   const handleCloseProductEditor = () => {
     setEditingProduct(null)
+    setAdminProductVariants([])
     setIsCustomCategory(false)
     setCustomCategoryName('')
     setImageUploadMode('file')
+  }
+
+  const updateAdminVariant = (index: number, field: keyof EditableVariant, value: string) => {
+    setAdminProductVariants(prev => prev.map((variant, currentIndex) => {
+      if (currentIndex !== index) return variant
+      if (field === 'stock' || field === 'price_delta') return { ...variant, [field]: Number(value) || 0 }
+      return { ...variant, [field]: value }
+    }))
+  }
+
+  const addAdminVariant = () => {
+    setAdminProductVariants(prev => [...prev, { id: crypto.randomUUID(), name: '', value: '', price_delta: 0, stock: Number(editingProduct?.stock) || 10, sku: '' }])
+  }
+
+  const addAdminPresetVariant = (name: string, value: string) => {
+    const existing = adminProductVariants.find(v => v.name.toLowerCase() === name.toLowerCase() && v.value.toLowerCase() === value.toLowerCase())
+    if (existing) {
+      setAdminProductVariants(prev => prev.filter(v => v.id !== existing.id))
+      return
+    }
+    const defaultStock = Number(editingProduct?.stock) || 10
+    setAdminProductVariants(prev => [...prev, { id: crypto.randomUUID(), name, value, price_delta: 0, stock: defaultStock, sku: '' }])
+  }
+
+  const addAdminBatchVariants = (name: string, values: string[]) => {
+    const defaultStock = Number(editingProduct?.stock) || 10
+    setAdminProductVariants(prev => {
+      const existingVals = new Set(prev.filter(v => v.name.toLowerCase() === name.toLowerCase()).map(v => v.value.toLowerCase()))
+      const toAdd = values.filter(val => !existingVals.has(val.toLowerCase())).map(val => ({
+        id: crypto.randomUUID(),
+        name,
+        value: val,
+        price_delta: 0,
+        stock: defaultStock,
+        sku: ''
+      }))
+      return [...prev, ...toAdd]
+    })
   }
 
   const handleProductLocalFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -293,23 +361,54 @@ export default function Admin() {
         compare_at_price: Number(editingProduct.compare_at_price) || 0,
         stock: Number(editingProduct.stock) || 0,
         category_id: finalCategoryId,
-        image_url: editingProduct.image_url?.trim() || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=800'
+        image_url: editingProduct.image_url?.trim() || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=800',
+        video_url: editingProduct.video_url?.trim() || null
       }
 
+      let productId = editingProduct.id
       if (editingProduct.id) {
         const { error } = await supabase.from('products').update(payload).eq('id', editingProduct.id)
         if (error) throw error
         await logAudit(user?.id, 'update_product', 'products', editingProduct.id, payload)
         showToast('success', 'Product updated successfully')
       } else {
-        const { error } = await supabase.from('products').insert({
+        const { data: newProd, error } = await supabase.from('products').insert({
           ...payload,
           created_at: new Date().toISOString()
-        })
+        }).select().single()
         if (error) throw error
+        if (newProd) productId = newProd.id
         await logAudit(user?.id, 'create_product', 'products', 'new', payload)
         showToast('success', 'Product created successfully')
       }
+
+      // Save product variants
+      if (productId) {
+        const { data: existing } = await supabase.from('product_variants').select('id').eq('product_id', productId)
+        const validVariants = adminProductVariants.filter(v => v.name.trim() && v.value.trim())
+        const variantIds = new Set(validVariants.map(v => v.id))
+        const removedIds = (existing || []).map(v => v.id).filter(id => !variantIds.has(id))
+        if (removedIds.length > 0) {
+          await supabase.from('product_variants').delete().in('id', removedIds)
+        }
+        await Promise.all(validVariants.map(async variant => {
+          const varPayload = {
+            product_id: productId,
+            name: variant.name.trim(),
+            value: variant.value.trim(),
+            price_delta: variant.price_delta,
+            stock: variant.stock,
+            sku: variant.sku || null
+          }
+          const exists = (existing || []).some(c => c.id === variant.id)
+          if (exists) {
+            await supabase.from('product_variants').update(varPayload).eq('id', variant.id).eq('product_id', productId)
+          } else {
+            await supabase.from('product_variants').insert(varPayload)
+          }
+        }))
+      }
+
       handleCloseProductEditor()
       fetchData()
     } catch (err: any) {
@@ -1312,6 +1411,282 @@ export default function Admin() {
                           />
                         </div>
                       </div>
+                    </div>
+
+                    {/* Options & Variants Card */}
+                    <div style={{
+                      background: 'var(--bg-card, #ffffff)',
+                      border: '1px solid var(--border-color, var(--gray-200))',
+                      borderRadius: 'var(--radius-lg, 12px)',
+                      padding: '1.5rem'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.75rem' }}>
+                        <div>
+                          <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 0.25rem 0', color: 'var(--text-main, #111827)' }}>
+                            Options & Product Variants (መጠኖችና አማራጮች)
+                          </h3>
+                          <small style={{ color: 'var(--gray-500)' }}>
+                            Add clothing sizes (S, M, L, XL), shoe numbers (38-45), packaging weights, or custom options.
+                          </small>
+                        </div>
+                        <button type="button" onClick={addAdminVariant} style={{ padding: '0.45rem 0.75rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '6px', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                          <Plus size={14} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} /> Custom option
+                        </button>
+                      </div>
+
+                      {/* Category-aware preset variant selector */}
+                      {(() => {
+                        const selCat = categories.find(c => c.id === editingProduct.category_id)
+                        const catName = (selCat?.name || '').toLowerCase()
+                        const autoType = /shoe|ጫማ|footwear|sneaker|boot|sandal/i.test(catName)
+                          ? 'shoes'
+                          : /coffee|spice|food|grain|teff|honey|ምግብ|ቡና/i.test(catName)
+                          ? 'food'
+                          : 'clothing'
+                        const activePreset = adminVariantPresetTab === 'auto' ? autoType : adminVariantPresetTab
+
+                        const clothingSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Free Size']
+                        const shoeNumbers = ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46']
+                        const packageWeights = ['250g', '500g', '1kg', '2kg', '5kg']
+
+                        return (
+                          <div style={{ background: 'var(--gray-50, #f9fafb)', border: '1px solid var(--gray-200)', borderRadius: '8px', padding: '0.75rem', marginBottom: '0.85rem' }}>
+                            <div style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => setAdminVariantPresetTab('clothing')}
+                                style={{
+                                  padding: '0.3rem 0.65rem',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  background: activePreset === 'clothing' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  color: activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  fontWeight: 700,
+                                  fontSize: '0.78rem',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                👕 Clothing Sizes (የልብስ መጠን)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAdminVariantPresetTab('shoes')}
+                                style={{
+                                  padding: '0.3rem 0.65rem',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  background: activePreset === 'shoes' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  color: activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  fontWeight: 700,
+                                  fontSize: '0.78rem',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                👟 Shoe Numbers (የጫማ ቁጥር)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAdminVariantPresetTab('food')}
+                                style={{
+                                  padding: '0.3rem 0.65rem',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  background: activePreset === 'food' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  color: activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  fontWeight: 700,
+                                  fontSize: '0.78rem',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                ☕ Weights / Packages (ክብደት)
+                              </button>
+                            </div>
+
+                            {/* Quick preset chips */}
+                            {activePreset === 'clothing' && (
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle clothing sizes:</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addAdminBatchVariants('Size', ['S', 'M', 'L', 'XL', '2XL'])}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                  >
+                                    + Add Standard (S, M, L, XL, 2XL)
+                                  </button>
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                  {clothingSizes.map(sz => {
+                                    const isAdded = adminProductVariants.some(v => v.name.toLowerCase() === 'size' && v.value.toLowerCase() === sz.toLowerCase())
+                                    return (
+                                      <button
+                                        key={sz}
+                                        type="button"
+                                        onClick={() => addAdminPresetVariant('Size', sz)}
+                                        style={{
+                                          padding: '0.3rem 0.55rem',
+                                          borderRadius: '6px',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          color: isAdded ? 'white' : 'var(--gray-700)',
+                                          fontWeight: 700,
+                                          fontSize: '0.78rem',
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        {sz} {isAdded ? '✓' : '+'}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {activePreset === 'shoes' && (
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle shoe numbers:</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addAdminBatchVariants('Shoe Size', ['39', '40', '41', '42', '43', '44'])}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                  >
+                                    + Add Popular (39-44)
+                                  </button>
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                  {shoeNumbers.map(num => {
+                                    const isAdded = adminProductVariants.some(v => v.name.toLowerCase() === 'shoe size' && v.value === num)
+                                    return (
+                                      <button
+                                        key={num}
+                                        type="button"
+                                        onClick={() => addAdminPresetVariant('Shoe Size', num)}
+                                        style={{
+                                          padding: '0.3rem 0.55rem',
+                                          borderRadius: '6px',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          color: isAdded ? 'white' : 'var(--gray-700)',
+                                          fontWeight: 700,
+                                          fontSize: '0.78rem',
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        {num} {isAdded ? '✓' : '+'}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {activePreset === 'food' && (
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gray-600)' }}>Click to toggle package weights:</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addAdminBatchVariants('Weight', ['250g', '500g', '1kg'])}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                  >
+                                    + Add Standard (250g, 500g, 1kg)
+                                  </button>
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                  {packageWeights.map(wt => {
+                                    const isAdded = adminProductVariants.some(v => v.name.toLowerCase() === 'weight' && v.value.toLowerCase() === wt.toLowerCase())
+                                    return (
+                                      <button
+                                        key={wt}
+                                        type="button"
+                                        onClick={() => addAdminPresetVariant('Weight', wt)}
+                                        style={{
+                                          padding: '0.3rem 0.55rem',
+                                          borderRadius: '6px',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          color: isAdded ? 'white' : 'var(--gray-700)',
+                                          fontWeight: 700,
+                                          fontSize: '0.78rem',
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        {wt} {isAdded ? '✓' : '+'}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
+
+                      {adminProductVariants.length > 0 && (
+                        <div style={{ display: 'grid', gap: '0.5rem' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.85fr 0.8fr auto', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gray-500)', padding: '0 0.2rem' }}>
+                            <span>Option Type</span>
+                            <span>Value / Size</span>
+                            <span>Price ± (ETB)</span>
+                            <span>Stock</span>
+                            <span></span>
+                          </div>
+                          {adminProductVariants.map((variant, index) => (
+                            <div key={variant.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.85fr 0.8fr auto', gap: '0.4rem', alignItems: 'center' }}>
+                              <input aria-label="Option name" value={variant.name} onChange={e => updateAdminVariant(index, 'name', e.target.value)} placeholder="Size" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                              <input aria-label="Option value" value={variant.value} onChange={e => updateAdminVariant(index, 'value', e.target.value)} placeholder="XL" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                              <input aria-label="Price adjustment" type="number" value={variant.price_delta} onChange={e => updateAdminVariant(index, 'price_delta', e.target.value)} placeholder="0" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                              <input aria-label="Variant stock" type="number" min="0" value={variant.stock} onChange={e => updateAdminVariant(index, 'stock', e.target.value)} placeholder="Stock" style={{ minWidth: 0, padding: '0.55rem', border: '1px solid var(--gray-200)', borderRadius: '6px', fontSize: '0.85rem' }} />
+                              <button type="button" onClick={() => setAdminProductVariants(prev => prev.filter((_, currentIndex) => currentIndex !== index))} aria-label={`Remove ${variant.name || 'option'}`} style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', border: '1px solid var(--gray-200)', borderRadius: '6px', color: 'var(--error-600)', background: 'white', cursor: 'pointer' }}><X size={16} /></button>
+                            </div>
+                          ))}
+                          <small style={{ color: 'var(--gray-500)', fontSize: '0.75rem' }}>Price adjustment is added to the base price (e.g. +100 for XL or larger shoe); set 0 for standard price.</small>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Product Video URL Card */}
+                    <div style={{
+                      background: 'var(--bg-card, #ffffff)',
+                      border: '1px solid var(--border-color, var(--gray-200))',
+                      borderRadius: 'var(--radius-lg, 12px)',
+                      padding: '1.5rem'
+                    }}>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 0.5rem 0', color: 'var(--text-main, #111827)' }}>
+                        <Video size={16} style={{ display: 'inline', marginRight: '0.4rem', verticalAlign: 'middle', color: '#DF8A33' }} />
+                        Product Video URL (optional / አማራጭ ቪዲዮ)
+                      </h3>
+                      <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.75rem', color: 'var(--gray-500)' }}>
+                        Paste a YouTube video link or direct MP4/WebM video URL demonstrating this product.
+                      </p>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <input
+                          type="url"
+                          value={editingProduct.video_url || ''}
+                          onChange={e => setEditingProduct({ ...editingProduct, video_url: e.target.value })}
+                          style={inputStyle}
+                          placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
+                        />
+                        {editingProduct.video_url && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct({ ...editingProduct, video_url: '' })}
+                            style={{ padding: '0 0.75rem', background: 'var(--gray-100)', border: '1px solid var(--gray-200)', borderRadius: '6px', color: 'var(--gray-600)', cursor: 'pointer' }}
+                            title="Clear video URL"
+                          >
+                            <X size={16} />
+                          </button>
+                        )}
+                      </div>
+                      {editingProduct.video_url && (
+                        <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--success-700, #15803d)' }}>
+                          <span>✓ Video link attached</span>
+                          {getYoutubeEmbedUrl(editingProduct.video_url) && (
+                            <span style={{ color: 'var(--gray-500)' }}>(YouTube ready for embed)</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
