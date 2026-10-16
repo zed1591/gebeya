@@ -1,358 +1,44 @@
-# Gebeya Marketplace - Deployment Guide
+# Deployment
 
-## 🚀 Live Application Links
+## Frontend
 
-### **LIVE DEMO**
-**Website**: https://gebeya-marketplace.vercel.app  
-**Status**: Currently in development  
+1. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the hosting provider.
+2. Add only public contact and social URLs that the organization has verified: `VITE_PUBLIC_CONTACT_ADDRESS`, `VITE_PUBLIC_CONTACT_PHONE`, `VITE_PUBLIC_CONTACT_EMAIL`, `VITE_LINKEDIN_LINK`, and `VITE_TELEGRAM_LINK`.
+3. Build with `npm run build` and deploy `dist/`. Configure SPA fallback routing to `index.html`.
+4. Serve over HTTPS and set restrictive security headers for CSP, HSTS, frame protection, MIME sniffing, and referrer policy.
 
-### **Local Development**
-**URL**: http://localhost:5173  
-**Command**: `npm run dev`
+Do not configure secrets with `VITE_`: these values are public in the generated bundle.
 
----
+## Supabase
 
-## 📋 Prerequisites
+1. Verify the target project and apply all files in `supabase/migrations/` using the Supabase CLI.
+2. Provision the first `super_admin` as the project owner using the procedure in [README.md](README.md#first-administrator). Do not create a shared/default admin login.
+3. Configure Auth email confirmation, password recovery URL allowlists, rate limits, and production redirect URLs in the Supabase dashboard.
+4. Configure database backups and monitor Auth, Edge Function, and database logs without logging credentials or full payment payloads.
 
-- Node.js 16+ installed
-- npm or yarn package manager
-- Supabase account with project created
-- Git for version control
+## Mobile money payments
 
----
+Deploy the two Edge Functions only after the merchant has provider credentials and a verified production callback URL:
 
-## 🔧 Installation & Setup
-
-### 1. Clone Repository
-```bash
-git clone <repository-url>
-cd gebeya-marketplace
+```sh
+supabase functions deploy process-payment
+supabase functions deploy payment-webhook
 ```
 
-### 2. Install Dependencies
-```bash
-npm install
+Set these Edge Function secrets in the Supabase project:
+
+```sh
+supabase secrets set ARIFPAY_API_KEY=... ARIFPAY_API_URL=... ARIFPAY_WEBHOOK_SECRET=... PUBLIC_APP_URL=https://your-domain.example ALLOWED_ORIGINS=https://your-domain.example
 ```
 
-### 3. Environment Variables
-Create `.env.local` file:
-```
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_KEY=your_supabase_anon_key
-```
+Use the provider URL issued for this merchant. Generate `ARIFPAY_WEBHOOK_SECRET` with a cryptographically secure random generator and use the same secret for both functions. The secret is passed only on the callback URL over HTTPS; avoid logging query strings in the hosting and edge logs. A payment is pending until the callback token, nonce, status, and amount all match its server-side payment record.
 
-Get these from Supabase project settings → API
+The provider documents an asynchronous callback and transaction states; validate the exact sandbox and production payloads with the merchant account before launch. Card payments are unavailable; do not collect card data in the app.
 
-### 4. Start Development Server
-```bash
-npm run dev
-```
+## Release checks
 
-Visit http://localhost:5173
-
----
-
-## 📦 Build for Production
-
-### Build
-```bash
-npm run build
-```
-
-Output goes to `dist/` folder
-
-### Preview Production Build
-```bash
-npm run preview
-```
-
----
-
-## ☁️ Deploy to Vercel
-
-### Option 1: Via Git (Recommended)
-1. Push code to GitHub
-2. Go to https://vercel.com
-3. Connect GitHub repository
-4. Add environment variables in Settings → Environment Variables
-5. Deploy button will appear
-
-### Option 2: CLI Deployment
-```bash
-npm install -g vercel
-vercel login
-vercel
-```
-
-### Option 3: Manual Upload
-```bash
-npm run build
-# Upload dist/ folder to Vercel or Netlify
-```
-
----
-
-## 🌐 Custom Domain
-
-1. Go to Vercel project settings
-2. Add domain under Domains section
-3. Update DNS records (see Vercel instructions)
-4. Wait for SSL certificate (usually instant)
-
----
-
-## 📊 Database Setup
-
-### 1. Supabase Project Setup
-
-**Create tables via SQL or UI**:
-
-All migrations are in `supabase/migrations/` folder.
-
-Run in Supabase SQL editor:
-```sql
--- Migrations auto-run if using Supabase CLI
--- Otherwise copy migration files and run manually
-```
-
-### 2. Apply Migrations
-```bash
-supabase db push
-```
-
-Or manually run SQL from `supabase/migrations/*.sql`
-
-### 3. Configure RLS Policies
-All policies are in migration files
-
----
-
-## 🔑 Environment Configuration
-
-### Development
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_KEY=eyJhbGc...
-```
-
-### Production
-Same as development but use production Supabase project
-
-### Testing
-Use separate test project to avoid data pollution
-
----
-
-## 🧪 Testing Checklist
-
-### Core Flow Testing
-- [ ] Browse products without login
-- [ ] Search for products
-- [ ] Filter by category
-- [ ] View product details
-- [ ] Sign up new account
-- [ ] Add to cart
-- [ ] Checkout process
-- [ ] Order confirmation page shows
-- [ ] Can track order
-- [ ] View vendor shop
-
-### Admin Testing
-- [ ] Admin login
-- [ ] View dashboard stats
-- [ ] Add new product
-- [ ] Edit product
-- [ ] Delete product
-- [ ] Update order status
-- [ ] Approve/reject vendors
-
-### Vendor Testing
-- [ ] Vendor application
-- [ ] Vendor dashboard
-- [ ] Add vendor product
-- [ ] View vendor shop page
-- [ ] See sales stats
-
-### Mobile Testing
-- [ ] Navigation responsive
-- [ ] Products load correctly
-- [ ] Checkout works on mobile
-- [ ] Readable on small screens
-- [ ] Touch interactions work
-
----
-
-## 🔒 Security Checklist
-
-### Before Production
-- [ ] Environment variables set correctly
-- [ ] Supabase RLS policies enabled
-- [ ] Auth tokens stored securely
-- [ ] No sensitive data in logs
-- [ ] HTTPS enabled
-- [ ] CORS configured properly
-- [ ] Rate limiting configured
-- [ ] Error messages sanitized
-
-### Ongoing
-- [ ] Regular security audits
-- [ ] Dependency updates
-- [ ] Log monitoring
-- [ ] Database backups
-- [ ] SSL certificates renewed
-
----
-
-## 📈 Performance Optimization
-
-### Current Status
-- ✅ Lazy loading for images (implemented with error boundaries)
-- ✅ Code splitting (Vite automatic)
-- ✅ Minification (production build)
-- ❌ Need: Image CDN optimization
-- ❌ Need: Database query caching
-- ❌ Need: Service worker for offline
-
-### Recommendations
-1. Use Cloudinary for image optimization
-2. Add Redis caching for product listings
-3. Implement service worker for PWA
-4. Use compression middleware
-
----
-
-## 🚨 Monitoring & Alerts
-
-### Tools
-- Vercel Analytics (built-in)
-- Supabase monitoring
-- Sentry for error tracking (optional)
-- Google Analytics (optional)
-
-### Setup Error Tracking (Optional)
-```bash
-npm install @sentry/react @sentry/tracing
-```
-
-```tsx
-import * as Sentry from "@sentry/react";
-
-Sentry.init({
-  dsn: "your-sentry-dsn",
-  environment: "production"
-});
-```
-
----
-
-## 📱 Mobile App (Future)
-
-Would require:
-1. React Native or Flutter rebuild
-2. Separate API endpoints
-3. App store deployment
-4. Push notifications setup
-
-Current web app is mobile responsive.
-
----
-
-## 🆘 Troubleshooting
-
-### Issue: Images not loading
-**Solution**: 
-- Check internet connection
-- Verify Supabase CORS settings
-- Use image CDN URL directly
-
-### Issue: Auth fails
-**Solution**:
-- Clear browser cache
-- Check Supabase URL/Key
-- Verify email in Supabase users table
-
-### Issue: Orders not appearing
-**Solution**:
-- Check user ID matches
-- Verify order_items inserted
-- Check database connection
-
-### Issue: Slow performance
-**Solution**:
-- Check network requests in DevTools
-- Verify database indexes
-- Consider caching strategy
-- Optimize image sizes
-
----
-
-## 📞 Support & Contact
-
-### Documentation
-- Supabase: https://supabase.com/docs
-- React: https://react.dev
-- Vite: https://vitejs.dev
-
-### Issues
-Report bugs on GitHub Issues
-
-### Feature Requests
-Create discussion on GitHub
-
----
-
-## 🎯 Deployment Timeline
-
-### Week 1: Testing
-- Internal testing
-- Bug fixes
-- Performance optimization
-
-### Week 2: Beta
-- Limited user beta
-- User feedback
-- Final improvements
-
-### Week 3: Launch
-- Full production deployment
-- Marketing launch
-- Monitoring active
-
----
-
-## ✅ Pre-Launch Checklist
-
-- [ ] All tests passing
-- [ ] No console errors
-- [ ] Mobile responsive verified
-- [ ] Database backups automated
-- [ ] Monitoring configured
-- [ ] Error tracking active
-- [ ] SSL certificate valid
-- [ ] DNS configured
-- [ ] Email service ready
-- [ ] Support documentation prepared
-- [ ] Team trained on support
-- [ ] Marketing ready
-
----
-
-## 🔄 Post-Launch Monitoring
-
-1. **First 24 Hours**: Monitor all user activities
-2. **Week 1**: Check error rates and performance
-3. **Ongoing**: Daily checks of key metrics
-
-### Key Metrics to Track
-- Page load time
-- Error rate
-- Order completion rate
-- User signup rate
-- Vendor approval rate
-- Support ticket volume
-
----
-
-**Last Updated**: June 22, 2026
-**Version**: 1.0
-**Status**: Ready for Deployment
+- Confirm migrations and RLS policies are applied in the production project.
+- Confirm no admin account or credentials are embedded in source, docs, or build output.
+- Confirm payment configuration is complete, or leave mobile money disabled by omitting the Edge Function secrets.
+- Check the site at narrow mobile widths and desktop widths, including the theme switch, keyboard navigation, and safe-area bottom navigation.
+- Verify Auth recovery links and production redirects before inviting customers.

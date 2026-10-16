@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Loader2, CreditCard, Smartphone, Building, Lock, AlertCircle, Phone, Globe } from 'lucide-react'
+import { Check, Loader2, CreditCard, Smartphone, Building, Lock, AlertCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { validators } from '../lib/validation'
 import { useLanguage } from '../hooks/useLanguage'
 import { formatPrice } from '../lib/utils'
-import { PAYMENT_LABELS, completePaymentForOrder } from '../lib/payments'
+import { PAYMENT_LABELS } from '../lib/payments'
 import type { PaymentMethod } from '../lib/payments'
 import { sendEmail, orderConfirmationEmail, sendNotification } from '../lib/email'
 import { sendOrderSmsConfirmation } from '../lib/sms'
@@ -48,10 +48,6 @@ export default function Checkout() {
     subCity: 'Bole',
     landmark: '',
     woreda: '',
-    cardName: '',
-    cardNumber: '',
-    cardExpiry: '',
-    cardCvc: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [stockError, setStockError] = useState<string | null>(null)
@@ -181,17 +177,10 @@ export default function Checkout() {
           amount: checkout.total,
           paymentMethod,
         })
-        if (mobileRes.ok && mobileRes.transactionId) {
-          finalPaymentRef = mobileRes.transactionId
-          finalPaymentStatus = 'completed'
-          setMobilePaymentData(mobileRes)
-        }
-      } else if (paymentMethod === 'card') {
-        // International Diaspora Card payment (via Chapa / Stripe gateway)
-        const cardRef = `DIASPORA-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`
-        await completePaymentForOrder(checkout.orderId, cardRef)
-        finalPaymentRef = cardRef
-        finalPaymentStatus = 'completed'
+        if (!mobileRes.ok) throw new Error(mobileRes.error || mobileRes.message)
+        finalPaymentRef = mobileRes.transactionId || mobileRes.sessionId || finalPaymentRef
+        finalPaymentStatus = mobileRes.status
+        setMobilePaymentData(mobileRes)
       }
 
       setPaymentRef(finalPaymentRef)
@@ -209,22 +198,25 @@ export default function Checkout() {
         console.warn('Order confirmation email failed:', e)
       }
       try {
-        await sendNotification(user.id, 'Order confirmed', `Order #${order.id.slice(0, 8)} for ${formatPrice(checkout.total)}.`)
+        const confirmed = finalPaymentStatus === 'completed' || finalPaymentStatus === 'cod'
+        await sendNotification(user.id, confirmed ? 'Order confirmed' : 'Order awaiting payment', `Order #${order.id.slice(0, 8)} for ${formatPrice(checkout.total)}.`)
       } catch (e) {
         console.warn('Order notification failed:', e)
       }
 
       // 8) Phone-First SMS Confirmation (Critical for Ethiopian deliveries)
-      try {
-        await sendOrderSmsConfirmation({
-          phone: formData.phone,
-          orderId: checkout.orderId,
-          total: checkout.total,
-          customerName: formData.fullName,
-          deliveryLandmark: formData.landmark || formData.subCity,
-        })
-      } catch (e) {
-        console.warn('Order SMS notification failed:', e)
+      if (finalPaymentStatus === 'completed' || finalPaymentStatus === 'cod') {
+        try {
+          await sendOrderSmsConfirmation({
+            phone: formData.phone,
+            orderId: checkout.orderId,
+            total: checkout.total,
+            customerName: formData.fullName,
+            deliveryLandmark: formData.landmark || formData.subCity,
+          })
+        } catch (e) {
+          console.warn('Order SMS notification failed:', e)
+        }
       }
 
       await clearCart()
@@ -259,7 +251,6 @@ export default function Checkout() {
     { id: 'telebirr' as PaymentMethod, name: 'Telebirr', icon: Smartphone, desc: 'ArifPay USSD Direct Transfer (*127#)' },
     { id: 'cbebirr' as PaymentMethod, name: 'CBE Birr', icon: Building, desc: 'CBE Birr App & Shortcode 847' },
     { id: 'mpesa' as PaymentMethod, name: 'M-PESA', icon: Smartphone, desc: 'Safaricom M-PESA (*8060#)' },
-    { id: 'card' as PaymentMethod, name: 'International Card (Diaspora / Visa / MC)', icon: Globe, desc: 'Pay in USD for relatives in Ethiopia (Visa, Mastercard via Chapa/Stripe)' },
     { id: 'cod' as PaymentMethod, name: 'Cash on Delivery (COD)', icon: CreditCard, desc: 'Pay with cash upon delivery' }
   ]
 
@@ -272,38 +263,17 @@ export default function Checkout() {
           <div style={{ width: '64px', height: '64px', background: 'var(--success-100)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
             <Check size={32} color="var(--success-600)" />
           </div>
-          <h1 style={{ color: 'var(--success-700)', fontSize: '1.5rem', marginBottom: '1rem' }}>{t('orderPlacedThanks')}</h1>
-          <p style={{ color: 'var(--gray-900)', fontSize: '1.125rem', marginBottom: '0.5rem' }}>{t('confirmationEmail')}</p>
-
-          {/* Local Ethiopian Phone-First SMS Confirmation Banner */}
-          <div style={{
-            background: '#eff6ff',
-            border: '1.5px solid #93c5fd',
-            borderRadius: '12px',
-            padding: '1rem 1.25rem',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            textAlign: 'left'
-          }}>
-            <div style={{ background: '#2563eb', color: 'white', borderRadius: '8px', padding: '6px', display: 'flex' }}>
-              <Phone size={18} />
-            </div>
-            <div>
-              <strong style={{ display: 'block', fontSize: '0.875rem', color: '#1e40af' }}>
-                Instant SMS Confirmation Dispatched
-              </strong>
-              <span style={{ fontSize: '0.8125rem', color: '#1e3a8a' }}>
-                Order reference sent to <strong>{formData.phone}</strong>. Our motorcycle courier will call you before delivery{formData.landmark ? ` near ${formData.landmark}` : ''}.
-              </span>
-            </div>
-          </div>
+          <h1 style={{ color: paymentStatus === 'pending' ? 'var(--text-main)' : 'var(--success-700)', fontSize: '1.5rem', marginBottom: '1rem' }}>
+            {paymentStatus === 'pending' ? 'Order received — payment pending' : t('orderPlacedThanks')}
+          </h1>
+          <p style={{ color: 'var(--gray-900)', fontSize: '1.125rem', marginBottom: '0.5rem' }}>
+            {paymentStatus === 'pending' ? 'We will confirm your order when the payment provider verifies your payment.' : t('confirmationEmail')}
+          </p>
 
           {mobilePaymentData ? (
             <div style={{
-              background: '#f0fdf4',
-              border: '1.5px solid #86efac',
+              background: 'var(--bg-card)',
+              border: '1.5px solid var(--border-light)',
               borderRadius: '14px',
               padding: '1.5rem',
               marginBottom: '2rem',
@@ -311,7 +281,7 @@ export default function Checkout() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div style={{
-                  background: '#16a34a',
+                  background: 'var(--brand-primary)',
                   color: 'white',
                   borderRadius: '10px',
                   padding: '8px',
@@ -320,11 +290,11 @@ export default function Checkout() {
                   <Smartphone size={24} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#15803d' }}>
-                    {ETHIOPIAN_PROVIDERS_CONFIG[mobilePaymentData.paymentMethod]?.name || 'Mobile Money'} Payment Successful
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                    {ETHIOPIAN_PROVIDERS_CONFIG[mobilePaymentData.paymentMethod]?.name || 'Mobile Money'} payment awaiting confirmation
                   </h3>
-                  <span style={{ fontSize: '0.8rem', color: '#166534', fontWeight: 500 }}>
-                    ArifPay Direct Transfer Verified • Shortcode {ETHIOPIAN_PROVIDERS_CONFIG[mobilePaymentData.paymentMethod]?.shortCode}
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {mobilePaymentData.instructions}
                   </span>
                 </div>
               </div>
@@ -332,19 +302,19 @@ export default function Checkout() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', fontSize: '0.875rem' }}>
                 <div>
                   <span style={{ color: '#4b5563', display: 'block', fontSize: '0.75rem' }}>Transaction ID</span>
-                  <strong style={{ color: '#111827', fontFamily: 'monospace' }}>{mobilePaymentData.transactionId}</strong>
+                  <strong style={{ color: 'var(--text-main)', fontFamily: 'monospace' }}>{mobilePaymentData.transactionId || paymentRef || 'Pending'}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#4b5563', display: 'block', fontSize: '0.75rem' }}>Session UUID</span>
-                  <strong style={{ color: '#111827', fontFamily: 'monospace' }}>{mobilePaymentData.sessionId}</strong>
+                  <strong style={{ color: 'var(--text-main)', fontFamily: 'monospace' }}>{mobilePaymentData.sessionId || 'Pending'}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#4b5563', display: 'block', fontSize: '0.75rem' }}>Phone Number</span>
-                  <strong style={{ color: '#111827' }}>{formData.phone}</strong>
+                  <strong style={{ color: 'var(--text-main)' }}>{formData.phone}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#4b5563', display: 'block', fontSize: '0.75rem' }}>Paid Amount</span>
-                  <strong style={{ color: '#15803d' }}>{formatPrice(grandTotal)}</strong>
+                  <strong style={{ color: 'var(--text-main)' }}>{formatPrice(grandTotal)}</strong>
                 </div>
               </div>
             </div>
@@ -553,44 +523,6 @@ export default function Checkout() {
                       </div>
                     ))}
                   </div>
-
-                  {/* Diaspora Card Details Input */}
-                  {paymentMethod === 'card' && (
-                    <div style={{
-                      marginTop: '1.25rem',
-                      background: 'var(--gray-50)',
-                      border: '1px solid var(--gray-300)',
-                      borderRadius: '10px',
-                      padding: '1.25rem'
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                        <span style={{ fontWeight: 700, fontSize: '0.9375rem' }}>International Card Details</span>
-                        <span style={{ fontSize: '0.8125rem', background: '#dbeafe', color: '#1d4ed8', padding: '3px 8px', borderRadius: '6px', fontWeight: 600 }}>
-                          Est. ${(grandTotal / 125).toFixed(2)} USD
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Cardholder Name</label>
-                          <input type="text" placeholder="Name on card" value={formData.cardName} onChange={e => setFormData({ ...formData, cardName: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--gray-400)', background: 'white' }} />
-                        </div>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Card Number</label>
-                          <input type="text" placeholder="4000 1234 5678 9010" value={formData.cardNumber} onChange={e => setFormData({ ...formData, cardNumber: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--gray-400)', background: 'white' }} />
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>Expires</label>
-                            <input type="text" placeholder="MM/YY" value={formData.cardExpiry} onChange={e => setFormData({ ...formData, cardExpiry: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--gray-400)', background: 'white' }} />
-                          </div>
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: '0.25rem' }}>CVC</label>
-                            <input type="text" placeholder="123" value={formData.cardCvc} onChange={e => setFormData({ ...formData, cardCvc: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--gray-400)', background: 'white' }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
                    <button type="button" onClick={() => setActiveStep(3)} className="btn-accent" style={{ marginTop: '1.5rem', padding: '0.5rem 1rem', cursor: 'pointer' }}>
                      {t('useThisPaymentMethod')}

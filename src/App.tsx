@@ -33,7 +33,6 @@ const VendorShop = lazy(() => import('./pages/VendorShop'))
 const Invoice = lazy(() => import('./pages/Invoice'))
 const Bundles = lazy(() => import('./pages/Bundles'))
 const Bestsellers = lazy(() => import('./pages/Bestsellers'))
-const DebugAdmin = lazy(() => import('./pages/DebugAdmin'))
 
 function PageFallback() {
   return (
@@ -98,7 +97,6 @@ export default function App() {
                           <Route path="/bestsellers" element={<Bestsellers />} />
                           <Route path="/invoice/:id" element={<Invoice />} />
                           <Route path="/bundles" element={<Bundles />} />
-                         <Route path="/debug-admin" element={<DebugAdmin />} />
                          <Route path="*" element={<NotFound />} />
                        </Routes>
                      </Suspense>

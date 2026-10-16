@@ -9,6 +9,7 @@ import { formatPrice, formatDate, sanitizeText } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 import { requestRefund, listUserRefunds } from '../lib/refunds'
 import { createTicket, listUserTickets } from '../lib/support'
+import { validators } from '../lib/validation'
 import type { Order, OrderTracking, Notification, RefundRequest, SupportTicket } from '../types/database'
 
 type Tab = 'overview' | 'orders' | 'account' | 'support' | 'admin'
@@ -223,8 +224,9 @@ export default function Account() {
           showToast('error', 'Please enter your current password.')
           return
         }
-        if (!editValues.newPassword || editValues.newPassword.length < 6) {
-          showToast('error', 'New password must be at least 6 characters long.')
+        const passwordError = validators.password(editValues.newPassword)
+        if (passwordError) {
+          showToast('error', passwordError)
           return
         }
         if (editValues.newPassword !== editValues.confirmPassword) {
@@ -723,7 +725,7 @@ export default function Account() {
                               />
                             </div>
                             <div>
-                              <label style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>New Password (min 6 characters)</label>
+                              <label style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>New Password (12+ characters, mixed case, number, symbol)</label>
                               <input
                                 type="password"
                                 value={editValues.newPassword}

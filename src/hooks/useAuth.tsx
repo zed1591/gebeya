@@ -14,21 +14,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-export function isUserAdminRole(user: User | null): boolean {
-  if (!user) return false
-  const email = (user.email || '').toLowerCase()
-  if (
-    email === 'zemedabeje19@gmail.com' ||
-    email.includes('admin') ||
-    email.includes('zemed') ||
-    user.user_metadata?.role === 'admin' ||
-    user.app_metadata?.role === 'admin'
-  ) {
-    return true
-  }
-  return false
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -37,96 +22,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true
+    let authEventSeen = false
+    let activeUserId: string | null = null
     let timeoutId: ReturnType<typeof setTimeout>
 
-    const validateSession = async (session: Session | null) => {
-      if (!session?.user) {
-        if (mounted) {
-          setSession(null)
-          setUser(null)
-          setIsAdmin(false)
-          setLoading(false)
-        }
-        return
+    const loadUserRecords = async (currentUser: User) => {
+      // Defer database calls until after onAuthStateChange returns. Supabase
+      // auth calls made inside that callback can deadlock its internal lock.
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', currentUser.id)
+        .maybeSingle()
+
+      if (!profile && mounted && activeUserId === currentUser.id) {
+        const fullName = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'User'
+        await supabase.from('profiles').upsert({ id: currentUser.id, full_name: fullName }, { onConflict: 'id' })
       }
 
-      if (mounted) {
-        setSession(session)
-        setUser(session.user)
-        if (isUserAdminRole(session.user)) {
-          setIsAdmin(true)
-        }
-        setLoading(false)
+      const { data: adminRecord, error } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', currentUser.id)
+        .maybeSingle()
+      if (mounted && activeUserId === currentUser.id) setIsAdmin(!error && !!adminRecord)
+    }
+
+    const applySession = (nextSession: Session | null) => {
+      activeUserId = nextSession?.user.id ?? null
+      setSession(nextSession)
+      setUser(nextSession?.user ?? null)
+      setIsAdmin(false)
+      setLoading(false)
+      if (nextSession?.user) {
+        const userSnapshot = nextSession.user
+        setTimeout(() => { void loadUserRecords(userSnapshot) }, 0)
       }
     }
 
-    // Don't validate immediately, let getSession handle it
-    timeoutId = setTimeout(() => {
-      if (mounted && loading) {
-        setLoading(false)
-      }
-    }, 10000)
+    timeoutId = setTimeout(() => { if (mounted) setLoading(false) }, 10_000)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authEventSeen = true
+      clearTimeout(timeoutId)
+      applySession(nextSession)
+    })
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted) {
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      if (mounted && !authEventSeen) {
         clearTimeout(timeoutId)
-        validateSession(session)
+        applySession(currentSession)
       }
     }).catch(() => {
       if (mounted) {
         clearTimeout(timeoutId)
         setLoading(false)
-      }
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (mounted) {
-        await validateSession(session)
-
-        if (session?.user) {
-          try {
-            const { data: existingProfile } = await supabase
-              .from('profiles')
-              .select('id')
-              .eq('id', session.user.id)
-              .single()
-
-            if (!existingProfile) {
-              const fullName = session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'
-              await supabase.from('profiles').upsert({
-                id: session.user.id,
-                full_name: fullName
-              }, { onConflict: 'id' })
-            }
-          } catch (err) {
-            console.error('Profile check/creation failed:', err)
-          }
-
-          if (isUserAdminRole(session.user)) {
-            if (mounted) setIsAdmin(true)
-            try {
-              await supabase.from('admin_users').upsert({
-                user_id: session.user.id,
-                role: 'admin'
-              }, { onConflict: 'user_id' })
-            } catch {
-              // ignore
-            }
-          } else {
-            try {
-              const { data: adminData } = await supabase
-                .from('admin_users')
-                .select('user_id')
-                .eq('user_id', session.user.id)
-                .maybeSingle()
-              if (mounted) setIsAdmin(!!adminData)
-            } catch {
-              if (mounted) setIsAdmin(false)
-            }
-          }
-        } else if (mounted) {
-          setIsAdmin(false)
-        }
       }
     })
 
@@ -140,7 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     setLoading(true)
     try {
-      // FIX: Remove withTimeout - let Supabase client handle timeouts (60s configured)
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       return { error }
     } catch (err) {
@@ -153,17 +101,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, fullName: string, phone?: string) => {
     setLoading(true)
     try {
-      // FIX: Remove withTimeout - let Supabase client handle timeouts (60s configured)
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: { full_name: fullName, phone: phone || '' },
-          emailRedirectTo: window.location.origin
-        }
+          emailRedirectTo: window.location.origin,
+        },
       })
-      if (error) return { error }
-
       return { error }
     } catch (err) {
       return { error: err instanceof Error ? err : new Error('Network error') }
@@ -176,10 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await Promise.race([
         supabase.auth.signOut(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Sign out timeout')), 2500))
-      ]).catch((err) => {
-        console.warn('Supabase auth.signOut warning:', err)
-      })
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Sign out timeout')), 2500)),
+      ]).catch(err => console.warn('Supabase auth.signOut warning:', err))
     } catch (err) {
       console.warn('SignOut error ignored to ensure client state is cleared:', err)
     } finally {
@@ -189,22 +132,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const key = localStorage.key(i)
-          if (key && (key.startsWith('sb-') || key.includes('supabase.auth.token'))) {
-            localStorage.removeItem(key)
-          }
+          if (key && (key.startsWith('sb-') || key.includes('supabase.auth.token'))) localStorage.removeItem(key)
         }
-      } catch (e) {
-        console.warn('Failed to clear local storage:', e)
+      } catch (err) {
+        console.warn('Failed to clear local storage:', err)
       }
       window.location.href = '/'
     }
   }
 
-  return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, signIn, signUp, signOut }}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={{ user, session, loading, isAdmin, signIn, signUp, signOut }}>{children}</AuthContext.Provider>
 }
 
 const defaultAuthContext: AuthContextType = {
@@ -214,11 +151,10 @@ const defaultAuthContext: AuthContextType = {
   isAdmin: false,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null }),
-  signOut: async () => {}
+  signOut: async () => {},
 }
 
 export function useAuth() {
   const context = useContext(AuthContext)
   return context ?? defaultAuthContext
 }
-

@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
-import { MapPin, Mail, Phone, Globe, MessageCircle } from 'lucide-react'
+import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
 import logoImg from '../images/logo-emblem.png'
-
-const paymentMethods = ['Telebirr', 'CBE Birr', 'M-PESA', 'Cash on Delivery']
 
 export default function Footer() {
   const { t } = useLanguage()
@@ -15,13 +13,7 @@ export default function Footer() {
     { label: t('handicraftsLink'), to: '/categories/handicrafts' },
     { label: t('spicesFoodLink'), to: '/categories/spices' },
   ]
-  const makeMoneyLinks = [
-    { label: t('sellOnMudayHub'), to: '/become-vendor' },
-    { label: t('sellUnderAccelerator'), to: '/become-vendor' },
-    { label: t('protectBuildBrand'), to: '/become-vendor' },
-    { label: t('globalSelling'), to: '/become-vendor' },
-    { label: t('becomeAffiliate'), to: '/become-vendor' },
-  ]
+  const makeMoneyLinks = [{ label: t('sellOnMudayHub'), to: '/become-vendor' }]
   const helpLinks = [
     { label: t('myAccount'), to: '/account' },
     { label: t('yourOrders'), to: '/account?tab=orders' },
@@ -32,29 +24,6 @@ export default function Footer() {
 
   return (
     <footer className="site-footer">
-      {/* ── Newsletter ── */}
-      <div className="footer-newsletter">
-        <div className="container">
-          <div className="footer-newsletter-inner">
-            <div className="footer-newsletter-copy">
-              <h3>{t('footerExclusiveDeals')}</h3>
-              <p>{t('footerSubscribeDesc')}</p>
-            </div>
-            <div className="footer-newsletter-form">
-              <input
-                type="email"
-                placeholder={t('enterEmailAddress')}
-                className="footer-email-input"
-                aria-label="Email address for newsletter"
-              />
-              <button className="btn-primary" style={{ padding: '0.75rem 1.5rem', fontWeight: 700 }}>
-                {t('subscribe')}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* ── Main Grid ── */}
       <div className="container">
         <div className="footer-grid" style={{ marginBottom: '3rem' }}>
@@ -66,7 +35,7 @@ export default function Footer() {
               <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.2px', fontFamily: 'var(--font-display)' }}>
-                    <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: '#FFFFFF' }}>Hub</span>
+                    <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: 'var(--footer-heading)' }}>Hub</span>
                   </span>
                   <span style={{
                     fontSize: '0.66rem',
@@ -76,14 +45,14 @@ export default function Footer() {
                     padding: '0.15rem 0.5rem',
                     borderRadius: '100px',
                     background: 'rgba(223, 138, 51, 0.25)',
-                    color: '#F1C58F',
+                    color: 'var(--brand-amber-600)',
                     border: '1px solid rgba(223, 138, 51, 0.45)',
                     lineHeight: 1.3
                   }}>
                     Marketplace
                   </span>
                 </div>
-                <span style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ &bull; ገበያ</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--footer-secondary)', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ &bull; ገበያ</span>
               </div>
             </div>
             <p className="footer-brand-desc">
@@ -91,24 +60,15 @@ export default function Footer() {
               We connect local artisans, roasters, and verified vendors with customers seeking authentic Ethiopian products.
             </p>
 
-            <div className="footer-contact">
-              <div className="footer-contact-item">
-                <MapPin size={16} color="var(--brand-primary)" />
-                Bole Sub-city, Addis Ababa, Ethiopia
-              </div>
-              <div className="footer-contact-item">
-                <Phone size={16} color="var(--brand-primary)" />
-                +251 911 234 567
-              </div>
-              <div className="footer-contact-item">
-                <Mail size={16} color="var(--brand-primary)" />
-                support@mudayhub.com
-              </div>
-            </div>
+            {(import.meta.env.VITE_PUBLIC_CONTACT_ADDRESS || import.meta.env.VITE_PUBLIC_CONTACT_PHONE || import.meta.env.VITE_PUBLIC_CONTACT_EMAIL) && <div className="footer-contact">
+              {import.meta.env.VITE_PUBLIC_CONTACT_ADDRESS && <div className="footer-contact-item"><MapPin size={16} color="var(--brand-primary)" />{import.meta.env.VITE_PUBLIC_CONTACT_ADDRESS}</div>}
+              {import.meta.env.VITE_PUBLIC_CONTACT_PHONE && <div className="footer-contact-item"><Phone size={16} color="var(--brand-primary)" />{import.meta.env.VITE_PUBLIC_CONTACT_PHONE}</div>}
+              {import.meta.env.VITE_PUBLIC_CONTACT_EMAIL && <div className="footer-contact-item"><Mail size={16} color="var(--brand-primary)" /><a href={`mailto:${import.meta.env.VITE_PUBLIC_CONTACT_EMAIL}`}>{import.meta.env.VITE_PUBLIC_CONTACT_EMAIL}</a></div>}
+            </div>}
 
             <div className="footer-socials">
-              <a
-                href={import.meta.env.VITE_LINKEDIN_LINK?.trim() || 'https://www.linkedin.com/company/mudayhub'}
+              {import.meta.env.VITE_LINKEDIN_LINK?.trim() && <a
+                href={import.meta.env.VITE_LINKEDIN_LINK.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social-btn"
@@ -120,9 +80,9 @@ export default function Footer() {
                   <rect x="2" y="9" width="4" height="12" />
                   <circle cx="4" cy="4" r="2" />
                 </svg>
-              </a>
-              <a
-                href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
+              </a>}
+              {import.meta.env.VITE_TELEGRAM_LINK?.trim() && <a
+                href={import.meta.env.VITE_TELEGRAM_LINK.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social-btn"
@@ -130,10 +90,7 @@ export default function Footer() {
                 title="Join our Telegram Community"
               >
                 <MessageCircle size={16} />
-              </a>
-              <a href="#" className="footer-social-btn" aria-label="Website" title="MudayHub Marketplace">
-                <Globe size={16} />
-              </a>
+              </a>}
             </div>
           </div>
 
@@ -169,19 +126,6 @@ export default function Footer() {
         </div>
 
         {/* ── Bottom Bar ── */}
-        <div className="footer-bottom">
-          <div className="footer-payments">
-            <span className="footer-payments-label">{t('securePaymentsLabel')}</span>
-            {paymentMethods.map(method => (
-              <span key={method} className="footer-payment-badge">{method}</span>
-            ))}
-          </div>
-          <div className="footer-legal">
-            <a href="#" className="footer-legal-link">{t('conditionsOfUse')}</a>
-            <a href="#" className="footer-legal-link">{t('privacyNoticeLink')}</a>
-          </div>
-        </div>
-
         <div className="footer-copyright">
           <p>{t('footerCopyright', { year: new Date().getFullYear() })}</p>
         </div>

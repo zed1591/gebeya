@@ -16,26 +16,38 @@ export default function OrderConfirmation() {
   const { formatPrice } = useCurrency()
 
   useEffect(() => {
-    const fetchOrder = async () => {
+    let cancelled = false
+    let pollTimer: ReturnType<typeof setTimeout>
+    let itemsLoaded = false
+    const fetchOrder = async (attempt = 0) => {
       if (!id) return
 
-      const { data: orderData } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', id)
-        .single()
-
-      if (orderData) setOrder(orderData)
-
-      const { data: itemsData } = await supabase
-        .from('order_items')
-        .select('*, product:products(*)')
-        .eq('order_id', id)
-
-      if (itemsData) setOrderItems(itemsData)
-      setLoading(false)
+      try {
+        const { data: orderData } = await supabase.from('orders').select('*').eq('id', id).maybeSingle()
+        if (cancelled) return
+        if (orderData) {
+          setOrder(orderData)
+          if (!itemsLoaded) {
+            const { data: itemsData } = await supabase.from('order_items').select('*, product:products(*)').eq('order_id', id)
+            if (cancelled) return
+            if (itemsData) setOrderItems(itemsData)
+            itemsLoaded = true
+          }
+          if (orderData.payment_status === 'pending' && attempt < 12) {
+            pollTimer = setTimeout(() => void fetchOrder(attempt + 1), 5000)
+          }
+        }
+      } catch (error) {
+        console.warn('Could not refresh order confirmation status', error instanceof Error ? error.message : 'Unknown error')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    fetchOrder()
+    void fetchOrder()
+    return () => {
+      cancelled = true
+      clearTimeout(pollTimer)
+    }
   }, [id])
 
   if (loading) {
@@ -72,6 +84,7 @@ export default function OrderConfirmation() {
     cbebirr: 'CBE Birr',
     mpesa: 'M-PESA'
   }
+  const paymentConfirmed = order.payment_status === 'completed' || order.payment_status === 'cod'
 
   return (
     <div style={{ padding: '2rem 0', background: '#faf9f7', minHeight: '100vh' }}>
@@ -111,7 +124,7 @@ export default function OrderConfirmation() {
           </div>
 
           <h1 style={{ marginBottom: '0.5rem', fontSize: '1.75rem', fontWeight: 700 }}>
-            Order Confirmed!
+            {paymentConfirmed ? 'Order Confirmed!' : 'Order received — payment pending'}
           </h1>
           <p style={{
             color: 'var(--gray-500)',
@@ -147,8 +160,8 @@ export default function OrderConfirmation() {
                   1
                 </div>
                 <div style={{ textAlign: 'left' }}>
-                  <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Order Confirmed</p>
-                  <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>We received your order and confirmed payment</p>
+                  <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{paymentConfirmed ? 'Order Confirmed' : 'Awaiting payment'}</p>
+                  <p style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>{paymentConfirmed ? 'Your order and payment are confirmed.' : 'We will confirm the order after the payment provider verifies your payment.'}</p>
                 </div>
               </div>
 

@@ -1,6 +1,6 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
 import type { Language } from '../lib/i18n'
@@ -9,14 +9,14 @@ import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
 import logoImg from '../images/logo-emblem.png'
 
-const PORTAL_URL = (import.meta as any).env?.VITE_PORTAL_URL || (
-  typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? 'http://localhost:5173'
-    : 'https://mudayhub.com'
-)
+const PORTAL_URL = import.meta.env.VITE_PORTAL_URL?.trim()
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileSearch, setMobileSearch] = useState('')
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
   const { itemCount } = useCart()
   const { language, setLanguage, t } = useLanguage()
   const { user, isAdmin, signOut, loading } = useAuth()
@@ -24,6 +24,7 @@ export default function Header() {
   const { currency, setCurrencyCode } = useCurrency()
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
+  const navigate = useNavigate()
 
   // Auto-close mobile drawer on route navigation
   useEffect(() => {
@@ -33,14 +34,44 @@ export default function Header() {
   // Prevent background scroll when mobile menu is open
   useEffect(() => {
     if (mobileMenuOpen) {
+      const previousOverflow = document.body.style.overflow
       document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
+      closeButtonRef.current?.focus()
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          setMobileMenuOpen(false)
+          menuButtonRef.current?.focus()
+        } else if (event.key === 'Tab') {
+          const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          )
+          if (!focusable?.length) return
+          const first = focusable[0]
+          const last = focusable[focusable.length - 1]
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+      }
+      document.addEventListener('keydown', onKeyDown)
+      return () => {
+        document.body.style.overflow = previousOverflow
+        document.removeEventListener('keydown', onKeyDown)
+      }
     }
   }, [mobileMenuOpen])
+
+  const submitMobileSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = mobileSearch.trim()
+    if (!query) return
+    setMobileMenuOpen(false)
+    navigate(`/products?search=${encodeURIComponent(query)}`)
+  }
 
   const navLinks = [
     { to: '/', label: t('home') },
@@ -347,7 +378,7 @@ export default function Header() {
           )}
 
           {/* MudayHub Ecosystem Return Link */}
-          <a
+          {PORTAL_URL && <a
             href={PORTAL_URL}
             className="header-portal-link"
             title={language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ ይመለሱ' : 'Return to MudayHub Main Portal'}
@@ -370,12 +401,15 @@ export default function Header() {
           >
             <ArrowLeft size={15} style={{ color: '#DF8A33' }} />
             <span className="header-portal-text">{language === 'am' ? 'ዋና ገጽ' : 'MudayHub'}</span>
-          </a>
+          </a>}
 
           <button
+            ref={menuButtonRef}
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(prev => !prev)}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-drawer"
             style={{ color: 'var(--text-main)', border: 'none', background: 'transparent', padding: '0.5rem', cursor: 'pointer' }}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -385,12 +419,13 @@ export default function Header() {
 
       {mobileMenuOpen && (
         <>
-          <div
+          <button
+            type="button"
             className="mobile-menu-backdrop"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu backdrop"
+            aria-label="Close navigation menu"
           />
-          <div className="mobile-menu-drawer" style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '0.75rem 0 2rem', animation: 'fadeInDown 0.2s ease' }}>
+          <div ref={drawerRef} id="mobile-navigation-drawer" className="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '0.75rem 0 2rem', animation: 'fadeInDown 0.2s ease' }}>
             {/* Top Close Header */}
             <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -398,6 +433,7 @@ export default function Header() {
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>ማውጫ</span>
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
@@ -422,7 +458,7 @@ export default function Header() {
 
             {/* MudayHub Portal Return Button */}
             <div className="container" style={{ marginBottom: '0.75rem' }}>
-              <a
+              {PORTAL_URL && <a
                 href={PORTAL_URL}
                 onClick={() => setMobileMenuOpen(false)}
                 style={{
@@ -441,38 +477,25 @@ export default function Header() {
               >
                 <ArrowLeft size={18} />
                 <span>{language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ (Main Portal)' : '← Return to MudayHub Main Portal'}</span>
-              </a>
+              </a>}
             </div>
 
             <div className="container" style={{ marginBottom: '1rem' }}>
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
+            <form onSubmit={submitMobileSearch} role="search" style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
               <input
                 type="text"
+                value={mobileSearch}
+                onChange={event => setMobileSearch(event.target.value)}
                 placeholder="Search products..."
+                aria-label="Search products"
                 style={{ flex: 1, padding: '0.75rem 1rem', border: 'none', outline: 'none', fontSize: '0.9375rem', background: 'transparent', color: 'var(--text-main)' }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    const query = (e.target as HTMLInputElement).value
-                    if (query.trim()) {
-                      window.location.href = `/products?search=${encodeURIComponent(query)}`
-                      setMobileMenuOpen(false)
-                    }
-                  }
-                }}
               />
-              <button
-                onClick={() => {
-                  const input = document.querySelector('input[type="text"]') as HTMLInputElement
-                  if (input?.value.trim()) {
-                    window.location.href = `/products?search=${encodeURIComponent(input.value)}`
-                    setMobileMenuOpen(false)
-                  }
-                }}
-                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'white', border: 'none' }}
+              <button type="submit" aria-label="Search" disabled={!mobileSearch.trim()}
+                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'white', border: 'none', cursor: mobileSearch.trim() ? 'pointer' : 'not-allowed' }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
               </button>
-            </div>
+            </form>
           </div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }} className="container">
             {navLinks.map(item => (

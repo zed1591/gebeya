@@ -172,7 +172,7 @@ export default function Admin() {
     if (!authLoading) {
       checkAdmin()
     }
-  }, [user, authLoading])
+  }, [user, authLoading, authIsAdmin])
 
   const handleOpenNewProduct = () => {
     setAdminProductVariants([])
@@ -540,58 +540,26 @@ export default function Admin() {
       return
     }
 
-    const email = (user.email || '').toLowerCase()
-    const isByRole = (
-      email === 'zemedabeje19@gmail.com' ||
-      email.includes('admin') ||
-      email.includes('zemed') ||
-      user.user_metadata?.role === 'admin' ||
-      user.app_metadata?.role === 'admin' ||
-      authIsAdmin
-    )
-
     try {
       const { data: adminData } = await supabase
         .from('admin_users')
-        .select('*')
+        .select('user_id')
         .eq('user_id', user.id)
         .maybeSingle()
 
-      let hasAdmin = !!adminData || !!isByRole
-
-      // Bootstrap check: If admin_users has no entries, allow authenticated user to configure system
-      if (!hasAdmin) {
-        const { count, error } = await supabase
-          .from('admin_users')
-          .select('*', { count: 'exact', head: true })
-        if (!error && (count === 0 || count === null)) {
-          hasAdmin = true
-        }
-      }
+      const hasAdmin = !!adminData && authIsAdmin
 
       setIsAdmin(hasAdmin)
 
       if (hasAdmin) {
-        if (!adminData) {
-          try {
-            await supabase.from('admin_users').upsert({ user_id: user.id, role: 'admin' }, { onConflict: 'user_id' })
-          } catch {
-            // Ignore error if RLS restricts insert
-          }
-        }
         await fetchData()
       } else {
         setLoading(false)
       }
     } catch (err) {
       console.error('checkAdmin error:', err)
-      if (isByRole) {
-        setIsAdmin(true)
-        await fetchData()
-      } else {
-        setIsAdmin(false)
-        setLoading(false)
-      }
+      setIsAdmin(false)
+      setLoading(false)
     }
   }
 

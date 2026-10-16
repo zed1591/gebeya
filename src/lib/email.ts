@@ -90,6 +90,7 @@ export function orderConfirmationEmail(opts: {
   total: number
 }): EmailPayload {
   const { user, order, items, total } = opts
+  const paymentConfirmed = order.payment_status === 'completed' || order.payment_status === 'cod'
   const rows = items
     .map(i => `
       <tr>
@@ -100,12 +101,12 @@ export function orderConfirmationEmail(opts: {
 
   return {
     to: { name: user.full_name, email: user.email },
-    subject: `Order ${order.id.slice(0, 8).toUpperCase()} confirmed – MudayHub`,
+    subject: `Order ${order.id.slice(0, 8).toUpperCase()} ${paymentConfirmed ? 'confirmed' : 'received; payment pending'} – MudayHub`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#d97706;">Order confirmation</h2>
+        <h2 style="color:#d97706;">${paymentConfirmed ? 'Order confirmation' : 'Order received'}</h2>
         <p>Hi ${escapeHtml(user.full_name)},</p>
-        <p>Thanks for shopping at MudayHub. Your order <strong>#${order.id.slice(0, 8)}</strong> has been placed.</p>
+        <p>Thanks for shopping at MudayHub. Your order <strong>#${order.id.slice(0, 8)}</strong> has been placed${paymentConfirmed ? '.' : '; it will be confirmed after payment is verified.'}</p>
         <table style="width:100%;border-collapse:collapse;">
           <thead><tr><th style="text-align:left;">Item</th><th>Qty</th><th>Amount</th></tr></thead>
           <tbody>${rows}</tbody>

@@ -1,7 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://lcxdcowxmgzfjpawdamw.supabase.co'
-const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_uEQBJgqJ4SWkt5bMi2HnDQ_v7JS3LPX'
+const supabaseUrl = process.env.VITE_SUPABASE_URL
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY
+const adminEmail = process.env.ADMIN_EMAIL
+const adminPassword = process.env.ADMIN_PASSWORD
+
+if (!supabaseUrl || !supabaseKey || !adminEmail || !adminPassword) {
+  throw new Error('Set VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, ADMIN_EMAIL, and ADMIN_PASSWORD in the environment before running this maintenance script.')
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey)
 
@@ -68,17 +74,17 @@ function getReplacementUrl(name: string, categoryName?: string): string {
 }
 
 async function fixImages() {
-  console.log('Logging in as Admin...')
+  console.log('Signing into the configured maintenance account...')
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-    email: 'zemedabeje19@gmail.com',
-    password: '123456'
+    email: adminEmail,
+    password: adminPassword
   })
 
   if (authError || !authData.user) {
     console.error('Admin login failed:', authError?.message)
     process.exit(1)
   }
-  console.log('✓ Logged in as:', authData.user.email)
+  console.log('✓ Maintenance account authenticated')
 
   console.log('Fetching products...')
   const { data: products, error: pError } = await supabase

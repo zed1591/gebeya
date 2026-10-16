@@ -25,7 +25,7 @@ import { useToast } from '../hooks/useToast'
 import { checkRateLimit, recordClientAttempt, resetRateLimit } from '../lib/rateLimiter'
 import { validators } from '../lib/validation'
 
-type AuthStep = 'form' | 'preferences' | 'success' | 'forgot-password' | 'vendor-success'
+type AuthStep = 'form' | 'preferences' | 'success' | 'forgot-password' | 'reset-password' | 'vendor-success'
 
 export default function Auth() {
   const [searchParams] = useSearchParams()
@@ -44,6 +44,8 @@ export default function Auth() {
   const [error, setError] = useState('')
   const [isRateLimited, setIsRateLimited] = useState(false)
   const [success, setSuccess] = useState('')
+  const [resetPassword, setResetPassword] = useState('')
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState('')
   const [authStep, setAuthStep] = useState<AuthStep>('form')
   const [formData, setFormData] = useState({
     email: '',
@@ -67,6 +69,14 @@ export default function Auth() {
   })
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+
+  useEffect(() => {
+    if (window.location.hash.includes('type=recovery')) setAuthStep('reset-password')
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (event === 'PASSWORD_RECOVERY') setAuthStep('reset-password')
+    })
+    return () => subscription.unsubscribe()
+  }, [])
 
   // If already authenticated and done, redirect (except when viewing confirmation step)
   useEffect(() => {
@@ -125,9 +135,8 @@ export default function Auth() {
         if (formData.phone.trim() && !validators.phone(formData.phone.trim())) {
           throw new Error('Please enter a valid Ethiopian phone number (e.g. 0911... or 0711...)')
         }
-        if (formData.password.length < 6) {
-          throw new Error('Password must be at least 6 characters')
-        }
+        const passwordError = validators.password(formData.password)
+        if (passwordError) throw new Error(passwordError)
         const { error } = await signUp(email, formData.password, formData.fullName.trim(), formData.phone.trim())
         if (error) {
           recordClientAttempt(email, rateType, false)
@@ -192,9 +201,8 @@ export default function Auth() {
       if (!description || description.length < 8) {
         throw new Error('Please describe your authentic products and craft story (at least 8 characters)')
       }
-      if (vendorData.password.length < 6) {
-        throw new Error('Password must be at least 6 characters')
-      }
+      const passwordError = validators.password(vendorData.password)
+      if (passwordError) throw new Error(passwordError)
 
       const rate = await checkRateLimit(email, 'signup')
       if (!rate.allowed) {
@@ -333,6 +341,33 @@ export default function Auth() {
       setSuccess('Password reset link sent! Check your email and follow the instructions.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send reset link')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSetNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+    const passwordError = validators.password(resetPassword)
+    if (passwordError) {
+      setError(passwordError)
+      return
+    }
+    if (resetPassword !== resetPasswordConfirm) {
+      setError('The passwords do not match.')
+      return
+    }
+    setLoading(true)
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: resetPassword })
+      if (updateError) throw updateError
+      setResetPassword('')
+      setResetPasswordConfirm('')
+      setSuccess('Your password has been changed. You can continue with your account.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update your password. Request a new recovery link and try again.')
     } finally {
       setLoading(false)
     }
@@ -521,6 +556,26 @@ export default function Auth() {
   }
 
   // Forgot Password View
+  if (authStep === 'reset-password') {
+    return (
+      <div className="auth-page-wrapper">
+        <div className="auth-card-container">
+          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-main)' }}>Choose a new password</h1>
+          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Use 12 or more characters with upper and lower case letters, a number, and a symbol.</p>
+          {error && <p role="alert" style={{ color: 'var(--error-600)', marginBottom: '1rem' }}>{error}</p>}
+          {success && <p role="status" style={{ color: 'var(--success-600)', marginBottom: '1rem' }}>{success}</p>}
+          {!success ? <form onSubmit={handleSetNewPassword}>
+            <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>New password</label>
+            <input type="password" value={resetPassword} onChange={event => setResetPassword(event.target.value)} autoComplete="new-password" required minLength={12} style={{ width: '100%', padding: '0.85rem', border: '1px solid var(--border-light)', borderRadius: '10px', marginBottom: '1rem', background: 'var(--bg-card)', color: 'var(--text-main)' }} />
+            <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>Confirm new password</label>
+            <input type="password" value={resetPasswordConfirm} onChange={event => setResetPasswordConfirm(event.target.value)} autoComplete="new-password" required minLength={12} style={{ width: '100%', padding: '0.85rem', border: '1px solid var(--border-light)', borderRadius: '10px', marginBottom: '1.25rem', background: 'var(--bg-card)', color: 'var(--text-main)' }} />
+            <button type="submit" className="btn-primary" disabled={loading} style={{ width: '100%', padding: '0.9rem' }}>{loading ? 'Updating…' : 'Update password'}</button>
+          </form> : <button type="button" className="btn-primary" onClick={() => navigate('/account')} style={{ width: '100%', padding: '0.9rem' }}>Continue to account</button>}
+        </div>
+      </div>
+    )
+  }
+
   if (authStep === 'forgot-password') {
     return (
       <div className="auth-page-wrapper">
@@ -1368,8 +1423,8 @@ export default function Auth() {
                   value={vendorData.password}
                   onChange={e => setVendorData({ ...vendorData, password: e.target.value })}
                   required
-                  minLength={6}
-                  placeholder="At least 6 characters"
+                  minLength={12}
+                  placeholder="12+ characters, mixed case, number, symbol"
                   autoComplete="new-password"
                   style={{ ...inputStyle, paddingRight: '2.85rem' }}
                   onFocus={handleInputFocus}
@@ -1613,8 +1668,8 @@ export default function Auth() {
                     value={formData.password}
                     onChange={e => setFormData({ ...formData, password: e.target.value })}
                     required
-                    minLength={6}
-                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
+                    minLength={isRegister ? 12 : undefined}
+                    placeholder={isRegister ? '12+ characters, mixed case, number, symbol' : 'Enter your password'}
                     autoComplete={isRegister ? 'new-password' : 'current-password'}
                     style={{ ...inputStyle, paddingRight: '2.85rem' }}
                     onFocus={handleInputFocus}
