@@ -5,5 +5,4 @@ Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en, am
 Canonical: https://mudayhub-marketplace.onrender.com/.well-known/security.txt
 Policy: https://mudayhub-marketplace.onrender.com/about
-Acknowledgments: https://github.com/zed1591/gebeya
 Hiring: https://mudayhub-marketplace.onrender.com/become-vendor
