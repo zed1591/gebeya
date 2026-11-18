@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Disallow: /cart
+Disallow: /checkout
+Disallow: /account
+Disallow: /admin
+Disallow: /vendor-dashboard
+Disallow: /auth
+Disallow: /order-confirmation/
+Disallow: /order-tracking
+Disallow: /invoice/
+Disallow: /wishlist
+
+# XML Sitemap
+Sitemap: https://mudayhub-marketplace.onrender.com/sitemap.xml
+
+# Security Contact & Vulnerability Reporting (RFC 9116)
+# See /.well-known/security.txt

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { translateCategoryName } from '../lib/i18n'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 interface CategoryCardMeta {
@@ -155,6 +156,11 @@ export default function Categories() {
 
   return (
     <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', paddingBottom: '4rem' }}>
+      <SEO
+        title="All Categories — Authentic Ethiopian Collections | MudayHub"
+        description="Explore all categories on MudayHub Marketplace. Shop Ethiopian coffee, traditional clothing, handicrafts, spices, leather goods, and jewelry with escrow protection."
+        canonical="/categories"
+      />
       {/* Category Directory Hero Banner */}
       <div style={{
         background: 'linear-gradient(135deg, var(--brand-terracotta) 0%, var(--brand-primary) 100%)',

@@ -8,6 +8,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { requestRefund } from '../lib/refunds'
 import { sanitizeText } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Order, OrderTracking } from '../types/database'
 
 export default function OrderTrackingPage() {
@@ -100,7 +101,8 @@ export default function OrderTrackingPage() {
   if (orders.length === 0) {
     return (
       <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
-         <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{t('noOrdersFoundTracking')}</h1>
+        <SEO title="Order Tracking | MudayHub" noindex={true} />
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{t('noOrdersFoundTracking')}</h1>
          <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem' }}>{t('noActiveOrders')}</p>
          <Link to="/products"><button className="btn-accent" style={{ padding: '0.5rem 1.5rem' }}>{t('continueShoppingTracking')}</button></Link>
       </div>
@@ -120,6 +122,7 @@ export default function OrderTrackingPage() {
 
   return (
     <div style={{ padding: '2rem 0', background: 'white', minHeight: '100vh' }}>
+      <SEO title="Order Tracking | MudayHub" noindex={true} />
       <div className="container" style={{ maxWidth: '1000px' }}>
         
          <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)', marginBottom: '1rem' }}>

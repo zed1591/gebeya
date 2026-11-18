@@ -10,6 +10,7 @@ import ImageWithFallback from '../components/ImageWithFallback'
 import { requestRefund, listUserRefunds } from '../lib/refunds'
 import { createTicket, listUserTickets } from '../lib/support'
 import { validators } from '../lib/validation'
+import SEO from '../components/SEO'
 import type { Order, OrderTracking, Notification, RefundRequest, SupportTicket } from '../types/database'
 
 type Tab = 'overview' | 'orders' | 'account' | 'support' | 'admin'
@@ -274,6 +275,7 @@ export default function Account() {
 
   return (
     <div className="account-page">
+      <SEO title="My Account | MudayHub" noindex={true} />
       <div className="container">
         <div className="account-layout">
           {/* Sidebar */}

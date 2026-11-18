@@ -16,6 +16,7 @@ import { throttle } from '../lib/signing'
 import { createCheckoutOrder } from '../lib/checkout'
 import { processMobileMoneyPayment, type MobilePaymentResult, ETHIOPIAN_PROVIDERS_CONFIG } from '../lib/arifpay'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 
 const ADDIS_SUBCITIES = [
   'Bole',
@@ -259,6 +260,7 @@ export default function Checkout() {
   if (success) {
     return (
       <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', padding: '4rem 0' }}>
+        <SEO title="Order Received | MudayHub" noindex={true} />
         <div className="container" style={{ maxWidth: '640px', margin: '0 auto', background: 'white', padding: '3rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
           <div style={{ width: '64px', height: '64px', background: 'var(--success-100)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
             <Check size={32} color="var(--success-600)" />
@@ -358,6 +360,7 @@ export default function Checkout() {
 
   return (
     <div style={{ background: '#f6f6f6', minHeight: '100vh' }}>
+      <SEO title="Secure Checkout | MudayHub" noindex={true} />
       
       {/* Checkout Header */}
       <div style={{ background: 'linear-gradient(to bottom, #fafafa, #f1f1f1)', borderBottom: '1px solid #dcdcdc', padding: '1rem 0' }}>

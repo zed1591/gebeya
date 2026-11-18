@@ -9,6 +9,7 @@ import ImageWithFallback from '../components/ImageWithFallback'
 import { getVendorBalance, requestPayout, listPayouts, listVendorLedger, saveBankDetails, getBankDetails } from '../lib/payouts'
 import { formatPrice, getYoutubeEmbedUrl } from '../lib/utils'
 import { getProductImages, isProductImageUrl, MAX_PRODUCT_IMAGES } from '../lib/productImages'
+import SEO from '../components/SEO'
 import type { Vendor, Product, ProductVariant, Order, OrderItem } from '../types/database'
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
@@ -146,6 +147,7 @@ export default function VendorDashboard() {
     const isRejected = vendor.status === 'rejected'
     return (
       <div style={{ padding: '4rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
+        <SEO title="Vendor Dashboard Status | MudayHub" noindex={true} />
         {isRejected ? (
           <>
             <div style={{
@@ -599,6 +601,7 @@ export default function VendorDashboard() {
 
   return (
     <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)' }}>
+      <SEO title={`${vendor.shop_name} — Vendor Dashboard | MudayHub`} noindex={true} />
       <div className="container" style={{ padding: '2rem 0' }}>
         {/* Header */}
         <div style={{

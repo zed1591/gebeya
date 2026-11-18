@@ -7,6 +7,7 @@ import { useCurrency } from '../lib/currency'
 import { translateCategoryName } from '../lib/i18n'
 import { throttle } from '../lib/signing'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name'
@@ -182,12 +183,44 @@ export default function Products() {
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
+  const matchedCategory = useMemo(() => {
+    if (!selectedCategory) return null
+    const decoded = decodeURIComponent(selectedCategory).toLowerCase().trim()
+    return categories.find(c =>
+      c.id === selectedCategory ||
+      c.name.toLowerCase() === decoded ||
+      c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === decoded.replace(/[^a-z0-9]+/g, '-')
+    )
+  }, [selectedCategory, categories])
+
+  const categoryName = matchedCategory ? translateCategoryName(matchedCategory.name, language) : ''
+
   let titleText = t('allProducts')
   if (search) titleText = t('resultsFor', { query: search })
+  else if (categoryName) titleText = categoryName
   else if (selectedCategory) titleText = selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)
+
+  const seoTitle = matchedCategory
+    ? `${categoryName} — Ethiopian Marketplace`
+    : search
+    ? `Search: "${search}" | MudayHub Marketplace`
+    : `All Products — Authentic Ethiopian Marketplace`
+
+  const seoDesc = matchedCategory
+    ? `Shop authentic Ethiopian ${categoryName} on MudayHub. Discover premium handcrafted items with escrow payment protection and fast nationwide delivery.`
+    : `Browse authentic Ethiopian products on MudayHub. Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods.`
+
+  const seoCanonical = matchedCategory
+    ? `/categories/${encodeURIComponent(matchedCategory.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}`
+    : `/products`
 
   return (
     <div className="page-shell">
+      <SEO
+        title={seoTitle}
+        description={seoDesc}
+        canonical={seoCanonical}
+      />
       <div className="topbar">
         <div className="container topbar">
           <div>

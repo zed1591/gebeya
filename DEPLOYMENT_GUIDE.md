@@ -2,7 +2,7 @@
 
 ## Frontend
 
-1. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the hosting provider.
+1. Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_APP_URL` in the hosting provider. Set `VITE_APP_URL` to the canonical HTTPS origin where this build is deployed.
 2. Add only public contact and social URLs that the organization has verified: `VITE_PUBLIC_CONTACT_ADDRESS`, `VITE_PUBLIC_CONTACT_PHONE`, `VITE_PUBLIC_CONTACT_EMAIL`, `VITE_LINKEDIN_LINK`, and `VITE_TELEGRAM_LINK`.
 3. Build with `npm run build` and deploy `dist/`. Configure SPA fallback routing to `index.html`.
 4. Serve over HTTPS and set restrictive security headers for CSP, HSTS, frame protection, MIME sniffing, and referrer policy.
@@ -13,8 +13,9 @@ Do not configure secrets with `VITE_`: these values are public in the generated 
 
 1. Verify the target project and apply all files in `supabase/migrations/` using the Supabase CLI.
 2. Provision the first `super_admin` as the project owner using the procedure in [README.md](README.md#first-administrator). Do not create a shared/default admin login.
-3. Configure Auth email confirmation, password recovery URL allowlists, rate limits, and production redirect URLs in the Supabase dashboard.
-4. Configure database backups and monitor Auth, Edge Function, and database logs without logging credentials or full payment payloads.
+3. In Supabase Auth → URL Configuration, set Site URL to the current deployment origin and add `${VITE_APP_URL}/auth` to the allowed redirect URLs. Remove the retired `greeting-project-g9mk.bolt.host` URL from Site URL and the redirect allowlist.
+4. Keep the Reset Password email template on `{{ .ConfirmationURL }}` or make customized templates use `{{ .RedirectTo }}`. Remove any hard-coded previous Site URL from the template.
+5. Configure database backups and monitor Auth, Edge Function, and database logs without logging credentials or full payment payloads.
 
 ## Mobile money payments
 

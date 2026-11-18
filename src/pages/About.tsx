@@ -6,6 +6,7 @@ import StatCard from '../components/ui/StatCard'
 import ValueCard from '../components/ui/ValueCard'
 import SectionHeader from '../components/ui/SectionHeader'
 import Button from '../components/ui/Button'
+import SEO from '../components/SEO'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
@@ -55,6 +56,11 @@ export default function About() {
 
   return (
     <div>
+      <SEO
+        title="About MudayHub — Ethiopia's Premier Artisan & Commerce Marketplace | ሙዳይ ሀብ"
+        description="Learn about MudayHub, Ethiopia's digital commerce engine connecting authentic local artisans, coffee roasters, and weavers with customers worldwide."
+        canonical="/about"
+      />
       {/* ── Hero ── */}
       <section className="about-hero">
         <div className="container">

@@ -8,6 +8,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import { listActiveBundles, getBundleProducts, bundleTotal, type Bundle } from '../lib/bundles'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 
 export default function Bundles() {
   const { addToCart } = useCart()
@@ -46,6 +47,11 @@ export default function Bundles() {
 
   return (
     <div className="page-shell">
+      <SEO
+        title="Curated Ethiopian Gift Bundles & Sets | MudayHub | ሙዳይ ሀብ"
+        description="Save on curated Ethiopian gift sets and bundles: traditional coffee ceremony sets, Habesha spices, and cultural crafts."
+        canonical="/bundles"
+      />
       <div className="container" style={{ padding: '2rem 0' }}>
          <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('bundleDeals')}</h1>
          <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>{t('saveMoreTogether')}</p>

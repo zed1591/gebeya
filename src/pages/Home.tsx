@@ -9,6 +9,7 @@ import { translateCategoryName } from '../lib/i18n'
 import { useProductRatings } from '../hooks/useProductRatings'
 import ImageWithFallback from '../components/ImageWithFallback'
 import StarRating from '../components/StarRating'
+import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 export default function Home() {
@@ -177,8 +178,22 @@ export default function Home() {
     return pool.length > 0 ? pool.slice(0, 8) : diverseProducts.slice(0, 8)
   }, [diverseProducts, recommendedProducts])
 
+  // Prioritize categories with active in-stock products to avoid showing empty collections
+  const activeCategories = useMemo(() => {
+    return [...categories].sort((a, b) => {
+      const aCount = getProductsByCategory(a.id).length
+      const bCount = getProductsByCategory(b.id).length
+      return bCount - aCount
+    })
+  }, [categories, products])
+
   return (
     <div className="home-page-wrapper">
+      <SEO
+        title="MudayHub — The Digital Market at Your Doorstep | ሙዳይ ሀብ"
+        description="Ethiopia's premier digital marketplace. Shop authentic Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods with secure escrow payments."
+        canonical="/"
+      />
       {/* Mobile-Only Search & Quick Category Discovery */}
       <div className="mobile-home-search-bar">
         <div className="container">
@@ -378,7 +393,7 @@ export default function Home() {
             {loading ? (
               [...Array(4)].map((_, idx) => <div key={idx} className="category-preview-card skeleton" />)
             ) : (
-              categories.slice(0, 4).map(category => {
+              activeCategories.slice(0, 4).map(category => {
                 const categoryProducts = getProductsByCategory(category.id)
                 const previewProduct = categoryProducts[0]
                 const hasProducts = categoryProducts.length > 0
@@ -387,7 +402,7 @@ export default function Home() {
                 return (
                   <Link
                     key={category.id}
-                    to={'/categories/' + encodeURIComponent(category.name.toLowerCase())}
+                    to={'/categories/' + encodeURIComponent(category.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}
                     className="category-preview-card"
                   >
                     <div
@@ -403,7 +418,9 @@ export default function Home() {
                         </div>
                       )}
                       <div className="category-preview-overlay">
-                        <span className="category-preview-count">{categoryProducts.length} items</span>
+                        <span className="category-preview-count">
+                          {categoryProducts.length > 0 ? `${categoryProducts.length} items` : 'Coming Soon'}
+                        </span>
                       </div>
                     </div>
                     <div className="category-preview-copy">

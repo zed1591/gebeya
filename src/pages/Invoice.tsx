@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { formatPrice } from '../lib/utils'
+import SEO from '../components/SEO'
 import type { Order, OrderItem } from '../types/database'
 
 export default function Invoice() {
@@ -32,6 +33,7 @@ export default function Invoice() {
   if (loading) return <div className="container" style={{ padding: '3rem 0', textAlign: 'center' }}>Loading invoice…</div>
   if (!order) return (
     <div className="container" style={{ padding: '3rem 0', textAlign: 'center' }}>
+      <SEO title="Invoice Not Found | MudayHub" noindex={true} />
       <h1>Invoice not found</h1>
       <Link to="/account" className="btn-primary">Back to account</Link>
     </div>
@@ -43,6 +45,7 @@ export default function Invoice() {
 
   return (
     <div className="container" style={{ padding: '2rem 0', maxWidth: '820px' }}>
+      <SEO title={`Invoice #${order.id.slice(0, 8).toUpperCase()} | MudayHub`} noindex={true} />
       <style>{`
         @media print {
           .invoice-no-print { display: none !important; }

@@ -4,6 +4,7 @@ import { Store, MapPin, Phone, Mail, ArrowLeft, CheckCircle, AlertCircle, FileTe
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { supabase } from '../lib/supabase'
+import SEO from '../components/SEO'
 
 type VendorStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
@@ -135,6 +136,11 @@ export default function BecomeVendor() {
   if (!user) {
     return (
       <div style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <SEO
+          title="Sell on MudayHub — Vendor Registration | ሙዳይ ሀብ"
+          description="Join MudayHub as a verified vendor. Sell authentic Ethiopian coffee, handicrafts, and apparel to domestic and international buyers with zero initial listing fees."
+          canonical="/become-vendor"
+        />
         <div style={{
           textAlign: 'center',
           maxWidth: '560px',
@@ -211,6 +217,7 @@ export default function BecomeVendor() {
   if (submitted || vendorStatus === 'pending') {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <SEO title="Vendor Application Submitted | MudayHub" noindex={true} />
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
@@ -254,6 +261,7 @@ export default function BecomeVendor() {
   if (vendorStatus === 'approved') {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <SEO title="Vendor Dashboard Access | MudayHub" noindex={true} />
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
@@ -297,6 +305,7 @@ export default function BecomeVendor() {
   if (vendorStatus === 'rejected') {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <SEO title="Vendor Application Status | MudayHub" noindex={true} />
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
@@ -348,6 +357,11 @@ export default function BecomeVendor() {
 
   return (
     <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)', padding: '2rem 0' }}>
+      <SEO
+        title="Sell on MudayHub — Vendor Registration | ሙዳይ ሀብ"
+        description="Join MudayHub as a verified vendor. Sell authentic Ethiopian coffee, handicrafts, and apparel to domestic and international buyers with zero initial listing fees."
+        canonical="/become-vendor"
+      />
       <div className="container" style={{ maxWidth: '750px' }}>
          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--gray-600)' }}>
            <ArrowLeft size={20} />

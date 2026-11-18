@@ -14,6 +14,7 @@ import { getProductImages } from '../lib/productImages'
 import { validators } from '../lib/validation'
 import ImageWithFallback from '../components/ImageWithFallback'
 import StarRating from '../components/StarRating'
+import SEO from '../components/SEO'
 import type { Product, Review } from '../types/database'
 
 async function fetchProductReviews(productId: string): Promise<Review[]> {
@@ -188,20 +189,29 @@ export default function ProductDetail() {
   useEffect(() => {
     let isMounted = true
     const fetchProduct = async () => {
-      if (!id) return
+      if (!id) {
+        setLoading(false)
+        return
+      }
       setLoading(true)
 
       try {
-        // Step 1: Fetch primary product immediately and unblock page render
-        const { data } = await supabase
+        // Step 1: Fetch primary product with 5-second timeout safeguard to prevent hanging
+        const queryPromise = supabase
           .from('products')
           .select('*, category:categories(*), vendor:vendors(*)')
           .eq('id', id)
           .single()
 
+        const timeoutPromise = new Promise<{ data: any; error: any }>((_, reject) =>
+          setTimeout(() => reject(new Error('Network request timed out')), 5000)
+        )
+
+        const { data, error } = await Promise.race([queryPromise, timeoutPromise])
+
         if (!isMounted) return
 
-        if (data) {
+        if (!error && data) {
           setProduct(data)
           setSelectedImageIndex(0)
           setShowVideo(false)
@@ -248,10 +258,15 @@ export default function ProductDetail() {
             // Enhancement only
           }
         } else {
+          setProduct(null)
           setLoading(false)
         }
-      } catch {
-        if (isMounted) setLoading(false)
+      } catch (err) {
+        console.warn('Product fetch failed or timed out:', err)
+        if (isMounted) {
+          setProduct(null)
+          setLoading(false)
+        }
       }
     }
 
@@ -359,9 +374,14 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+        <SEO
+          title="Product Not Found | MudayHub Marketplace"
+          description="The requested product does not exist, has been removed, or is currently unavailable."
+          noindex={true}
+        />
         <AlertCircle size={48} color="var(--gray-400)" style={{ margin: '0 auto 1rem' }} />
-         <h1 style={{ marginBottom: '1rem', fontFamily: 'var(--font-display)' }}>{t('productNotFound')}</h1>
-         <p style={{ color: 'var(--gray-500)', marginBottom: '1.5rem' }}>{t('productNotFoundDesc')}</p>
+        <h1 style={{ marginBottom: '1rem', fontFamily: 'var(--font-display)' }}>{t('productNotFound')}</h1>
+        <p style={{ color: 'var(--gray-500)', marginBottom: '1.5rem' }}>{t('productNotFoundDesc')}</p>
         <Link to="/products"><button className="btn-primary">Browse Products</button></Link>
       </div>
     )
@@ -387,8 +407,64 @@ export default function ProductDetail() {
     ['SKU', product.sku],
   ].filter(([, value]) => Boolean(value))
 
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: productImages,
+    description: product.description,
+    sku: product.sku || product.id,
+    offers: {
+      '@type': 'Offer',
+      url: `https://mudayhub-marketplace.onrender.com/product/${product.id}`,
+      priceCurrency: 'ETB',
+      price: effectivePrice,
+      availability: effectiveStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: {
+        '@type': 'Organization',
+        name: product.vendor?.shop_name || 'MudayHub Verified Seller'
+      }
+    }
+  }
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://mudayhub-marketplace.onrender.com/'
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: product.category?.name || 'Products',
+        item: product.category
+          ? `https://mudayhub-marketplace.onrender.com/categories/${encodeURIComponent(product.category.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}`
+          : 'https://mudayhub-marketplace.onrender.com/products'
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: product.name,
+        item: `https://mudayhub-marketplace.onrender.com/product/${product.id}`
+      }
+    ]
+  }
+
   return (
     <div style={{ padding: '1rem 0 4rem', background: 'white' }}>
+      <SEO
+        title={`${product.name} — Buy Online in Ethiopia`}
+        description={`${product.description?.slice(0, 155) || product.name}. Authentic Ethiopian product on MudayHub. Buy securely with escrow protection.`}
+        canonical={`/product/${product.id}`}
+        image={selectedImage || product.image_url}
+        type="product"
+        schema={[productSchema, breadcrumbSchema]}
+      />
       {/* Breadcrumbs with Return / Back Button */}
       <div style={{ background: 'var(--surface-secondary)', borderBottom: '1px solid var(--gray-200)', marginBottom: '1.5rem' }}>
         <div className="container" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>

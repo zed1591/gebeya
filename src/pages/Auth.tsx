@@ -24,6 +24,8 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../hooks/useToast'
 import { checkRateLimit, recordClientAttempt, resetRateLimit } from '../lib/rateLimiter'
 import { validators } from '../lib/validation'
+import { getAppAuthRedirect } from '../lib/appUrl'
+import SEO from '../components/SEO'
 
 type AuthStep = 'form' | 'preferences' | 'success' | 'forgot-password' | 'reset-password' | 'vendor-success'
 
@@ -334,7 +336,7 @@ export default function Auth() {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(formData.email.trim(), {
-        redirectTo: window.location.origin + '/auth'
+        redirectTo: getAppAuthRedirect('/auth')
       })
 
       if (error) throw error
@@ -899,6 +901,7 @@ export default function Auth() {
   // Main Auth Card (Sign In / Register)
   return (
     <div className="auth-page-wrapper">
+      <SEO title="Sign In or Register | MudayHub" noindex={true} />
       <div
         className={`auth-card-container ${
           isRegister

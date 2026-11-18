@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Order, OrderItem } from '../types/database'
 
 export default function OrderConfirmation() {
@@ -62,6 +63,7 @@ export default function OrderConfirmation() {
   if (!order) {
     return (
       <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+        <SEO title="Order Not Found | MudayHub" noindex={true} />
         <h1>Order Not Found</h1>
         <Link to="/account">
           <button style={{
@@ -88,6 +90,7 @@ export default function OrderConfirmation() {
 
   return (
     <div style={{ padding: '2rem 0', background: '#faf9f7', minHeight: '100vh' }}>
+      <SEO title={`Order #${(order as any).order_number || order.id.slice(0, 8).toUpperCase()} Confirmation | MudayHub`} noindex={true} />
       <div className="container">
         <Link to="/account" style={{
           display: 'inline-flex',

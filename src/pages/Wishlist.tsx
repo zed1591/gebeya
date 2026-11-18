@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 
 export default function Wishlist() {
   const { items, loading, removeFromWishlist } = useWishlist()
@@ -52,6 +53,7 @@ export default function Wishlist() {
 
   return (
     <div style={{ padding: '2rem 0' }}>
+      <SEO title="My Wishlist | MudayHub" noindex={true} />
       <div className="container">
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '2rem' }}>
           {t('wishlist')} ({items.length})

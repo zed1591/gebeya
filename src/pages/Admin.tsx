@@ -18,6 +18,7 @@ import { listAllRefunds, processRefund } from '../lib/refunds'
 import { listAllTickets, replyTicket } from '../lib/support'
 import { listAllBundles, upsertBundle, deleteBundle } from '../lib/bundles'
 import { logAudit } from '../lib/audit'
+import SEO from '../components/SEO'
 import type { Product, Category, Order, Vendor, Coupon, RefundRequest, SupportTicket, Bundle } from '../types/database'
 
 type TabType = 'overview' | 'orders' | 'products' | 'categories' | 'vendors' | 'users' | 'discounts' | 'payouts' | 'coupons' | 'refunds' | 'analytics' | 'support' | 'bundles'
@@ -910,6 +911,7 @@ export default function Admin() {
   if (!user || !isAdmin) {
     return (
       <div className="admin-access-denied">
+        <SEO title="Access Denied | MudayHub" noindex={true} />
         <div className="admin-access-denied__icon">
           <ShieldOff size={48} />
         </div>
@@ -950,6 +952,7 @@ export default function Admin() {
 
   return (
     <div className="admin-shell">
+      <SEO title="Admin Dashboard | MudayHub" noindex={true} />
       <div className="container">
 
         {/* ── Top bar ── */}

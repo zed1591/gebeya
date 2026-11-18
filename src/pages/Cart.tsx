@@ -7,6 +7,7 @@ import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeFromCart, total, itemCount } = useCart()
@@ -37,6 +38,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', padding: '2rem 0' }}>
+        <SEO title="Shopping Cart | MudayHub" noindex={true} />
         <div className="container">
           <div style={{ background: 'white', padding: '4rem 2rem', borderRadius: 'var(--radius-lg)', textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
              <div style={{ width: '120px', height: '120px', background: 'var(--gray-50)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem' }}>
@@ -62,6 +64,7 @@ export default function Cart() {
 
   return (
     <div style={{ padding: '2rem 0', background: 'var(--surface-secondary)', minHeight: '100vh' }}>
+      <SEO title="Shopping Cart | MudayHub" noindex={true} />
       <div className="container">
         
         <div className="cart-layout">

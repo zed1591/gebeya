@@ -126,8 +126,20 @@ export default function Footer() {
         </div>
 
         {/* ── Bottom Bar ── */}
-        <div className="footer-copyright">
+        <div className="footer-copyright" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem', textAlign: 'center' }}>
           <p>{t('footerCopyright', { year: new Date().getFullYear() })}</p>
+          <p style={{ fontSize: '0.8rem', color: 'var(--footer-secondary)', margin: 0 }}>
+            Powered by{' '}
+            <a
+              href="https://mudayhub.onrender.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--brand-amber)', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: 600 }}
+            >
+              C²SA INTEL Commerce Engine
+            </a>
+            {' '}• Sovereign Cloud &amp; AI Security
+          </p>
         </div>
       </div>
     </footer>

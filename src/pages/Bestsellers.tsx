@@ -8,6 +8,7 @@ import { translateCategoryName } from '../lib/i18n'
 import { useProductRatings } from '../hooks/useProductRatings'
 import StarRating from '../components/StarRating'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 interface BestsellerProduct extends Product {
@@ -79,6 +80,11 @@ export default function Bestsellers() {
 
   return (
     <div className="page-shell">
+      <SEO
+        title="Bestselling Ethiopian Products | MudayHub | ሙዳይ ሀብ"
+        description="Discover the top-rated and bestselling Ethiopian products on MudayHub. Authentic specialty coffee, traditional Habesha dresses, spices, and handmade crafts."
+        canonical="/bestsellers"
+      />
       <div className="topbar">
         <div className="container topbar">
           <div>

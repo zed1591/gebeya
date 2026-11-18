@@ -3,6 +3,7 @@ import { Mail, Phone, MapPin, Clock, Send, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
+import SEO from '../components/SEO'
 
 export default function Contact() {
   const { showToast } = useToast()
@@ -58,6 +59,11 @@ export default function Contact() {
 
   return (
     <div style={{ padding: '2.5rem 0', background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)' }}>
+      <SEO
+        title="Contact & Customer Support | MudayHub | ሙዳይ ሀብ"
+        description="Contact MudayHub customer support in Addis Ababa, Ethiopia. Inquire about orders, seller onboarding, shipping, and escrow guarantees."
+        canonical="/contact"
+      />
       <div className="container">
         <h1 style={{ fontSize: '2.25rem', fontWeight: 800, marginBottom: '0.5rem', textAlign: 'center', color: 'var(--text-primary)' }}>
           {t('contactUs')}

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
+import SEO from '../components/SEO'
 import type { Vendor, Product } from '../types/database'
 
 export default function VendorShop() {
@@ -83,6 +84,7 @@ export default function VendorShop() {
   if (!vendor) {
     return (
       <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+        <SEO title="Vendor Not Found | MudayHub" noindex={true} />
         <h1>Vendor Not Found</h1>
         <Link to="/products">
           <button style={{
@@ -110,6 +112,11 @@ export default function VendorShop() {
 
   return (
     <div style={{ padding: '2rem 0', background: '#faf9f7', minHeight: '100vh' }}>
+      <SEO
+        title={`${vendor.shop_name} — Storefront | MudayHub | ሙዳይ ሀብ`}
+        description={vendor.description || `Shop authentic Ethiopian products from ${vendor.shop_name} on MudayHub.`}
+        canonical={`/vendor/${slug}`}
+      />
       <div className="container">
         <Link to="/products" style={{
           display: 'inline-flex',
