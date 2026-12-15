@@ -321,7 +321,7 @@ UPDATE vendor_ledger SET status = 'earned' WHERE status = 'paid';
 -- and order so retried status updates cannot duplicate a payout balance.
 DROP TRIGGER IF EXISTS trg_credit_vendor_ledger ON order_items;
 WITH aggregated AS (
-  SELECT vendor_id, order_id, min(id) AS keep_id, sum(amount) AS total_amount
+  SELECT vendor_id, order_id, min(id::text)::uuid AS keep_id, sum(amount) AS total_amount
   FROM vendor_ledger
   WHERE order_id IS NOT NULL
   GROUP BY vendor_id, order_id
@@ -330,7 +330,7 @@ WITH aggregated AS (
 UPDATE vendor_ledger ledger SET amount = aggregated.total_amount
 FROM aggregated WHERE ledger.id = aggregated.keep_id;
 WITH aggregated AS (
-  SELECT vendor_id, order_id, min(id) AS keep_id
+  SELECT vendor_id, order_id, min(id::text)::uuid AS keep_id
   FROM vendor_ledger
   WHERE order_id IS NOT NULL
   GROUP BY vendor_id, order_id

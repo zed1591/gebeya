@@ -153,6 +153,7 @@ export default function Admin() {
   const [adminProductVariants, setAdminProductVariants] = useState<EditableVariant[]>([])
   const [adminVariantPresetTab, setAdminVariantPresetTab] = useState<'auto' | 'clothing' | 'shoes' | 'food' | 'custom'>('auto')
   const productFileInputRef = useRef<HTMLInputElement>(null)
+  const canManageAdmins = adminUsers.some((record: any) => record.user_id === user?.id && record.role === 'super_admin')
 
   // Category Management State
   const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null)
@@ -728,10 +729,23 @@ export default function Admin() {
   }
 
   const handleUpdateOrderStatus = async (orderId: string, status: string) => {
-    await supabase.from('orders').update({ status }).eq('id', orderId)
-    await supabase.from('order_tracking').insert({ order_id: orderId, status, note: `Order ${status}` })
+    const { data: updatedOrder, error } = await supabase
+      .from('orders')
+      .update({ status })
+      .eq('id', orderId)
+      .select('id')
+      .maybeSingle()
+    if (error || !updatedOrder) {
+      showToast('error', 'Could not update the order. Check your access and try again.')
+      return
+    }
+    const { error: trackingError } = await supabase
+      .from('order_tracking')
+      .insert({ order_id: orderId, status, note: `Order ${status}` })
     await logAudit(user?.id, 'update_status', 'orders', orderId, { status })
-    showToast('success', `Order status updated to ${status}`)
+    showToast(trackingError ? 'info' : 'success', trackingError
+      ? 'Order status updated, but the tracking event could not be added.'
+      : `Order status updated to ${status}`)
     fetchData()
   }
 
@@ -750,7 +764,16 @@ export default function Admin() {
       updateData.rejected_at = new Date().toISOString()
       updateData.rejection_reason = rejectionReason.trim()
     }
-    await supabase.from('vendors').update(updateData).eq('id', vendorId)
+    const { data: updatedVendor, error } = await supabase
+      .from('vendors')
+      .update(updateData)
+      .eq('id', vendorId)
+      .select('id')
+      .maybeSingle()
+    if (error || !updatedVendor) {
+      showToast('error', 'Could not update this vendor application. Check your admin access and try again.')
+      return
+    }
     await logAudit(user?.id, approve ? 'approve' : 'reject', 'vendors', vendorId, { reason: rejectionReason.trim() })
     showToast('success', `Vendor ${approve ? 'approved' : 'rejected'}`)
     setRejectionReason('')
@@ -761,7 +784,8 @@ export default function Admin() {
   const handleUpdateDiscount = async (productId: string) => {
     const newPrice = discountValues[productId]
     if (newPrice === undefined || newPrice < 0) return
-    await supabase.from('products').update({ compare_at_price: newPrice }).eq('id', productId)
+    const { error } = await supabase.from('products').update({ compare_at_price: newPrice }).eq('id', productId)
+    if (error) { showToast('error', 'Could not update the discount.'); return }
     await logAudit(user?.id, 'update_discount', 'products', productId, { compare_at_price: newPrice })
     showToast('success', 'Discount updated')
     setEditingDiscount(null)
@@ -769,7 +793,8 @@ export default function Admin() {
   }
 
   const handleRemoveDiscount = async (productId: string) => {
-    await supabase.from('products').update({ compare_at_price: 0 }).eq('id', productId)
+    const { error } = await supabase.from('products').update({ compare_at_price: 0 }).eq('id', productId)
+    if (error) { showToast('error', 'Could not remove the discount.'); return }
     await logAudit(user?.id, 'remove_discount', 'products', productId)
     showToast('success', 'Discount removed')
     fetchData()
@@ -884,13 +909,20 @@ export default function Admin() {
   }
 
   const handleToggleAdmin = async (userId: string, currentRole: string | undefined) => {
-    if (currentRole) {
-      await supabase.from('admin_users').delete().eq('user_id', userId)
-      showToast('success', 'Admin access removed')
-    } else {
-      await supabase.from('admin_users').insert({ user_id: userId, role: 'admin' })
-      showToast('success', 'User promoted to admin')
+    if (!canManageAdmins) {
+      showToast('error', 'Only super-admins can change admin access.')
+      return
     }
+    let error: Error | null = null
+    if (currentRole) {
+      const result = await supabase.from('admin_users').delete().eq('user_id', userId)
+      error = result.error
+    } else {
+      const result = await supabase.from('admin_users').insert({ user_id: userId, role: 'admin' })
+      error = result.error
+    }
+    if (error) { showToast('error', 'Could not update admin access.'); return }
+    showToast('success', currentRole ? 'Admin access removed' : 'User promoted to admin')
     fetchData()
   }
 
@@ -2479,6 +2511,7 @@ export default function Admin() {
                 <tbody>
                   {profiles.map(profile => {
                     const isUserAdmin = adminUsers.some((au: any) => au.user_id === profile.id)
+                    const roleLabel = isUserAdmin ? 'Admin' : canManageAdmins ? 'Member' : profile.id === user?.id ? 'Admin' : 'Restricted'
                     return (
                       <tr key={profile.id}>
                         <td className="admin-bold">{profile.full_name || 'N/A'}</td>
@@ -2489,10 +2522,12 @@ export default function Admin() {
                           {profile.created_at ? new Date(profile.created_at).toLocaleDateString() : 'N/A'}
                         </td>
                         <td>
-                          <StatusBadge status={isUserAdmin ? 'approved' : 'pending'} />
+                          <span className={`admin-badge ${isUserAdmin ? 'badge-success' : 'badge-default'}`} title={roleLabel === 'Restricted' ? 'Only super-admins can view admin membership.' : undefined}>
+                            {roleLabel}
+                          </span>
                         </td>
                         <td>
-                          {profile.id !== user?.id && (
+                          {canManageAdmins && profile.id !== user?.id && (
                             <button
                               className={`admin-role-btn ${isUserAdmin ? 'admin-role-btn--remove' : 'admin-role-btn--grant'}`}
                               onClick={() => handleToggleAdmin(profile.id, isUserAdmin ? 'admin' : undefined)}

@@ -10,20 +10,29 @@ export interface SEOProps {
   schema?: Record<string, any> | Array<Record<string, any>>
 }
 
-const DEFAULT_ORIGIN = 'https://mudayhub-marketplace.onrender.com'
-const DEFAULT_IMAGE = `${DEFAULT_ORIGIN}/logo-full.png`
-const DEFAULT_DESCRIPTION = "MudayHub (ሙዳይ ሀብ) — The Digital Market at Your Doorstep. Ethiopia's premier digital marketplace. Shop authentic Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods with secure escrow protection."
+const FALLBACK_ORIGIN = 'https://mudayhub-marketplace.onrender.com'
+
+function getSiteOrigin(): string {
+  const configured = import.meta.env.VITE_APP_URL?.trim().replace(/\/+$/, '')
+  if (configured) return configured
+  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin
+  return FALLBACK_ORIGIN
+}
+
+const DEFAULT_DESCRIPTION = "MudayHub (ሙዳይ ሀብ) — The Digital Market at Your Doorstep. Shop Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods. Payment options are shown at checkout."
 
 export default function SEO({
   title,
   description = DEFAULT_DESCRIPTION,
   canonical,
-  image = DEFAULT_IMAGE,
+  image,
   type = 'website',
   noindex = false,
   schema
 }: SEOProps) {
   useEffect(() => {
+    const siteOrigin = getSiteOrigin()
+    const defaultImage = `${siteOrigin}/logo-full.png`
     // 1. Update Document Title
     const formattedTitle = title.includes('MudayHub') ? title : `${title} | MudayHub — ሙዳይ ሀብ`
     document.title = formattedTitle
@@ -52,8 +61,8 @@ export default function SEO({
 
     // 2. Canonical URL
     const fullCanonical = canonical
-      ? (canonical.startsWith('http') ? canonical : `${DEFAULT_ORIGIN}${canonical.startsWith('/') ? '' : '/'}${canonical}`)
-      : `${DEFAULT_ORIGIN}${window.location.pathname}`
+      ? (canonical.startsWith('http') ? canonical : `${siteOrigin}${canonical.startsWith('/') ? '' : '/'}${canonical}`)
+      : `${siteOrigin}${window.location.pathname}`
     setLinkTag('canonical', fullCanonical)
 
     // 3. Description & Robots
@@ -67,10 +76,10 @@ export default function SEO({
     )
 
     // 4. Open Graph Tags
-    const resolvedImage = image || DEFAULT_IMAGE
+    const resolvedImage = image || defaultImage
     const fullImage = resolvedImage.startsWith('http')
       ? resolvedImage
-      : `${DEFAULT_ORIGIN}${resolvedImage.startsWith('/') ? '' : '/'}${resolvedImage}`
+      : `${siteOrigin}${resolvedImage.startsWith('/') ? '' : '/'}${resolvedImage}`
     setMetaTag('property', 'og:title', formattedTitle)
     setMetaTag('property', 'og:description', description)
     setMetaTag('property', 'og:url', fullCanonical)

@@ -40,10 +40,6 @@ export default function Account() {
   const [submittingTicket, setSubmittingTicket] = useState(false)
   const [profilePhone, setProfilePhone] = useState<string>('')
 
-  if (!user) {
-    return null
-  }
-
   useEffect(() => {
     if (!user) return
     const fetchOrders = async () => {
@@ -95,6 +91,10 @@ export default function Account() {
     }
     fetchProfile()
   }, [user])
+
+  if (!user) {
+    return null
+  }
 
   const handleCreateTicket = async () => {
     if (!ticketSubject.trim() || !ticketMessage.trim()) {
@@ -521,8 +521,11 @@ export default function Account() {
 
                             <div className="account-order-actions-col">
                               <Link to="/order-tracking"><button className="btn-accent account-action-btn">{t('trackPackage')}</button></Link>
-                              <button onClick={() => showToast('info', t('giftReceiptComingSoon'))} className="account-outline-btn">{t('writeProductReview')}</button>
-                              <button className="account-outline-btn">{t('hideOrder')}</button>
+                              {order.order_items[0]?.product?.id && (
+                                <Link to={`/product/${order.order_items[0].product.id}#reviews`} className="account-outline-btn">
+                                  {t('writeProductReview')}
+                                </Link>
+                              )}
                             </div>
                           </div>
                         </div>

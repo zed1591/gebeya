@@ -103,7 +103,8 @@ SELECT
   true,
   4.8,
   156
-WHERE NOT EXISTS (SELECT 1 FROM vendors);
+WHERE EXISTS (SELECT 1 FROM auth.users)
+  AND NOT EXISTS (SELECT 1 FROM vendors);
 
 -- Create default vendors
 INSERT INTO vendors (user_id, shop_name, shop_slug, description, location, is_approved, rating, review_count)
@@ -116,7 +117,8 @@ SELECT
   true,
   4.9,
   89
-WHERE NOT EXISTS (SELECT 1 FROM vendors WHERE shop_slug = 'tibeb-textiles');
+WHERE EXISTS (SELECT 1 FROM auth.users)
+  AND NOT EXISTS (SELECT 1 FROM vendors WHERE shop_slug = 'tibeb-textiles');
 
 INSERT INTO vendors (user_id, shop_name, shop_slug, description, location, is_approved, rating, review_count)
 SELECT 
@@ -128,7 +130,8 @@ SELECT
   true,
   4.7,
   234
-WHERE NOT EXISTS (SELECT 1 FROM vendors WHERE shop_slug = 'habesha-crafts');
+WHERE EXISTS (SELECT 1 FROM auth.users)
+  AND NOT EXISTS (SELECT 1 FROM vendors WHERE shop_slug = 'habesha-crafts');
 
 -- Assign products to vendors
 UPDATE products SET vendor_id = (SELECT id FROM vendors WHERE shop_slug = 'addis-roasters' LIMIT 1)

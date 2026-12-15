@@ -100,8 +100,9 @@ function securityGuardPlugin() {
 
         // 7. Ingress security headers
         res.setHeader('X-Content-Type-Options', 'nosniff')
-        res.setHeader('X-Frame-Options', 'SAMEORIGIN')
-        res.setHeader('X-XSS-Protection', '1; mode=block')
+        res.setHeader('X-Frame-Options', 'DENY')
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), usb=()')
 
         next()
       })
@@ -109,8 +110,19 @@ function securityGuardPlugin() {
   }
 }
 
+function canonicalOriginPlugin() {
+  return {
+    name: 'canonical-origin-html',
+    transformIndexHtml(html: string) {
+      const configured = (process.env.VITE_APP_URL || '').trim().replace(/\/+$/, '')
+      if (!configured) return html
+      return html.replaceAll('https://mudayhub-marketplace.onrender.com', configured)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), securityGuardPlugin()],
+  plugins: [react(), securityGuardPlugin(), canonicalOriginPlugin()],
   build: {
     rollupOptions: {
       output: {

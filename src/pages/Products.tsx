@@ -207,7 +207,7 @@ export default function Products() {
     : `All Products — Authentic Ethiopian Marketplace`
 
   const seoDesc = matchedCategory
-    ? `Shop authentic Ethiopian ${categoryName} on MudayHub. Discover premium handcrafted items with escrow payment protection and fast nationwide delivery.`
+    ? `Shop Ethiopian ${categoryName} on MudayHub. Discover handcrafted items and choose from the payment options available at checkout.`
     : `Browse authentic Ethiopian products on MudayHub. Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods.`
 
   const seoCanonical = matchedCategory

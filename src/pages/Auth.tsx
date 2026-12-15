@@ -49,6 +49,7 @@ export default function Auth() {
   const [resetPassword, setResetPassword] = useState('')
   const [resetPasswordConfirm, setResetPasswordConfirm] = useState('')
   const [authStep, setAuthStep] = useState<AuthStep>('form')
+  const [vendorApplicationSubmitted, setVendorApplicationSubmitted] = useState(false)
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -64,8 +65,6 @@ export default function Auth() {
     city: 'Addis Ababa',
     location: '',
     taxId: '',
-    payoutMethod: 'telebirr',
-    payoutAccount: '',
     description: '',
     password: ''
   })
@@ -237,9 +236,12 @@ export default function Auth() {
 
       recordClientAttempt(email, 'signup', true)
 
-      // Create vendor profile in vendors table
+      // Email-confirmation signups do not have an authenticated session yet,
+      // so they cannot submit a vendor application under the vendors RLS rules.
+      // Only create the application when Supabase returned an active session.
       const userId = signUpData?.user?.id
-      if (userId) {
+      let applicationCreated = false
+      if (userId && signUpData.session) {
         const slug = shopName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'artisan'
         const uniqueSlug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`
 
@@ -257,9 +259,9 @@ export default function Auth() {
           status: 'pending'
         }
 
-        const res = await supabase.from('vendors').insert(vendorPayload)
-        if (res.error && /column .* (of relation |does not exist)/i.test(res.error.message)) {
-          await supabase.from('vendors').insert({
+        let applicationResult = await supabase.from('vendors').insert(vendorPayload)
+        if (applicationResult.error && /column .* (of relation |does not exist)/i.test(applicationResult.error.message)) {
+          applicationResult = await supabase.from('vendors').insert({
             user_id: userId,
             shop_name: shopName,
             shop_slug: uniqueSlug,
@@ -271,10 +273,17 @@ export default function Auth() {
             status: 'pending'
           })
         }
+        applicationCreated = !applicationResult.error
       }
 
+      setVendorApplicationSubmitted(applicationCreated)
       setAuthStep('vendor-success')
-      showToast('success', 'Vendor account created successfully!')
+      showToast(
+        applicationCreated ? 'success' : 'info',
+        applicationCreated
+          ? 'Your seller account and application were created.'
+          : 'Your account was created, but the seller application was not submitted. Sign in and complete the application.'
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred during vendor registration')
     } finally {
@@ -486,7 +495,9 @@ export default function Auth() {
             Welcome to MudayHub Makers, {vendorData.shopName || 'Partner'}!
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.55, marginBottom: '1.5rem' }}>
-            Your vendor account has been created. Our team reviews new merchant shops within 24 hours while you prepare your catalog.
+            {vendorApplicationSubmitted
+              ? 'Your seller application was submitted and is waiting for review. Product listings and seller tools become available after approval.'
+              : 'Your account was created, but the seller application still needs to be submitted. Confirm your email if needed, sign in, then complete the application form.'}
           </p>
 
           <div style={{
@@ -503,26 +514,26 @@ export default function Auth() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <CheckCircle2 size={18} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
               <span style={{ fontSize: '0.875rem', color: 'var(--gray-700)' }}>
-                <strong>Escrow Buyer Protection:</strong> Safe settlement for both you and your buyers.
+                <strong>Order management:</strong> Approved sellers can manage listings and incoming orders from the dashboard.
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <CheckCircle2 size={18} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
               <span style={{ fontSize: '0.875rem', color: 'var(--gray-700)' }}>
-                <strong>Telebirr & CBE Birr Payouts:</strong> Direct earnings transfer to your Ethiopian account.
+                <strong>Payout requests:</strong> Add payout details and request a payout after your shop is approved.
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <CheckCircle2 size={18} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
               <span style={{ fontSize: '0.875rem', color: 'var(--gray-700)' }}>
-                <strong>Fast Dispatch Network:</strong> Addis Ababa dispatch drivers & global diaspora shipping.
+                <strong>Payment options:</strong> Buyers can choose supported mobile money providers or cash on delivery.
               </span>
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <button
-              onClick={() => navigate('/vendor-dashboard')}
+              onClick={() => navigate(vendorApplicationSubmitted ? '/vendor-dashboard' : user ? '/become-vendor' : '/auth?redirect=/become-vendor')}
               className="btn-primary"
               style={{
                 width: '100%',
@@ -533,7 +544,7 @@ export default function Auth() {
                 boxShadow: '0 6px 20px rgba(5, 150, 105, 0.35)'
               }}
             >
-              Go to Vendor Dashboard →
+              {vendorApplicationSubmitted ? 'View Application Status →' : user ? 'Complete Seller Application →' : 'Sign In to Complete Application →'}
             </button>
             <button
               onClick={() => navigate('/products')}
@@ -1160,7 +1171,7 @@ export default function Auth() {
         {/* Form Inputs */}
         {isRegister && accountType === 'vendor' ? (
           <form onSubmit={handleVendorRegister}>
-            {/* Vendor Escrow & Benefits Strip */}
+            {/* Vendor Program Summary */}
             <div
               style={{
                 background: 'linear-gradient(135deg, #ecfdf5, #f0fdf4)',
@@ -1178,7 +1189,7 @@ export default function Auth() {
             >
               <Sparkles size={18} color="#16a34a" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <strong>Ethiopian Artisan Program:</strong> 0% listing fee • Direct Telebirr & CBE Birr escrow payouts • Fast Addis & international delivery
+                <strong>Ethiopian Artisan Program:</strong> 0% initial listing fee • Seller review before publishing • Payout requests after approval
               </div>
             </div>
 
@@ -1360,35 +1371,9 @@ export default function Auth() {
               />
             </div>
 
-            {/* Payout Preference */}
-            <div style={{ marginBottom: '1.15rem' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.45rem', color: 'var(--gray-700)' }}>
-                Payout Preference (የክፍያ መቀበያ ምርጫ)
-              </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                <select
-                  value={vendorData.payoutMethod}
-                  onChange={e => setVendorData({ ...vendorData, payoutMethod: e.target.value })}
-                  style={{ ...inputStyle, appearance: 'auto', cursor: 'pointer' }}
-                  onFocus={handleInputFocus}
-                  onBlur={handleInputBlur}
-                >
-                  <option value="telebirr">Telebirr (ቴሌብር)</option>
-                  <option value="cbe_birr">CBE Birr (ሲቢኢ ብር)</option>
-                  <option value="cbe_bank">CBE Bank Account</option>
-                  <option value="awash">Awash Bank</option>
-                </select>
-                <input
-                  type="text"
-                  value={vendorData.payoutAccount}
-                  onChange={e => setVendorData({ ...vendorData, payoutAccount: e.target.value })}
-                  placeholder="Account or Phone number"
-                  style={inputStyle}
-                  onFocus={handleInputFocus}
-                  onBlur={handleInputBlur}
-                />
-              </div>
-            </div>
+            <p style={{ color: 'var(--gray-500)', fontSize: '0.8125rem', marginBottom: '1.15rem' }}>
+              Payout details can be added from your seller dashboard after your shop is approved.
+            </p>
 
             {/* Store Description / Craft Story */}
             <div style={{ marginBottom: '1.15rem' }}>

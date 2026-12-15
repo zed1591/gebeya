@@ -167,7 +167,7 @@ export default function BecomeVendor() {
             {t('becomeAVendorTitle')}
           </h2>
           <p style={{ color: 'var(--gray-600)', marginBottom: '1.75rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
-            Sell your handcrafted Ethiopian coffee, Habesha kemis, leather crafts, and organic spices. Enjoy 0% initial listing fees, escrow buyer protection, and direct Telebirr & CBE Birr payouts.
+            Sell Ethiopian coffee, Habesha kemis, leather crafts, and organic spices. There is no initial listing fee. Seller applications are reviewed before shops can publish products, and approved sellers can submit payout requests from their dashboard.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Phone, MapPin, Bike } from 'lucide-react'
+import { MapPin, Bike } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { requestRefund } from '../lib/refunds'
+import { cancelUnpaidOrder } from '../lib/checkout'
+import { processMobileMoneyPayment, type EthiopianMobilePaymentMethod } from '../lib/arifpay'
+import { useCart } from '../hooks/useCart'
 import { sanitizeText } from '../lib/utils'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
@@ -13,6 +16,7 @@ import type { Order, OrderTracking } from '../types/database'
 
 export default function OrderTrackingPage() {
   const { user } = useAuth()
+  const { addToCart } = useCart()
   const { t } = useLanguage()
   const [orders, setOrders] = useState<(Order & { order_items: { quantity: number; product: { name: string; image_url: string; id: string } }[] })[]>([])
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
@@ -22,6 +26,17 @@ export default function OrderTrackingPage() {
   const [refundOpen, setRefundOpen] = useState(false)
   const [refundReason, setRefundReason] = useState('')
   const [submittingRefund, setSubmittingRefund] = useState(false)
+  const [retryingPayment, setRetryingPayment] = useState(false)
+  const [cancellingOrder, setCancellingOrder] = useState(false)
+
+  const handleBuyAgain = async (item: { quantity: number; variant_label?: string | null; product?: { id?: string } | null }) => {
+    if (!item.product?.id) {
+      showToast('error', 'This product is no longer available.')
+      return
+    }
+    const added = await addToCart(item.product.id, item.quantity, item.variant_label ? { label: item.variant_label } : undefined)
+    showToast(added ? 'success' : 'error', added ? 'Added to your cart.' : 'Could not add this product to your cart.')
+  }
 
   const handleRequestRefund = async () => {
     if (!selectedOrder || !refundReason.trim()) {
@@ -78,6 +93,45 @@ export default function OrderTrackingPage() {
   }
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId)
+  const canRetrySelectedOrderPayment = Boolean(
+    selectedOrder &&
+    selectedOrder.status !== 'cancelled' &&
+    (selectedOrder.payment_status === 'pending' || selectedOrder.payment_status === 'failed') &&
+    ['telebirr', 'cbebirr', 'mpesa'].includes(String(selectedOrder.payment_method)),
+  )
+
+  const handleRetryOrderPayment = async () => {
+    if (!selectedOrder || !canRetrySelectedOrderPayment || !selectedOrder.phone) return
+    setRetryingPayment(true)
+    try {
+      const res = await processMobileMoneyPayment({
+        orderId: selectedOrder.id,
+        phone: selectedOrder.phone,
+        amount: selectedOrder.total,
+        paymentMethod: selectedOrder.payment_method as EthiopianMobilePaymentMethod,
+      })
+      showToast(res.ok ? 'success' : 'error', res.ok ? res.message : (res.error || res.message))
+    } finally {
+      setRetryingPayment(false)
+    }
+  }
+
+  const handleCancelUnpaidOrder = async () => {
+    if (!selectedOrder) return
+    setCancellingOrder(true)
+    try {
+      const res = await cancelUnpaidOrder(selectedOrder.id)
+      if (!res.ok) {
+        showToast('error', res.error || 'Could not cancel this order.')
+        return
+      }
+      setOrders(prev => prev.map(o => (o.id === selectedOrder.id ? { ...o, status: 'cancelled', payment_status: 'failed' } : o)))
+      await fetchTracking(selectedOrder.id)
+      showToast('success', 'Order cancelled and inventory restored.')
+    } finally {
+      setCancellingOrder(false)
+    }
+  }
 
   if (!user) {
     return (
@@ -166,10 +220,31 @@ export default function OrderTrackingPage() {
           {selectedOrder && (
             <div>
                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: 'var(--gray-900)' }}>
-                    {selectedOrder.status === 'delivered' ? t('delivered') : t('arrivingTomorrow')}
+                  <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: 'var(--gray-900)', textTransform: 'capitalize' }}>
+                    {selectedOrder.status === 'delivered' ? t('delivered') : `Order status: ${selectedOrder.status.replace(/_/g, ' ')}`}
                   </h1>
-                  <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    {canRetrySelectedOrderPayment && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-accent"
+                          disabled={retryingPayment}
+                          onClick={handleRetryOrderPayment}
+                        >
+                          {retryingPayment ? 'Sending prompt…' : 'Retry Payment'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          disabled={cancellingOrder}
+                          onClick={handleCancelUnpaidOrder}
+                          style={{ color: 'var(--error-600)', borderColor: 'var(--error-500)' }}
+                        >
+                          {cancellingOrder ? 'Cancelling…' : 'Cancel Unpaid Order'}
+                        </button>
+                      </>
+                    )}
                     <Link to={`/invoice/${selectedOrder.id}`} className="btn-secondary" style={{ textDecoration: 'none' }}>{t('viewInvoice')}</Link>
                     {['shipped', 'delivered'].includes(selectedOrder.status) && (
                       <button className="btn-secondary" onClick={() => setRefundOpen(true)}>{t('requestRefundLabel')}</button>
@@ -186,7 +261,7 @@ export default function OrderTrackingPage() {
                    <span>{t('ordered')}</span>
                    <span>{t('shipped')}</span>
                    <span>{t('outForDelivery')}</span>
-                   <span>{t('arrivingTomorrowLabel')}</span>
+                   <span>{t('delivered')}</span>
                  </div>
               </div>
 
@@ -204,25 +279,11 @@ export default function OrderTrackingPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
                     <Bike size={20} color="var(--brand-primary-700)" />
-                    <span>Assigned Courier (MudayHub Express)</span>
+                    <span>Delivery partner</span>
                   </div>
-                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.875rem', fontWeight: 600 }}>
-                    Dawit Tadesse • Motorbike Dispatch
+                  <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.875rem', color: 'var(--gray-600)' }}>
+                    Courier contact and delivery timing will appear here after a delivery partner is assigned.
                   </p>
-                  <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
-                    Plate: AA-4-58210 • Delivery Window: 2:00 PM – 4:30 PM
-                  </p>
-                  <a
-                    href="tel:+251911456789"
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                      padding: '0.4rem 0.85rem', background: 'var(--brand-primary-700)',
-                      color: 'white', borderRadius: '8px', fontSize: '0.8125rem',
-                      fontWeight: 600, textDecoration: 'none'
-                    }}
-                  >
-                    <Phone size={14} /> Call Dispatch Rider
-                  </a>
                 </div>
 
                 <div style={{ borderLeft: '1px solid #e2e8f0', paddingLeft: '1.25rem' }}>
@@ -287,10 +348,11 @@ export default function OrderTrackingPage() {
                          {item.variant_label && (
                            <div style={{ color: 'var(--gray-500)', fontSize: '0.8125rem' }}>{item.variant_label}</div>
                          )}
-                          <div style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>{t('soldByGebeya')}</div>
                          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                            <button className="btn-accent" style={{ padding: '0.25rem 0.75rem', fontSize: '0.8125rem' }}>{t('buyItAgain')}</button>
-                            <button style={{ padding: '0.25rem 0.75rem', background: 'white', border: '1px solid var(--gray-400)', borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 500 }}>{t('returnItem')}</button>
+                            <button onClick={() => void handleBuyAgain(item)} className="btn-accent" style={{ padding: '0.25rem 0.75rem', fontSize: '0.8125rem' }}>{t('buyItAgain')}</button>
+                            {['shipped', 'delivered'].includes(selectedOrder.status) && (
+                              <button onClick={() => setRefundOpen(true)} style={{ padding: '0.25rem 0.75rem', background: 'white', border: '1px solid var(--gray-400)', borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 500 }}>{t('requestRefundLabel')}</button>
+                            )}
                          </div>
                       </div>
                     </div>

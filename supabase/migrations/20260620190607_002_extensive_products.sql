@@ -1,15 +1,19 @@
--- Categories
-INSERT INTO categories (name, description, image_url) VALUES
-('Coffee', 'Ethiopian coffee - the birthplace of coffee', 'https://images.pexels.com/photos/169505/pexels-photo-169505.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Traditional Clothing', 'Authentic Ethiopian traditional garments', 'https://images.pexels.com/photos/7679498/pexels-photo-7679498.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Handicrafts', 'Handcrafted Ethiopian art and decorations', 'https://images.pexels.com/photos/606545/pexels-photo-606545.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Spices & Food', 'Traditional Ethiopian spices and food products', 'https://images.pexels.com/photos/1111318/pexels-photo-1111318.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Leather Goods', 'Premium Ethiopian leather products', 'https://images.pexels.com/photos/1152077/pexels-photo-1152077.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Jewelry', 'Traditional Ethiopian jewelry and accessories', 'https://images.pexels.com/photos/1191531/pexels-photo-1191531.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Home Decor', 'Ethiopian-inspired home decorations', 'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Textiles', 'Handwoven Ethiopian textiles and fabrics', 'https://images.pexels.com/photos/7679498/pexels-photo-7679498.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Musical Instruments', 'Traditional Ethiopian musical instruments', 'https://images.pexels.com/photos/1511374/pexels-photo-1511374.jpeg?auto=compress&cs=tinysrgb&w=400'),
-('Art & Paintings', 'Contemporary and traditional Ethiopian art', 'https://images.pexels.com/photos/1518725/pexels-photo-1518725.jpeg?auto=compress&cs=tinysrgb&w=400');
+-- Categories (skip names already seeded by 002_sample_data.sql)
+INSERT INTO categories (name, description, image_url)
+SELECT v.name, v.description, v.image_url
+FROM (VALUES
+  ('Coffee', 'Ethiopian coffee - the birthplace of coffee', 'https://images.pexels.com/photos/169505/pexels-photo-169505.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Traditional Clothing', 'Authentic Ethiopian traditional garments', 'https://images.pexels.com/photos/7679498/pexels-photo-7679498.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Handicrafts', 'Handcrafted Ethiopian art and decorations', 'https://images.pexels.com/photos/606545/pexels-photo-606545.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Spices & Food', 'Traditional Ethiopian spices and food products', 'https://images.pexels.com/photos/1111318/pexels-photo-1111318.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Leather Goods', 'Premium Ethiopian leather products', 'https://images.pexels.com/photos/1152077/pexels-photo-1152077.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Jewelry', 'Traditional Ethiopian jewelry and accessories', 'https://images.pexels.com/photos/1191531/pexels-photo-1191531.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Home Decor', 'Ethiopian-inspired home decorations', 'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Textiles', 'Handwoven Ethiopian textiles and fabrics', 'https://images.pexels.com/photos/7679498/pexels-photo-7679498.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Musical Instruments', 'Traditional Ethiopian musical instruments', 'https://images.pexels.com/photos/1511374/pexels-photo-1511374.jpeg?auto=compress&cs=tinysrgb&w=400'),
+  ('Art & Paintings', 'Contemporary and traditional Ethiopian art', 'https://images.pexels.com/photos/1518725/pexels-photo-1518725.jpeg?auto=compress&cs=tinysrgb&w=400')
+) AS v(name, description, image_url)
+WHERE NOT EXISTS (SELECT 1 FROM categories c WHERE c.name = v.name);
 
 -- Coffee Products
 INSERT INTO products (name, description, price, image_url, category_id, stock) VALUES

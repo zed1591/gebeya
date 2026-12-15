@@ -6,6 +6,10 @@ import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
+import { cancelUnpaidOrder } from '../lib/checkout'
+import { processMobileMoneyPayment, type EthiopianMobilePaymentMethod } from '../lib/arifpay'
+import { useToast } from '../hooks/useToast'
+
 import type { Order, OrderItem } from '../types/database'
 
 export default function OrderConfirmation() {
@@ -13,8 +17,11 @@ export default function OrderConfirmation() {
   const [order, setOrder] = useState<Order | null>(null)
   const [orderItems, setOrderItems] = useState<OrderItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [retryingPayment, setRetryingPayment] = useState(false)
+  const [cancellingOrder, setCancellingOrder] = useState(false)
   const { t } = useLanguage()
   const { formatPrice } = useCurrency()
+  const { showToast } = useToast()
 
   useEffect(() => {
     let cancelled = false
@@ -87,6 +94,45 @@ export default function OrderConfirmation() {
     mpesa: 'M-PESA'
   }
   const paymentConfirmed = order.payment_status === 'completed' || order.payment_status === 'cod'
+  const canRetryPayment =
+    order.status !== 'cancelled' &&
+    (order.payment_status === 'pending' || order.payment_status === 'failed') &&
+    ['telebirr', 'cbebirr', 'mpesa'].includes(String(order.payment_method))
+
+  const handleRetryPayment = async () => {
+    if (!canRetryPayment || !order.phone) return
+    setRetryingPayment(true)
+    try {
+      const res = await processMobileMoneyPayment({
+        orderId: order.id,
+        phone: order.phone,
+        amount: order.total,
+        paymentMethod: order.payment_method as EthiopianMobilePaymentMethod,
+      })
+      if (!res.ok) {
+        showToast('error', res.error || res.message)
+        return
+      }
+      showToast('success', res.message)
+    } finally {
+      setRetryingPayment(false)
+    }
+  }
+
+  const handleCancelOrder = async () => {
+    setCancellingOrder(true)
+    try {
+      const res = await cancelUnpaidOrder(order.id)
+      if (!res.ok) {
+        showToast('error', res.error || 'Could not cancel this order.')
+        return
+      }
+      setOrder({ ...order, status: 'cancelled', payment_status: 'failed' })
+      showToast('success', 'Order cancelled and inventory released.')
+    } finally {
+      setCancellingOrder(false)
+    }
+  }
 
   return (
     <div style={{ padding: '2rem 0', background: '#faf9f7', minHeight: '100vh' }}>
@@ -357,6 +403,44 @@ export default function OrderConfirmation() {
 
           {/* Action Buttons */}
           <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column' }}>
+            {canRetryPayment && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRetryPayment}
+                  disabled={retryingPayment}
+                  style={{
+                    width: '100%',
+                    padding: '1rem',
+                    background: 'var(--brand-primary)',
+                    color: 'white',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: 'none',
+                  }}
+                >
+                  {retryingPayment ? 'Sending payment prompt…' : 'Retry Mobile Money Payment'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelOrder}
+                  disabled={cancellingOrder}
+                  style={{
+                    width: '100%',
+                    padding: '0.875rem',
+                    background: 'white',
+                    color: 'var(--error-600)',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    border: '1px solid var(--error-500)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {cancellingOrder ? 'Cancelling order…' : 'Cancel Unpaid Order'}
+                </button>
+              </>
+            )}
             <Link to="/account">
               <button style={{
                 width: '100%',

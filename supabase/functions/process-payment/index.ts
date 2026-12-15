@@ -63,13 +63,21 @@ serve(async req => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
     const [{ data: order, error: orderError }, { data: payment, error: paymentError }] = await Promise.all([
-      admin.from('orders').select('id,user_id,total,payment_status,payment_method').eq('id', orderId).maybeSingle(),
-      admin.from('payments').select('id,order_id,user_id,amount,status,method,metadata,provider_reference').eq('order_id', orderId).maybeSingle(),
+      admin.from('orders').select('id,user_id,total,status,payment_status,payment_method').eq('id', orderId).maybeSingle(),
+      admin.from('payments').select('id,order_id,user_id,amount,status,method,metadata,provider_reference,updated_at').eq('order_id', orderId).maybeSingle(),
     ])
     if (orderError || paymentError) throw new Error('Could not validate the order payment')
     if (!order || order.user_id !== user.id) return json({ ok: false, error: 'Order not found' }, 404, headers)
     if (!payment || payment.user_id !== user.id || payment.order_id !== order.id) return json({ ok: false, error: 'Payment record not found' }, 404, headers)
-    if (payment.status !== 'pending' || order.payment_status !== 'pending') return json({ ok: false, error: 'This order is not awaiting payment' }, 409, headers)
+    if (order.status === 'cancelled') return json({ ok: false, error: 'This order has been cancelled' }, 409, headers)
+    const staleProcessing = payment.status === 'processing' &&
+      payment.updated_at &&
+      (Date.now() - new Date(payment.updated_at).getTime()) > 5 * 60 * 1000
+    const retryablePaymentStatus = payment.status === 'pending' || payment.status === 'failed' || staleProcessing
+    const retryableOrderStatus = order.payment_status === 'pending' || order.payment_status === 'failed'
+    if (!retryablePaymentStatus || !retryableOrderStatus) {
+      return json({ ok: false, error: 'This order is not awaiting payment' }, 409, headers)
+    }
     if (payment.method !== paymentMethod || order.payment_method !== paymentMethod || Number(payment.amount) !== Number(order.total)) {
       return json({ ok: false, error: 'Payment details do not match the order' }, 409, headers)
     }
@@ -98,10 +106,13 @@ serve(async req => {
     // concurrent taps cannot create multiple charges for the same order.
     const metadata = { ...(payment.metadata || {}), provider: 'arifpay', provider_nonce: nonce, phone: normalizedPhone }
     const { data: claimedPayment, error: claimError } = await admin.from('payments')
-      .update({ status: 'processing', provider_reference: nonce, metadata })
-      .eq('id', payment.id).eq('status', 'pending').select('id').maybeSingle()
+      .update({ status: 'processing', provider_reference: nonce, metadata, updated_at: new Date().toISOString() })
+      .eq('id', payment.id).eq('status', payment.status).select('id').maybeSingle()
     if (claimError) throw new Error('Could not claim this payment attempt')
     if (!claimedPayment) return json({ ok: false, error: 'This payment is already being processed' }, 409, headers)
+    if (order.payment_status !== 'pending') {
+      await admin.from('orders').update({ payment_status: 'pending' }).eq('id', order.id).eq('payment_status', 'failed')
+    }
 
     const providerResponse = await fetch(ARIFPAY_API_URL, {
       method: 'POST',

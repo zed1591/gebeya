@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ShoppingBag, ShieldCheck, Info } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
@@ -27,8 +27,6 @@ export default function Cart() {
       </div>
     )
   }
-
-  if (!user) return <Navigate to="/auth" replace />
 
   const handleSaveForLater = async (productId: string) => {
     await addToWishlist(productId)
@@ -178,9 +176,9 @@ export default function Cart() {
                   {t('orderContainsGift')}
                 </label>
 
-                <Link to="/checkout" style={{ display: 'block' }}>
+                <Link to={user ? '/checkout' : '/auth?redirect=/checkout'} style={{ display: 'block' }}>
                   <button className="btn-accent" style={{ width: '100%', padding: '0.875rem', fontSize: '1rem' }}>
-                    {t('proceedCheckout')}
+                    {user ? t('proceedCheckout') : 'Sign in to checkout'}
                   </button>
                 </Link>
 

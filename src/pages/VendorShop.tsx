@@ -23,7 +23,7 @@ export default function VendorShop() {
       const isOfficial = slug.toLowerCase() === 'mudayhub' || slug.toLowerCase() === 'official-mudayhub' || slug.toLowerCase() === 'gebeya' || slug.toLowerCase() === 'official-gebeya'
 
       const { data: vendorData } = await supabase
-        .from('vendors')
+        .from('vendor_public_profiles')
         .select('*')
         .eq('shop_slug', slug)
         .maybeSingle()

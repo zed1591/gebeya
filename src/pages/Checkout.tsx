@@ -13,7 +13,7 @@ import { sendEmail, orderConfirmationEmail, sendNotification } from '../lib/emai
 import { sendOrderSmsConfirmation } from '../lib/sms'
 import { validateCoupon, type CouponValidation } from '../lib/coupons'
 import { throttle } from '../lib/signing'
-import { createCheckoutOrder } from '../lib/checkout'
+import { createCheckoutOrder, cancelUnpaidOrder } from '../lib/checkout'
 import { processMobileMoneyPayment, type MobilePaymentResult, ETHIOPIAN_PROVIDERS_CONFIG } from '../lib/arifpay'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
@@ -58,6 +58,13 @@ export default function Checkout() {
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidation | null>(null)
   const [couponError, setCouponError] = useState<string | null>(null)
   const [applyingCoupon, setApplyingCoupon] = useState(false)
+  const [pendingOrder, setPendingOrder] = useState<{
+    orderId: string
+    total: number
+    paymentMethod: PaymentMethod
+    phone: string
+  } | null>(null)
+  const [cancellingPending, setCancellingPending] = useState(false)
 
   const subtotal = total
   const discount = appliedCoupon?.discount ?? 0
@@ -110,10 +117,10 @@ export default function Checkout() {
   }, [user, success, navigate])
 
   useEffect(() => {
-    if (items.length === 0 && !success) {
+    if (items.length === 0 && !success && !pendingOrder) {
       navigate('/cart')
     }
-  }, [items, success, navigate])
+  }, [items, success, pendingOrder, navigate])
 
   const validateAddress = () => {
     const newErrors: Record<string, string> = {}
@@ -146,37 +153,53 @@ export default function Checkout() {
         ? `${formData.address.trim()}, Sub-city: ${formData.subCity}${formData.woreda ? `, Woreda: ${formData.woreda}` : ''}${formData.landmark ? `, Landmark: ${formData.landmark}` : ''}`
         : `${formData.address.trim()}${formData.landmark ? `, Landmark: ${formData.landmark}` : ''}`
 
-      // All checkout-critical state is calculated and persisted in one
-      // server-side transaction. Cart prices and totals are display-only.
-      const checkout = await createCheckoutOrder({
-        shippingAddress: fullShippingAddress,
-        city: formData.city,
-        phone: formData.phone,
-        paymentMethod,
-        couponCode: appliedCoupon?.code,
-      })
-      setStockError(null)
+      // Create the order once; retries reuse pendingOrder.orderId so inventory and coupons are not double-charged.
+      let activeOrderId = pendingOrder?.orderId
+      let activeTotal = pendingOrder?.total ?? grandTotal
+      let finalPaymentRef = paymentRef
+      let finalPaymentStatus: string = pendingOrder ? 'pending' : (paymentStatus ?? 'pending')
+
+      if (!activeOrderId) {
+        const checkout = await createCheckoutOrder({
+          shippingAddress: fullShippingAddress,
+          city: formData.city,
+          phone: formData.phone,
+          paymentMethod,
+          couponCode: appliedCoupon?.code,
+        })
+        activeOrderId = checkout.orderId
+        activeTotal = checkout.total
+        finalPaymentRef = checkout.providerReference
+        finalPaymentStatus = checkout.paymentStatus
+        setStockError(null)
+        setPendingOrder({
+          orderId: checkout.orderId,
+          total: checkout.total,
+          paymentMethod,
+          phone: formData.phone,
+        })
+        await clearCart()
+      }
+
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .select('*')
-        .eq('id', checkout.orderId)
+        .eq('id', activeOrderId)
         .single()
       if (orderError || !order) throw new Error('Order was created but could not be loaded. Please check your account.')
       const { data: orderItems } = await supabase
         .from('order_items')
         .select('*')
-        .eq('order_id', checkout.orderId)
+        .eq('order_id', activeOrderId)
 
-      let finalPaymentRef = checkout.providerReference
-      let finalPaymentStatus = checkout.paymentStatus
-
-      if (paymentMethod === 'telebirr' || paymentMethod === 'cbebirr' || paymentMethod === 'mpesa') {
+      const activeMethod = pendingOrder?.paymentMethod ?? paymentMethod
+      if (activeMethod === 'telebirr' || activeMethod === 'cbebirr' || activeMethod === 'mpesa') {
         const mobileRes = await processMobileMoneyPayment({
-          orderId: checkout.orderId,
+          orderId: activeOrderId,
           phone: formData.phone,
           email: user.email || 'customer@mudayhub.com',
-          amount: checkout.total,
-          paymentMethod,
+          amount: activeTotal,
+          paymentMethod: activeMethod,
         })
         if (!mobileRes.ok) throw new Error(mobileRes.error || mobileRes.message)
         finalPaymentRef = mobileRes.transactionId || mobileRes.sessionId || finalPaymentRef
@@ -193,14 +216,14 @@ export default function Checkout() {
           user: { full_name: formData.fullName, email: user.email || '' },
           order: { ...order, payment_status: finalPaymentStatus } as any,
           items: (orderItems ?? []) as any,
-          total: checkout.total,
+          total: activeTotal,
         }))
       } catch (e) {
         console.warn('Order confirmation email failed:', e)
       }
       try {
         const confirmed = finalPaymentStatus === 'completed' || finalPaymentStatus === 'cod'
-        await sendNotification(user.id, confirmed ? 'Order confirmed' : 'Order awaiting payment', `Order #${order.id.slice(0, 8)} for ${formatPrice(checkout.total)}.`)
+        await sendNotification(user.id, confirmed ? 'Order confirmed' : 'Order awaiting payment', `Order #${order.id.slice(0, 8)} for ${formatPrice(activeTotal)}.`)
       } catch (e) {
         console.warn('Order notification failed:', e)
       }
@@ -210,8 +233,8 @@ export default function Checkout() {
         try {
           await sendOrderSmsConfirmation({
             phone: formData.phone,
-            orderId: checkout.orderId,
-            total: checkout.total,
+            orderId: activeOrderId,
+            total: activeTotal,
             customerName: formData.fullName,
             deliveryLandmark: formData.landmark || formData.subCity,
           })
@@ -220,7 +243,7 @@ export default function Checkout() {
         }
       }
 
-      await clearCart()
+      setPendingOrder(null)
       setSuccess(true)
     } catch (err) {
       console.error('Order error:', err)
@@ -245,6 +268,22 @@ export default function Checkout() {
       setActiveStep(3)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleCancelPendingOrder = async () => {
+    if (!pendingOrder) return
+    setCancellingPending(true)
+    try {
+      const res = await cancelUnpaidOrder(pendingOrder.orderId)
+      if (!res.ok) {
+        setErrors({ submit: res.error || 'Could not cancel the pending order.' })
+        return
+      }
+      setPendingOrder(null)
+      navigate('/account')
+    } finally {
+      setCancellingPending(false)
     }
   }
 
@@ -379,11 +418,39 @@ export default function Checkout() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             
             {errors.submit && (
-              <div style={{ border: '1px solid var(--error-500)', background: 'var(--error-50)', padding: '1rem', borderRadius: '4px', display: 'flex', gap: '1rem', alignItems: 'center', color: 'var(--error-700)' }}>
-                <AlertCircle size={24} />
-                <div>
+              <div style={{ border: '1px solid var(--error-500)', background: 'var(--error-50)', padding: '1rem', borderRadius: '4px', display: 'flex', gap: '1rem', alignItems: 'flex-start', color: 'var(--error-700)' }}>
+                <AlertCircle size={24} style={{ flexShrink: 0 }} />
+                <div style={{ flex: 1 }}>
                   <h4 style={{ fontWeight: 700 }}>{t('thereWasAProblem')}</h4>
                   <p>{errors.submit}</p>
+                  {pendingOrder && (
+                    <div style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.8125rem' }}>
+                        Order #{pendingOrder.orderId.slice(0, 8).toUpperCase()} was saved and is awaiting payment.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={loading}
+                        className="btn-accent"
+                        style={{ padding: '0.375rem 0.875rem', fontSize: '0.8125rem' }}
+                      >
+                        Retry Payment
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelPendingOrder}
+                        disabled={cancellingPending}
+                        className="btn-secondary"
+                        style={{ padding: '0.375rem 0.875rem', fontSize: '0.8125rem' }}
+                      >
+                        {cancellingPending ? 'Cancelling…' : 'Cancel Unpaid Order'}
+                      </button>
+                      <Link to={`/order-confirmation/${pendingOrder.orderId}`} style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', fontWeight: 600 }}>
+                        View Order Status →
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

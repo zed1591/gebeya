@@ -168,19 +168,25 @@ export default function ProductDetail() {
 
     setChatSending(true)
     try {
-      if (product.vendor?.user_id) {
-        await supabase.from('notifications').insert({
-          user_id: product.vendor.user_id,
-          title: `Product inquiry: ${product.name}`,
-          message: `${chatMessage.trim()} (Buyer Contact: ${contactVal})`,
-        })
+      if (!user) {
+        showToast('info', 'Sign in to contact the seller.')
+        navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`)
+        return
       }
+
+      const { error } = await supabase.rpc('submit_vendor_inquiry', {
+        p_product_id: product.id,
+        p_contact: contactVal,
+        p_message: chatMessage.trim(),
+      })
+      if (error) throw error
+
       showToast('success', 'Inquiry sent to seller! They will contact you shortly.')
       setShowChatModal(false)
       setChatMessage('')
       setChatContact('')
-    } catch (err) {
-      showToast('error', 'Could not send message. Please reach out via Telegram or phone.')
+    } catch {
+      showToast('error', 'Could not send the inquiry. Please try again later.')
     } finally {
       setChatSending(false)
     }
@@ -199,7 +205,7 @@ export default function ProductDetail() {
         // Step 1: Fetch primary product with 5-second timeout safeguard to prevent hanging
         const queryPromise = supabase
           .from('products')
-          .select('*, category:categories(*), vendor:vendors(*)')
+          .select('*, category:categories(*)')
           .eq('id', id)
           .single()
 
@@ -217,6 +223,18 @@ export default function ProductDetail() {
           setShowVideo(false)
           // Unblock main UI as soon as product data arrives!
           setLoading(false)
+
+          if (data.vendor_id) {
+            void supabase.from('vendor_public_profiles').select('*').eq('id', data.vendor_id).maybeSingle()
+              .then(({ data: vendorData }) => {
+                if (isMounted && vendorData) {
+                  setProduct(current => {
+                    if (!current || current.id !== data.id) return current
+                    return { ...current, vendor: vendorData }
+                  })
+                }
+              })
+          }
 
           // Step 2: Fetch ancillary data in parallel without blocking main view
           void fetchProductReviews(id).then(reviewData => {
@@ -276,12 +294,11 @@ export default function ProductDetail() {
 
   const handleAddToCart = async () => {
     if (!product) return
-    if (!user) {
-      showToast('info', 'Please sign in to add items to your cart.')
-      navigate(`/auth?redirect=/products/${product.id}`)
+    const addedToCart = await addToCart(product.id, quantity, selectedVariant ? { label: `${selectedVariant.name}: ${selectedVariant.value}`, unitPrice: effectivePrice } : undefined)
+    if (!addedToCart) {
+      showToast('error', 'Could not add this product to your cart. Please refresh and try again.')
       return
     }
-    await addToCart(product.id, quantity, selectedVariant ? { label: `${selectedVariant.name}: ${selectedVariant.value}`, unitPrice: effectivePrice } : undefined)
     setAdded(true)
     showToast('success', t('addedToCart'))
     setTimeout(() => setAdded(false), 2000)
@@ -289,12 +306,16 @@ export default function ProductDetail() {
 
   const handleBuyNow = async () => {
     if (!product) return
-    if (!user) {
-      showToast('info', 'Please sign in to complete your purchase.')
-      navigate(`/auth?redirect=/products/${product.id}`)
+    const addedToCart = await addToCart(product.id, quantity, selectedVariant ? { label: `${selectedVariant.name}: ${selectedVariant.value}`, unitPrice: effectivePrice } : undefined)
+    if (!addedToCart) {
+      showToast('error', 'Could not add this product to your cart. Please refresh and try again.')
       return
     }
-    await addToCart(product.id, quantity)
+    if (!user) {
+      showToast('info', 'Please sign in to complete your purchase.')
+      navigate('/auth?redirect=/checkout')
+      return
+    }
     navigate('/checkout')
   }
 
@@ -459,7 +480,7 @@ export default function ProductDetail() {
     <div style={{ padding: '1rem 0 4rem', background: 'white' }}>
       <SEO
         title={`${product.name} — Buy Online in Ethiopia`}
-        description={`${product.description?.slice(0, 155) || product.name}. Authentic Ethiopian product on MudayHub. Buy securely with escrow protection.`}
+        description={`${product.description?.slice(0, 155) || product.name}. Ethiopian product on MudayHub. See supported payment options at checkout.`}
         canonical={`/product/${product.id}`}
         image={selectedImage || product.image_url}
         type="product"
@@ -892,9 +913,9 @@ export default function ProductDetail() {
             </div>
             
              <div style={{ fontSize: '0.875rem', color: 'var(--gray-700)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-               <div><span style={{ color: 'var(--brand-primary-700)' }}>{t('freeDelivery')}</span> on orders shipped by MudayHub over 2,000 ETB</div>
-               <div>{product.delivery_days ? `Estimated delivery in ${product.delivery_days} day${product.delivery_days === 1 ? '' : 's'}.` : t('fastestDelivery', { date: 'Tomorrow' })}</div>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--brand-primary-700)' }}><MapPin size={14} /> {t('deliverTo', { city: 'Addis Ababa' })}</div>
+               <div><span style={{ color: 'var(--brand-primary-700)' }}>{t('freeDelivery')}</span> on orders over 2,000 ETB</div>
+               <div>{product.delivery_days ? `Estimated delivery in ${product.delivery_days} day${product.delivery_days === 1 ? '' : 's'}.` : t('deliveryEstimateAtCheckout')}</div>
+               <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--brand-primary-700)' }}><MapPin size={14} /> {t('deliveryOptionsAtCheckout')}</div>
              </div>
 
              <div style={{ fontSize: '1.125rem', fontWeight: 700, color: effectiveStock > 0 ? 'var(--success-600)' : 'var(--error-600)', marginBottom: '1rem' }}>
@@ -1067,10 +1088,10 @@ export default function ProductDetail() {
             </div>
 
              <div style={{ fontSize: '0.75rem', color: 'var(--gray-600)', display: 'grid', gridTemplateColumns: '70px 1fr', gap: '0.25rem', marginBottom: '1rem' }}>
-               <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>MudayHub Fulfillment</span>
+               <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>{product.vendor?.city || product.vendor?.location || t('sellerLocationNotProvided')}</span>
                <span>{t('soldBy')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.vendor?.shop_name || t('gebeya')}</span>
-               <span>{t('returnsLabel')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.return_policy || t('eligibleReturnRefund')}</span>
-               <span>{t('payment')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{t('secureTransaction')}</span>
+               <span>{t('returnsLabel')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.return_policy || t('returnDetailsContactSupport')}</span>
+               <span>{t('payment')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{t('paymentMethodsAtCheckout')}</span>
              </div>
 
             {user && (
@@ -1258,6 +1279,7 @@ export default function ProductDetail() {
                   required
                   placeholder="e.g. 0911234567 or @telegram_user"
                   value={chatContact}
+                  maxLength={254}
                   onChange={e => setChatContact(e.target.value)}
                   style={{ width: '100%', padding: '0.625rem', borderRadius: '8px', border: '1px solid var(--gray-300)', fontSize: '0.875rem' }}
                 />
@@ -1272,6 +1294,7 @@ export default function ProductDetail() {
                   rows={4}
                   placeholder="Ask about size availability, color options, condition, or delivery details..."
                   value={chatMessage}
+                  maxLength={2000}
                   onChange={e => setChatMessage(e.target.value)}
                   style={{ width: '100%', padding: '0.625rem', borderRadius: '8px', border: '1px solid var(--gray-300)', fontSize: '0.875rem', resize: 'vertical' }}
                 />

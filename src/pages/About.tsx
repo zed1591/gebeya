@@ -31,7 +31,7 @@ export default function About() {
       const [rpc, p, v, c] = await Promise.all([
         supabase.rpc('get_site_stats'),
         supabase.from('products').select('*', { count: 'exact', head: true }),
-        supabase.from('vendors').select('*', { count: 'exact', head: true }).eq('is_approved', true),
+        supabase.from('vendor_public_profiles').select('id', { count: 'exact', head: true }),
         supabase.from('categories').select('*', { count: 'exact', head: true }),
       ])
       let products = p.count || 0

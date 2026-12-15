@@ -24,15 +24,18 @@ Deploy the two Edge Functions only after the merchant has provider credentials a
 ```sh
 supabase functions deploy process-payment
 supabase functions deploy payment-webhook
+supabase functions deploy send-sms
 ```
 
 Set these Edge Function secrets in the Supabase project:
 
 ```sh
 supabase secrets set ARIFPAY_API_KEY=... ARIFPAY_API_URL=... ARIFPAY_WEBHOOK_SECRET=... PUBLIC_APP_URL=https://your-domain.example ALLOWED_ORIGINS=https://your-domain.example
+# Optional SMS gateway secrets (never put SMS keys in VITE_* variables):
+supabase secrets set SMS_API_URL=https://... SMS_API_KEY=... SMS_SENDER=MUDAYHUB
 ```
 
-Use the provider URL issued for this merchant. Generate `ARIFPAY_WEBHOOK_SECRET` with a cryptographically secure random generator and use the same secret for both functions. The secret is passed only on the callback URL over HTTPS; avoid logging query strings in the hosting and edge logs. A payment is pending until the callback token, nonce, status, and amount all match its server-side payment record.
+Use the provider URL issued for this merchant. Generate `ARIFPAY_WEBHOOK_SECRET` with a cryptographically secure random generator and use the same secret for both functions. `payment-webhook` verifies `x-webhook-token` / `Authorization: Bearer` headers first and falls back to `?token=` over HTTPS; avoid logging query strings in hosting and edge logs. A payment is pending until the callback token, nonce, status, and amount all match its server-side payment record.
 
 The provider documents an asynchronous callback and transaction states; validate the exact sandbox and production payloads with the merchant account before launch. Card payments are unavailable; do not collect card data in the app.
 

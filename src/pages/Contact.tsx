@@ -61,7 +61,7 @@ export default function Contact() {
     <div style={{ padding: '2.5rem 0', background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)' }}>
       <SEO
         title="Contact & Customer Support | MudayHub | ሙዳይ ሀብ"
-        description="Contact MudayHub customer support in Addis Ababa, Ethiopia. Inquire about orders, seller onboarding, shipping, and escrow guarantees."
+        description="Contact MudayHub customer support in Addis Ababa, Ethiopia. Ask about orders, seller onboarding, shipping, payment status, and returns."
         canonical="/contact"
       />
       <div className="container">

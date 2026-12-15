@@ -26,7 +26,10 @@ serve(async req => {
   }
 
   try {
-    const suppliedToken = new URL(req.url).searchParams.get('token') || ''
+    const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || ''
+    const headerToken = req.headers.get('x-webhook-token')?.trim() || bearer
+    const queryToken = new URL(req.url).searchParams.get('token') || ''
+    const suppliedToken = headerToken || queryToken
     if (!suppliedToken || !await equalSecret(suppliedToken, ARIFPAY_WEBHOOK_SECRET)) {
       return new Response('Unauthorized', { status: 401 })
     }

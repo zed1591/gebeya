@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, Tag } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
-import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
@@ -12,7 +11,6 @@ import SEO from '../components/SEO'
 
 export default function Bundles() {
   const { addToCart } = useCart()
-  const { user } = useAuth()
   const { showToast } = useToast()
   const { t } = useLanguage()
   const { formatPrice } = useCurrency()
@@ -34,7 +32,6 @@ export default function Bundles() {
   }, [])
 
   const addBundleToCart = async (b: Bundle, products: any[]) => {
-    if (!user) { window.location.href = '/auth'; return }
     for (const p of products) {
       await addToCart(p.id, 1)
     }

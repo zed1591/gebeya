@@ -158,7 +158,7 @@ export default function Categories() {
     <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', paddingBottom: '4rem' }}>
       <SEO
         title="All Categories — Authentic Ethiopian Collections | MudayHub"
-        description="Explore all categories on MudayHub Marketplace. Shop Ethiopian coffee, traditional clothing, handicrafts, spices, leather goods, and jewelry with escrow protection."
+        description="Explore MudayHub Marketplace categories, including Ethiopian coffee, traditional clothing, handicrafts, spices, leather goods, and jewelry. Payment options are shown at checkout."
         canonical="/categories"
       />
       {/* Category Directory Hero Banner */}

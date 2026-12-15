@@ -1,1 +1,0 @@
-function e(e){let n=[...e.image_urls||[],e.image_url||``],r=new Set;return n.reduce((e,n)=>{let i=n.trim();return!t(i)||r.has(i)?e:(r.add(i),e.push(i),e)},[]).slice(0,8)}function t(e){try{let t=new URL(e);return(t.protocol===`https:`||t.protocol===`http:`)&&!t.username&&!t.password}catch{return!1}}export{t as n,e as t};

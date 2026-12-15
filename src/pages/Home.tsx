@@ -191,7 +191,7 @@ export default function Home() {
     <div className="home-page-wrapper">
       <SEO
         title="MudayHub — The Digital Market at Your Doorstep | ሙዳይ ሀብ"
-        description="Ethiopia's premier digital marketplace. Shop authentic Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods with secure escrow payments."
+        description="Ethiopia's digital marketplace for coffee, traditional clothing, handicrafts, spices, and leather goods. Supported payment options are shown at checkout."
         canonical="/"
       />
       {/* Mobile-Only Search & Quick Category Discovery */}

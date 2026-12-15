@@ -26,6 +26,9 @@ export default function Invoice() {
   }, [id])
 
   useEffect(() => {
+    if (loading || !order) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('print') !== '1') return
     const t = setTimeout(() => window.print(), 400)
     return () => clearTimeout(t)
   }, [loading, order])

@@ -1,9 +1,11 @@
 /**
- * SMS Notification Service for Ethiopian Phone Numbers
- * Supports AfroMessage, Ethio Telecom SMS Gateway, or sandbox demo logging.
+ * SMS Notification Service for Ethiopian Phone Numbers.
+ * Delegates SMS delivery to the `send-sms` Supabase Edge Function so gateway
+ * credentials remain strictly server-side (never in VITE_* client variables).
  */
 
 import { formatEthiopianPhone } from './arifpay'
+import { supabase } from './supabase'
 
 export interface OrderSmsPayload {
   phone: string
@@ -16,46 +18,51 @@ export interface OrderSmsPayload {
 export interface SmsResult {
   ok: boolean
   messageId?: string
+  mode?: 'edge' | 'disabled' | 'demo'
   error?: string
 }
 
-/**
- * Send order confirmation SMS to customer's mobile phone
- */
 export async function sendOrderSmsConfirmation(payload: OrderSmsPayload): Promise<SmsResult> {
   const formattedPhone = formatEthiopianPhone(payload.phone)
-  const orderRef = payload.orderId.slice(0, 8).toUpperCase()
-  const smsUrl = import.meta.env.VITE_SMS_API_URL?.trim()
-  const apiKey = import.meta.env.VITE_SMS_API_KEY?.trim()
+  const smsEdgeEnabled = import.meta.env.VITE_SMS_EDGE_ENABLED === 'true'
 
-  const textMessage = `MudayHub Order #${orderRef} Confirmed! Total: ${payload.total.toLocaleString()} ETB. Our courier will contact ${formattedPhone} before delivery${payload.deliveryLandmark ? ` near ${payload.deliveryLandmark}` : ''}. Thank you!`
-
-  // 1. If an SMS gateway endpoint is configured (e.g. AfroMessage API)
-  if (smsUrl && apiKey) {
+  if (smsEdgeEnabled) {
     try {
-      const res = await fetch(smsUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
+      const { data, error } = await supabase.functions.invoke('send-sms', {
+        body: {
+          orderId: payload.orderId,
+          phone: formattedPhone,
+          deliveryLandmark: payload.deliveryLandmark,
         },
-        body: JSON.stringify({
-          to: formattedPhone,
-          message: textMessage,
-          sender: 'MUDAYHUB',
-        }),
       })
-
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}))
-        return { ok: true, messageId: data.id || data.message_id || `sms_${Date.now()}` }
+      if (!error && data?.ok) {
+        return {
+          ok: true,
+          mode: data.mode === 'disabled' ? 'disabled' : 'edge',
+          messageId: data.messageId,
+        }
+      }
+      return {
+        ok: false,
+        mode: 'edge',
+        error: data?.error || error?.message || 'SMS confirmation failed',
       }
     } catch (err) {
-      console.warn('[SMS] Gateway unreachable, logging to console:', err)
+      return {
+        ok: false,
+        mode: 'edge',
+        error: err instanceof Error ? err.message : 'SMS service unreachable',
+      }
     }
   }
 
-  // 2. Demo mode / local development
-  console.info(`[SMS:Ethiopia] Sent to +${formattedPhone}:`, textMessage)
-  return { ok: true, messageId: `SIM-SMS-${Date.now()}` }
+  if (import.meta.env.DEV) {
+    const orderRef = payload.orderId.slice(0, 8).toUpperCase()
+    console.info(
+      `[SMS:demo] Order #${orderRef} -> +${formattedPhone} (${payload.total.toLocaleString()} ETB)`,
+    )
+    return { ok: true, mode: 'demo', messageId: `SIM-SMS-${Date.now()}` }
+  }
+
+  return { ok: true, mode: 'disabled' }
 }
