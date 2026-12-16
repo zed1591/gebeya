@@ -26,6 +26,14 @@ export const translations = {
     fastDelivery: 'Fast Delivery',
     securePay: 'Secure Pay',
     directFromMakers: 'Direct from Makers',
+    localPaymentsBadge: 'Telebirr, CBE Birr & COD',
+    quickAdd: 'Add',
+    added: 'Added',
+    gridView: 'Grid',
+    listView: 'List',
+    onSaleOnly: 'On sale only',
+    hideFilters: 'Hide filters',
+    offPercent: '-{percent}%',
     escrowProtection: 'Escrow Protection',
 
     // Footer
@@ -128,6 +136,7 @@ export const translations = {
     addedToWishlist: 'Added to wishlist',
     removedFromWishlist: 'Removed from wishlist',
     removeFromWishlist: 'Remove from Wishlist',
+    signInToSaveWishlist: 'Sign in to save items to your wishlist.',
 
     // Reviews
     reviews: 'Reviews',
@@ -599,6 +608,14 @@ export const translations = {
     fastDelivery: 'ፈጣን መላኪያ',
     securePay: 'ደህንነቱ የተጠበቀ ክፍያ',
     directFromMakers: 'ቀጥታ ከባለሙያዎች',
+    localPaymentsBadge: 'ቴሌብር፣ ሲቢኢ ብር እና ካሽ',
+    quickAdd: 'አክል',
+    added: 'ታክሏል',
+    gridView: 'ፍርግርግ',
+    listView: 'ዝርዝር',
+    onSaleOnly: 'ቅናሽ ያላቸው ብቻ',
+    hideFilters: 'ማጣሪያ ደብቅ',
+    offPercent: '-{percent}%',
     escrowProtection: 'አስተማማኝ ጥበቃ',
 
     // Bundles Page
@@ -759,6 +776,7 @@ export const translations = {
     // Wishlist
     addToWishlist: 'ወደ ፍላጎት አክል',
     removeFromWishlist: 'ከፍላጎት አስወግድ',
+    signInToSaveWishlist: 'ምርቶችን በምኞት ዝርዝር ለማስቀመጥ ይግቡ።',
 
     // Reviews
     reviews: 'አስተያየቶች',
@@ -859,6 +877,14 @@ export const translations = {
     fastDelivery: 'Dhiyeessii Ariifataa',
     securePay: 'Kaffaltii Amansiisaa',
     directFromMakers: 'Kallattiin Oomishtoota Irraa',
+    localPaymentsBadge: 'Telebirr, CBE Birr fi COD',
+    quickAdd: 'Dabali',
+    added: 'Dabalameera',
+    gridView: 'Giriidii',
+    listView: 'Tarree',
+    onSaleOnly: 'Gatii hir’ifame qofa',
+    hideFilters: 'Gingilchaa dhoksi',
+    offPercent: '-{percent}%',
     escrowProtection: 'Eegumsa Amansiisaa',
 
     // Bundles Page
@@ -1019,6 +1045,7 @@ export const translations = {
     wishlist: 'Listii Fedhii',
     addToWishlist: 'Listii Fedhii Irraa Kuusii',
     removeFromWishlist: 'Listii Fedhii Irraa Baasi',
+    signInToSaveWishlist: 'Meeshaalee ol kaa\'uuf seenaa.',
 
     // Reviews
     reviews: 'Yaadaalee',
@@ -1106,6 +1133,20 @@ export const CATEGORY_TRANSLATIONS: Record<string, { am: string; om: string }> =
   'textiles': { am: 'የጥበብ ጨርቆች', om: 'Uffata Qulqulluu' },
 }
 
+export function toCategorySlug(name?: string | null): string {
+  if (!name) return ''
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export function getCategoryPath(name?: string | null): string {
+  const slug = toCategorySlug(name)
+  return slug ? `/categories/${encodeURIComponent(slug)}` : '/products'
+}
+
 export function translateCategoryName(name: string, lang: string): string {
   if (!name) return ''
   if (lang === 'en') return name
@@ -1121,7 +1162,14 @@ export function translateCategoryName(name: string, lang: string): string {
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-const savedLang = localStorage.getItem('gebeya-language')
+let savedLang: string | null = null
+try {
+  savedLang = typeof window !== 'undefined' && typeof window.localStorage?.getItem === 'function'
+    ? window.localStorage.getItem('gebeya-language')
+    : null
+} catch {
+  savedLang = null
+}
 export const SUPPORTED_LANGUAGES: Language[] = ['en', 'am', 'om']
 
 i18n.use(initReactI18next).init({

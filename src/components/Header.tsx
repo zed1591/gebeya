@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft } from 'lucide-react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search, Truck } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
@@ -13,7 +13,7 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL?.trim()
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [mobileSearch, setMobileSearch] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
@@ -65,9 +65,15 @@ export default function Header() {
     }
   }, [mobileMenuOpen])
 
-  const submitMobileSearch = (event: React.FormEvent<HTMLFormElement>) => {
+  // Sync header search input with URL ?search= parameter when browsing catalog
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    setSearchQuery(params.get('search') || '')
+  }, [location.pathname, location.search])
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const query = mobileSearch.trim()
+    const query = searchQuery.trim()
     if (!query) return
     setMobileMenuOpen(false)
     navigate(`/products?search=${encodeURIComponent(query)}`)
@@ -84,56 +90,116 @@ export default function Header() {
 
   return (
     <header className="header-main">
-      <div className="container header-inner" style={{ height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'nowrap', width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'nowrap', flex: '1 1 auto', minWidth: 0 }}>
-          <Link to="/" className="brand-logo" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+      {/* Slim Desktop Utility Strip */}
+      <div className="header-utility-bar">
+        <div className="container header-utility-inner">
+          <div className="header-utility-left">
+            <span className="header-utility-tagline">
+              <Truck size={13} color="var(--brand-primary)" />
+              <span>{t('fastDelivery')} • {t('localPaymentsBadge')}</span>
+            </span>
+            {PORTAL_URL && (
+              <a
+                href={PORTAL_URL}
+                className="header-portal-link"
+                title={language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ ይመለሱ' : 'Return to MudayHub Main Portal'}
+              >
+                <ArrowLeft size={13} />
+                <span>{language === 'am' ? 'ዋና ገጽ' : 'MudayHub Portal'}</span>
+              </a>
+            )}
+          </div>
+
+          <div className="header-utility-right">
+            <Link to="/become-vendor" className="header-utility-link">
+              {t('sellOnMudayHub')}
+            </Link>
+            <select
+              value={language}
+              onChange={e => setLanguage(e.target.value as Language)}
+              aria-label="Select language"
+              className="header-utility-select"
+            >
+              <option value="en">EN</option>
+              <option value="am">አማ</option>
+              <option value="om">OM</option>
+            </select>
+            <select
+              value={currency.code}
+              onChange={e => setCurrencyCode(e.target.value)}
+              aria-label="Select currency"
+              className="header-utility-select"
+            >
+              {CURRENCIES.map(c => (
+                <option key={c.code} value={c.code}>{c.code}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="header-utility-theme-btn"
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+              <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="container header-inner">
+        <div className="header-left-group">
+          <Link to="/" className="brand-logo">
             <img
               src={logoImg}
               alt="MudayHub"
-              style={{ height: '38px', width: 'auto', objectFit: 'contain', display: 'block' }}
+              className="brand-logo-img"
             />
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ fontSize: '1.22rem', fontWeight: 800, fontFamily: 'var(--font-display)', letterSpacing: '-0.2px' }}>
-                  <span style={{ color: '#DF8A33' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
+            <div className="brand-logo-wordmark">
+              <div className="brand-logo-row">
+                <span className="brand-logo-title">
+                  <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
                 </span>
-                <span className="marketplace-badge" style={{
-                  fontSize: '0.66rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
-                  padding: '0.15rem 0.5rem',
-                  borderRadius: '100px',
-                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.16), rgba(189, 93, 56, 0.22))',
-                  color: 'var(--brand-primary, #DF8A33)',
-                  border: '1px solid rgba(223, 138, 51, 0.35)',
-                  lineHeight: 1.3
-                }}>
-                  Marketplace
-                </span>
+                <span className="marketplace-badge">Marketplace</span>
               </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--brand-hub-color, var(--text-main))', fontWeight: 700, letterSpacing: '0.3px' }}>ሙዳይ ሀብ &bull; ገበያ</span>
+              <span className="brand-logo-sub">ሙዳይ ሀብ &bull; ገበያ</span>
             </div>
           </Link>
 
-          <nav className="primary-nav">
+          <form onSubmit={submitSearch} role="search" className="header-desktop-search">
+            <Search size={16} className="header-search-icon" aria-hidden="true" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder={t('searchProductsPlaceholder')}
+              aria-label={t('searchProductsPlaceholder')}
+              className="header-search-input"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="header-search-clear"
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+            <button type="submit" className="header-search-submit" aria-label="Search">
+              <Search size={15} />
+            </button>
+          </form>
+
+          <nav className="primary-nav" aria-label="Primary navigation">
             {navLinks.map(link => {
               const isActive = location.pathname === link.to
               return (
                 <Link
                   key={link.to}
                   to={link.to}
-                  style={{
-                    color: isActive ? 'var(--brand-primary)' : 'var(--text-main)',
-                    textDecoration: 'none',
-                    fontWeight: 600,
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: isActive ? 'var(--brand-primary-50)' : 'transparent',
-                    fontSize: '0.9rem',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s'
-                  }}
+                  className={`primary-nav-link ${isActive ? 'primary-nav-link--active' : ''}`}
                 >
                   {link.label}
                 </Link>
@@ -142,163 +208,47 @@ export default function Header() {
           </nav>
         </div>
 
-        <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'nowrap', flexShrink: 0 }}>
+        <div className="header-actions">
           {isAuthenticated && (
             <Link
               to="/wishlist"
               className="header-icon-btn header-wishlist-btn"
               title={t('wishlist')}
               aria-label={t('wishlist')}
-              style={{
-                color: 'var(--text-main)',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '36px',
-                height: '36px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--surface-tertiary)',
-                border: '1px solid var(--border-light)',
-                transition: 'background 0.2s'
-              }}
             >
               <Heart size={18} />
             </Link>
           )}
 
-          {/* Cart button always visible for all visitors */}
           <Link
             to="/cart"
             className="header-icon-btn header-cart-btn"
             title={t('cart')}
             aria-label={t('cart')}
-            style={{
-              color: 'var(--text-main)',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--surface-tertiary)',
-              border: '1px solid var(--border-light)',
-              position: 'relative',
-              transition: 'background 0.2s'
-            }}
           >
             <ShoppingCart size={18} />
             {itemCount > 0 && (
-              <span style={{
-                position: 'absolute',
-                top: '-3px',
-                right: '-3px',
-                background: '#DF8A33',
-                color: 'white',
-                fontSize: '0.625rem',
-                fontWeight: 800,
-                minWidth: '18px',
-                height: '18px',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px',
-                border: '1.5px solid var(--bg-card)'
-              }}>
-                {itemCount}
+              <span className="header-cart-badge">
+                {itemCount > 99 ? '99+' : itemCount}
               </span>
             )}
           </Link>
 
-          <select
-            value={language}
-            onChange={e => setLanguage(e.target.value as Language)}
-            aria-label="Select language"
-            className="header-lang-select"
-            style={{
-              height: '36px',
-              padding: '0 0.5rem',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--surface-tertiary)',
-              border: '1px solid var(--border-light)',
-              color: 'var(--text-main)',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '0.8125rem'
-            }}
-          >
-            <option value="en">EN</option>
-            <option value="am">አማ</option>
-            <option value="om">OM</option>
-          </select>
-
-          <select
-            value={currency.code}
-            onChange={e => setCurrencyCode(e.target.value)}
-            aria-label="Select currency"
-            className="header-currency-select"
-            style={{
-              height: '36px',
-              padding: '0 0.5rem',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--surface-tertiary)',
-              border: '1px solid var(--border-light)',
-              color: 'var(--text-main)',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '0.8125rem'
-            }}
-          >
-            {CURRENCIES.map(c => (
-              <option key={c.code} value={c.code}>{c.code}</option>
-            ))}
-          </select>
-
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="header-theme-toggle"
-            style={{
-              width: '36px',
-              height: '36px',
-              background: 'var(--surface-tertiary)',
-              border: '1px solid var(--border-light)',
-              color: 'var(--text-main)',
-              cursor: 'pointer',
-              borderRadius: 'var(--radius-sm)',
-              padding: 0,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'background 0.2s'
-            }}
+            className="header-icon-btn header-mobile-theme-toggle"
           >
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
           {user ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
+            <div className="header-auth-actions">
               <Link
                 to="/account"
                 className="header-account-btn"
                 title={t('myAccount')}
-                style={{
-                  height: '36px',
-                  padding: '0 0.75rem',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--brand-primary)',
-                  color: 'white',
-                  textDecoration: 'none',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  boxShadow: '0 2px 8px rgba(223, 138, 51, 0.25)',
-                  whiteSpace: 'nowrap'
-                }}
               >
                 <User size={15} />
                 <span className="header-account-text">{t('myAccount')}</span>
@@ -309,44 +259,17 @@ export default function Header() {
                   to="/admin"
                   className="header-admin-btn"
                   title="Admin Dashboard"
-                  style={{
-                    height: '36px',
-                    padding: '0 0.65rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--surface-tertiary)',
-                    color: 'var(--text-main)',
-                    textDecoration: 'none',
-                    fontWeight: 700,
-                    fontSize: '0.8125rem',
-                    border: '1px solid var(--border-light)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    whiteSpace: 'nowrap'
-                  }}
                 >
                   Admin
                 </Link>
               )}
 
               <button
+                type="button"
                 onClick={() => signOut()}
                 title={t('signOut')}
                 aria-label={t('signOut')}
-                className="header-signout-btn"
-                style={{
-                  height: '36px',
-                  width: '36px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--surface-tertiary)',
-                  color: 'var(--text-main)',
-                  border: '1px solid var(--border-light)',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 0,
-                  transition: 'background 0.2s'
-                }}
+                className="header-icon-btn header-signout-btn"
               >
                 <LogOut size={16} />
               </button>
@@ -356,61 +279,20 @@ export default function Header() {
               to="/auth"
               className="header-account-btn"
               title={t('signIn')}
-              style={{
-                height: '36px',
-                padding: '0 0.85rem',
-                borderRadius: 'var(--radius-sm)',
-                background: '#DF8A33',
-                color: 'white',
-                textDecoration: 'none',
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                boxShadow: '0 2px 8px rgba(223, 138, 51, 0.25)',
-                whiteSpace: 'nowrap'
-              }}
             >
               <User size={15} />
               <span className="header-account-text">{t('signIn')}</span>
             </Link>
           )}
 
-          {/* MudayHub Ecosystem Return Link */}
-          {PORTAL_URL && <a
-            href={PORTAL_URL}
-            className="header-portal-link"
-            title={language === 'am' ? 'ወደ ሙዳይ ሀብ ዋና ገጽ ይመለሱ' : 'Return to MudayHub Main Portal'}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              color: 'var(--text-main)',
-              textDecoration: 'none',
-              padding: '0 0.65rem',
-              height: '36px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--surface-tertiary)',
-              border: '1px solid var(--border-light)',
-              transition: 'background 0.2s',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <ArrowLeft size={15} style={{ color: '#DF8A33' }} />
-            <span className="header-portal-text">{language === 'am' ? 'ዋና ገጽ' : 'MudayHub'}</span>
-          </a>}
-
           <button
+            type="button"
             ref={menuButtonRef}
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(prev => !prev)}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation-drawer"
-            style={{ color: 'var(--text-main)', border: 'none', background: 'transparent', padding: '0.5rem', cursor: 'pointer' }}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -481,17 +363,17 @@ export default function Header() {
             </div>
 
             <div className="container" style={{ marginBottom: '1rem' }}>
-            <form onSubmit={submitMobileSearch} role="search" style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
+            <form onSubmit={submitSearch} role="search" style={{ display: 'flex', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1.5px solid var(--border-light)', background: 'var(--bg-card)' }}>
               <input
                 type="text"
-                value={mobileSearch}
-                onChange={event => setMobileSearch(event.target.value)}
-                placeholder="Search products..."
-                aria-label="Search products"
+                value={searchQuery}
+                onChange={event => setSearchQuery(event.target.value)}
+                placeholder={t('searchProductsPlaceholder')}
+                aria-label={t('searchProductsPlaceholder')}
                 style={{ flex: 1, padding: '0.75rem 1rem', border: 'none', outline: 'none', fontSize: '0.9375rem', background: 'transparent', color: 'var(--text-main)' }}
               />
-              <button type="submit" aria-label="Search" disabled={!mobileSearch.trim()}
-                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'white', border: 'none', cursor: mobileSearch.trim() ? 'pointer' : 'not-allowed' }}
+              <button type="submit" aria-label="Search" disabled={!searchQuery.trim()}
+                style={{ background: 'var(--brand-accent)', padding: '0 1rem', display: 'flex', alignItems: 'center', color: 'white', border: 'none', cursor: searchQuery.trim() ? 'pointer' : 'not-allowed' }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
               </button>

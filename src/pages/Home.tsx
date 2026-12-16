@@ -1,21 +1,18 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Truck, RefreshCw, CheckCircle2, ShieldCheck, Zap, Shield, HeadphonesIcon, Star, Search, X } from 'lucide-react'
+import { ArrowRight, Truck, RefreshCw, ShieldCheck, Zap, Shield, HeadphonesIcon, Star, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
-import { useCurrency } from '../lib/currency'
-import { translateCategoryName } from '../lib/i18n'
+import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import { useProductRatings } from '../hooks/useProductRatings'
-import ImageWithFallback from '../components/ImageWithFallback'
-import StarRating from '../components/StarRating'
+import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 export default function Home() {
   const { user } = useAuth()
   const { t, language } = useLanguage()
-  const { formatPrice } = useCurrency()
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const cached = sessionStorage.getItem('gebeya_cached_products')
@@ -65,7 +62,7 @@ export default function Home() {
     try {
       const productsPromise = supabase
         .from('products')
-        .select('*, category:categories(*)')
+        .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)')
         .gt('stock', 0)
         .limit(24)
 
@@ -216,28 +213,28 @@ export default function Home() {
           {/* Quick Category Discovery Pills */}
           <div className="mobile-category-pills">
             <Link to="/products" className="mobile-pill mobile-pill--active">
-              <span>🔥 {t('allProducts') || 'All'}</span>
+              <span>🔥 {t('allProducts')}</span>
             </Link>
-            <Link to="/categories/coffee" className="mobile-pill">
-              <span>☕ {language === 'am' ? 'ቡና' : 'Coffee'}</span>
+            <Link to={getCategoryPath('Coffee')} className="mobile-pill">
+              <span>☕ {translateCategoryName('Coffee', language)}</span>
             </Link>
-            <Link to="/categories/traditional%20clothing" className="mobile-pill">
-              <span>👗 {language === 'am' ? 'የሀበሻ ልብስ' : 'Clothing'}</span>
+            <Link to={getCategoryPath('Traditional Clothing')} className="mobile-pill">
+              <span>👗 {translateCategoryName('Traditional Clothing', language)}</span>
             </Link>
-            <Link to="/categories/handicrafts" className="mobile-pill">
-              <span>🏺 {language === 'am' ? 'እደ-ጥበብ' : 'Crafts'}</span>
+            <Link to={getCategoryPath('Handicrafts')} className="mobile-pill">
+              <span>🏺 {translateCategoryName('Handicrafts', language)}</span>
             </Link>
-            <Link to="/categories/spices%20%26%20food" className="mobile-pill">
-              <span>🌶️ {language === 'am' ? 'ቅመማቅመም' : 'Spices'}</span>
+            <Link to={getCategoryPath('Spices & Food')} className="mobile-pill">
+              <span>🌶️ {translateCategoryName('Spices & Food', language)}</span>
             </Link>
-            <Link to="/categories/leather%20goods" className="mobile-pill">
-              <span>👞 {language === 'am' ? 'ቆዳ' : 'Leather'}</span>
+            <Link to={getCategoryPath('Leather Goods')} className="mobile-pill">
+              <span>👞 {translateCategoryName('Leather Goods', language)}</span>
             </Link>
             <Link to="/bestsellers" className="mobile-pill">
-              <span>✨ {t('bestsellers') || 'Bestsellers'}</span>
+              <span>✨ {t('bestsellers')}</span>
             </Link>
             <Link to="/bundles" className="mobile-pill">
-              <span>🏷️ {t('bundles') || 'Bundles'}</span>
+              <span>🏷️ {t('bundles')}</span>
             </Link>
           </div>
         </div>
@@ -247,67 +244,46 @@ export default function Home() {
       <section className="hero-section">
         <div className="container">
           <div className="hero-banner">
-            <div className="hero-copy" style={{ textAlign: 'left' }}>
+            <div className="hero-copy">
+              <p className="hero-eyebrow">
+                {language === 'am'
+                  ? 'ሙዳይ ሀብ • ዲጂታል ገበያ በደጅዎ'
+                  : language === 'om'
+                  ? 'MudayHub • Gabaa Dijitaalaa Balbala Keessanitti'
+                  : 'MudayHub • ዲጂታል ገበያ በደጅዎ'}
+              </p>
 
-              <h1 className="hero-title" style={{ fontSize: 'clamp(2.3rem, 4.4vw, 3.6rem)', fontWeight: 800, lineHeight: 1.15, marginBottom: '1.15rem' }}>
-                <span style={{ display: 'block', color: 'var(--brand-charcoal, var(--text-main))' }}>ዲጂታል ገበያ በደጅዎ</span>
-                <span className="gradient-text" style={{ display: 'block', marginTop: '0.2rem' }}>The Digital Market at Your Doorstep</span>
+              <h1 className="hero-title hero-title--compact">
+                {t('heroTitle')}
               </h1>
 
-              <div className="hero-subtitle" style={{ fontSize: '1.05rem', lineHeight: 1.65, maxWidth: '640px', margin: '0 0 1.75rem 0' }}>
-                <p style={{ margin: '0 0 0.45rem 0', fontWeight: 600, color: 'var(--text-main)' }}>
-                  Ethiopia’s Premier Marketplace—Shop, Sell, and Secure with MudayHub.
-                </p>
-                <p style={{ margin: 0, color: 'var(--brand-charcoal-soft, var(--text-muted))', fontSize: '0.98rem' }}>
-                  ኢትዮጵያ ቀዳሚ ዲጂታል ገበያ — በሙዳይ ሀብ ይግዙ፣ ይሽጡ፣ ደህንነቱ የተጠበቀ ግብይት ያድርጉ።
-                </p>
-              </div>
+              <p className="hero-subtitle hero-subtitle--left">
+                {t('heroSubtitle')}
+              </p>
 
-              <div className="hero-actions" style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', justifyContent: 'flex-start', marginBottom: '2rem' }}>
-                <Link to="/products" style={{ textDecoration: 'none' }}>
-                  <button className="btn-primary btn-lg" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.85rem', borderRadius: '100px', fontWeight: 700 }}>
-                    {t('startShopping')} <ArrowRight size={18} />
-                  </button>
+              <div className="hero-actions hero-actions--left">
+                <Link to="/products" className="btn-primary btn-lg hero-primary-cta">
+                  <span>{t('startShopping')}</span>
+                  <ArrowRight size={18} />
                 </Link>
-                <Link to="/categories" style={{ textDecoration: 'none' }}>
-                  <button className="btn-outline btn-lg" style={{ padding: '0.85rem 1.75rem', borderRadius: '100px', fontWeight: 600 }}>
-                    {t('categories')}
-                  </button>
-                </Link>
-                <Link to="/become-vendor" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-                  <button style={{
-                    background: 'var(--surface-tertiary)',
-                    color: 'var(--text-main)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '100px',
-                    padding: '0.85rem 1.6rem',
-                    fontSize: '0.9rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    boxShadow: 'var(--shadow-sm)',
-                    transition: 'background 0.2s'
-                  }}>
-                    {t('sellOnMudayHubBtn')}
-                  </button>
+                <Link to="/become-vendor" className="hero-secondary-cta">
+                  {t('sellOnMudayHubBtn')}
                 </Link>
               </div>
 
-              {/* Quick Value & Trust Badges */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.8125rem', color: 'var(--brand-charcoal-soft, var(--text-muted))' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Truck size={15} color="var(--brand-amber)" /> ፈጣን መላኪያ • Fast Delivery
+              {/* Focused Value & Payment Badges */}
+              <div className="hero-trust-strip">
+                <span className="hero-trust-item">
+                  <Truck size={15} color="var(--brand-amber)" />
+                  <span>{t('fastDelivery')}</span>
                 </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Zap size={15} color="var(--brand-terracotta)" /> ደህንነቱ የተጠበቀ ክፍያ • Secure Pay
+                <span className="hero-trust-item">
+                  <Zap size={15} color="var(--brand-terracotta)" />
+                  <span>{t('localPaymentsBadge')}</span>
                 </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <ShieldCheck size={15} color="var(--brand-amber)" /> Direct from Makers
-                </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <CheckCircle2 size={15} color="var(--brand-terracotta)" /> Escrow Protection
+                <span className="hero-trust-item">
+                  <ShieldCheck size={15} color="var(--brand-amber)" />
+                  <span>{t('directFromMakers')}</span>
                 </span>
               </div>
             </div>
@@ -343,36 +319,13 @@ export default function Home() {
               <Link to="/products" className="link-secondary">{t('seeAll')} <ArrowRight size={16} /></Link>
             </div>
             <div className="product-grid">
-              {recommendedProducts.slice(0, 4).map(product => {
-                const price = formatPrice(product.price)
-                const rating = getRating(product.id)
-                return (
-                  <Link key={product.id} to={'/product/' + product.id} className="product-card">
-                    <div className="product-image-container">
-                      <ImageWithFallback
-                        src={product.image_url}
-                        alt={product.name}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                    <div className="product-info">
-                      <span className="eyebrow">{product.category?.name || 'Local choice'}</span>
-                      {rating && rating.count > 0 && (
-                        <div className="product-rating">
-                          <StarRating rating={rating.avg} count={rating.count} size={14} />
-                        </div>
-                      )}
-                      <h3 className="product-title">{product.name}</h3>
-                      <div className="product-price-row">
-                        <span className="product-price">{price}</span>
-                        <span className="product-stock">
-                          {product.stock > 10 ? 'In stock' : `Only ${product.stock} left`}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })}
+              {recommendedProducts.slice(0, 4).map(product => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  rating={getRating(product.id)}
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -402,7 +355,7 @@ export default function Home() {
                 return (
                   <Link
                     key={category.id}
-                    to={'/categories/' + encodeURIComponent(category.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}
+                    to={getCategoryPath(category.name)}
                     className="category-preview-card"
                   >
                     <div
@@ -450,36 +403,13 @@ export default function Home() {
               {loading ? (
                 [...Array(8)].map((_, idx) => <div key={idx} className="product-card skeleton" />)
               ) : (
-                trendingProducts.slice(0, 8).map(product => {
-                   const price = formatPrice(product.price)
-                   const rating = getRating(product.id)
-                   return (
-                     <Link key={product.id} to={'/product/' + product.id} className="product-card">
-                       <div className="product-image-container">
-                         <ImageWithFallback
-                           src={product.image_url}
-                           alt={product.name}
-                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                         />
-                       </div>
-                       <div className="product-info">
-                         <span className="eyebrow">{product.category?.name || 'Local choice'}</span>
-                         {rating && rating.count > 0 && (
-                           <div className="product-rating">
-                             <StarRating rating={rating.avg} count={rating.count} size={14} />
-                           </div>
-                         )}
-                         <h3 className="product-title">{product.name}</h3>
-                         <div className="product-price-row">
-                           <span className="product-price">{price}</span>
-                           <span className="product-stock">
-                             {product.stock > 10 ? 'In stock' : `Only ${product.stock} left`}
-                           </span>
-                         </div>
-                       </div>
-                     </Link>
-                   )
-                 })
+                trendingProducts.slice(0, 8).map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    rating={getRating(product.id)}
+                  />
+                ))
               )}
             </div>
         </div>
@@ -536,7 +466,7 @@ export default function Home() {
           <div className="cta-banner">
             <div className="cta-content">
               <h2>{t('readyToGrowBusiness')}</h2>
-              <p>Join hundreds of Ethiopian vendors already selling on MudayHub. Zero setup fees.</p>
+              <p>Reach buyers across Ethiopia with MudayHub. Zero setup fees.</p>
               <Link to="/become-vendor">
                 <button className="btn-primary btn-lg">{t('becomeVendorBtn')}</button>
               </Link>

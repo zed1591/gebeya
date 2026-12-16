@@ -1,12 +1,15 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useSearchParams, useParams } from 'react-router-dom'
-import { RefreshCw, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { RefreshCw, ChevronLeft, ChevronRight, Search, X, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
-import { translateCategoryName } from '../lib/i18n'
+import { getCategoryPath, toCategorySlug, translateCategoryName } from '../lib/i18n'
+import { useProductRatings } from '../hooks/useProductRatings'
 import { throttle } from '../lib/signing'
 import ImageWithFallback from '../components/ImageWithFallback'
+import ProductCard from '../components/ProductCard'
+import StarRating from '../components/StarRating'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
@@ -38,10 +41,18 @@ export default function Products() {
   const [totalCount, setTotalCount] = useState(0)
   const [priceMin, setPriceMin] = useState<string>('')
   const [priceMax, setPriceMax] = useState<string>('')
+  const [onSaleOnly, setOnSaleOnly] = useState(false)
+  const [freeShippingOnly, setFreeShippingOnly] = useState(false)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
   const [suggestions, setSuggestions] = useState<Product[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [priceError, setPriceError] = useState(false)
   const searchBoxRef = useRef<HTMLDivElement>(null)
+
+  const productIds = useMemo(() => products.map(p => p.id), [products])
+  const { ratings } = useProductRatings(productIds)
+  const getRating = useCallback((id: string) => ratings?.get(id), [ratings])
 
   const debouncedSearch = useMemo(() => {
     return search
@@ -79,7 +90,12 @@ export default function Products() {
 
   useEffect(() => {
     setPage(0)
-  }, [debouncedSearch, selectedCategory, sortBy, refreshKey, priceMin, priceMax])
+  }, [debouncedSearch, selectedCategory, sortBy, refreshKey, priceMin, priceMax, onSaleOnly, freeShippingOnly])
+
+  useEffect(() => {
+    const urlSearch = searchParams.get('search') || ''
+    setSearch(urlSearch)
+  }, [searchParams])
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -96,16 +112,22 @@ export default function Products() {
     setError(null)
     setLoading(true)
     try {
-      let query = supabase.from('products').select('*, category:categories(*)', { count: 'exact' }).gt('stock', 0)
+      let query = supabase
+        .from('products')
+        .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)', { count: 'exact' })
+        .gt('stock', 0)
 
       if (debouncedSearch) query = query.ilike('name', `%${debouncedSearch}%`)
+      if (onSaleOnly) query = query.gt('compare_at_price', 0)
+      if (freeShippingOnly) query = query.gte('price', 2000)
 
       if (selectedCategory) {
         const decoded = decodeURIComponent(selectedCategory).toLowerCase().trim()
-        const category = categories.find(c => 
+        const decodedSlug = toCategorySlug(decoded)
+        const category = categories.find(c =>
           c.id === selectedCategory ||
           c.name.toLowerCase() === decoded ||
-          c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === decoded.replace(/[^a-z0-9]+/g, '-') ||
+          toCategorySlug(c.name) === decodedSlug ||
           c.name.toLowerCase().includes(decoded) ||
           decoded.includes(c.name.toLowerCase())
         )
@@ -149,11 +171,11 @@ export default function Products() {
     } finally {
       setLoading(false)
     }
-  }, [debouncedSearch, selectedCategory, categories, sortBy, page, priceMin, priceMax])
+  }, [debouncedSearch, selectedCategory, categories, sortBy, page, priceMin, priceMax, onSaleOnly, freeShippingOnly])
 
   useEffect(() => {
     if (categories.length > 0 || !selectedCategory) fetchProducts()
-  }, [debouncedSearch, selectedCategory, categories, sortBy, fetchProducts, refreshKey, page, priceMin, priceMax])
+  }, [debouncedSearch, selectedCategory, categories, sortBy, fetchProducts, refreshKey, page, priceMin, priceMax, onSaleOnly, freeShippingOnly])
 
   const onSearchChange = (val: string) => {
     setSearch(val)
@@ -177,6 +199,8 @@ export default function Products() {
     setSelectedCategory('')
     setPriceMin('')
     setPriceMax('')
+    setOnSaleOnly(false)
+    setFreeShippingOnly(false)
     setPriceError(false)
     setSearchParams(new URLSearchParams())
   }
@@ -186,10 +210,11 @@ export default function Products() {
   const matchedCategory = useMemo(() => {
     if (!selectedCategory) return null
     const decoded = decodeURIComponent(selectedCategory).toLowerCase().trim()
+    const decodedSlug = toCategorySlug(decoded)
     return categories.find(c =>
       c.id === selectedCategory ||
       c.name.toLowerCase() === decoded ||
-      c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === decoded.replace(/[^a-z0-9]+/g, '-')
+      toCategorySlug(c.name) === decodedSlug
     )
   }, [selectedCategory, categories])
 
@@ -211,7 +236,7 @@ export default function Products() {
     : `Browse authentic Ethiopian products on MudayHub. Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods.`
 
   const seoCanonical = matchedCategory
-    ? `/categories/${encodeURIComponent(matchedCategory.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}`
+    ? getCategoryPath(matchedCategory.name)
     : `/products`
 
   return (
@@ -273,7 +298,35 @@ export default function Products() {
                  <option value="name" style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>{t('newest')}</option>
                </select>
             </div>
-             {(search || selectedCategory || priceMin || priceMax) && (
+            <div className="catalog-view-toggle" role="group" aria-label="Product layout view">
+              <button
+                type="button"
+                className={`catalog-view-btn ${viewMode === 'grid' ? 'catalog-view-btn--active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                aria-label={t('gridView')}
+                title={t('gridView')}
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`catalog-view-btn ${viewMode === 'list' ? 'catalog-view-btn--active' : ''}`}
+                onClick={() => setViewMode('list')}
+                aria-label={t('listView')}
+                title={t('listView')}
+              >
+                <List size={16} />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary catalog-mobile-filter-btn"
+              onClick={() => setShowMobileFilters(prev => !prev)}
+            >
+              <SlidersHorizontal size={15} />
+              <span>{showMobileFilters ? t('hideFilters') : t('filters')}</span>
+            </button>
+             {(search || selectedCategory || priceMin || priceMax || onSaleOnly || freeShippingOnly) && (
                <button onClick={clearFilters} className="btn-secondary" style={{ padding: '0.65rem 1.1rem' }}>{t('resetFilters')}</button>
              )}
           </div>
@@ -295,14 +348,30 @@ export default function Products() {
           </div>
         )}
         <div className="shop-grid">
-          <aside className="filters-sidebar">
+          <aside className={`filters-sidebar ${showMobileFilters ? 'filters-sidebar--open' : ''}`}>
             <div className="filter-panel">
-              <div style={{ marginBottom: '2rem' }}>
-               <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('delivery')}</h3>
-               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', cursor: 'pointer' }}>
-                   <input type="checkbox" defaultChecked style={{ accentColor: 'var(--brand-primary)' }} />
-                   {t('freeDeliveryEthiopia')}
-                 </label>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('filters')}</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', cursor: 'pointer', color: 'var(--text-main)' }}>
+                    <input
+                      type="checkbox"
+                      checked={freeShippingOnly}
+                      onChange={e => setFreeShippingOnly(e.target.checked)}
+                      style={{ accentColor: 'var(--brand-primary)' }}
+                    />
+                    <span>{t('freeDeliveryEthiopia')} (2,000+ ETB)</span>
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', cursor: 'pointer', color: 'var(--text-main)' }}>
+                    <input
+                      type="checkbox"
+                      checked={onSaleOnly}
+                      onChange={e => setOnSaleOnly(e.target.checked)}
+                      style={{ accentColor: 'var(--brand-primary)' }}
+                    />
+                    <span>{t('onSaleOnly')}</span>
+                  </label>
+                </div>
               </div>
 
               <div>
@@ -336,11 +405,19 @@ export default function Products() {
                  </div>
                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                    <button onClick={() => setSelectedCategory('')} className={selectedCategory ? '' : 'active-filter'}>{t('allDepartments')}</button>
-                   {categories.map(category => (
-                    <button key={category.id} onClick={() => setSelectedCategory(category.name.toLowerCase())} className={selectedCategory === category.name.toLowerCase() ? 'active-filter' : ''}>
-                      {translateCategoryName(category.name, language)}
-                    </button>
-                  ))}
+                   {categories.map(category => {
+                    const slug = toCategorySlug(category.name)
+                    const active = toCategorySlug(selectedCategory) === slug || selectedCategory.toLowerCase() === category.name.toLowerCase()
+                    return (
+                      <button
+                        key={category.id}
+                        onClick={() => setSelectedCategory(slug)}
+                        className={active ? 'active-filter' : ''}
+                      >
+                        {translateCategoryName(category.name, language)}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             </div>
@@ -348,9 +425,15 @@ export default function Products() {
 
           <main className="product-list">
             {loading ? (
-              <div style={{ display: 'grid', gap: '1rem' }}>
-                {[...Array(6)].map((_, idx) => <div key={idx} className="product-row skeleton" />)}
-              </div>
+              viewMode === 'grid' ? (
+                <div className="product-grid catalog-product-grid">
+                  {[...Array(8)].map((_, idx) => <div key={idx} className="product-card skeleton" style={{ minHeight: '320px' }} />)}
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: '1rem' }}>
+                  {[...Array(6)].map((_, idx) => <div key={idx} className="product-row skeleton" />)}
+                </div>
+              )
             ) : products.length === 0 ? (
                <div className="empty-state">
                  <h2>{t('noProductsFound')}</h2>
@@ -359,25 +442,50 @@ export default function Products() {
                </div>
             ) : (
               <>
-                <div style={{ display: 'grid', gap: '1rem' }}>
-                  {products.map(product => (
-                    <Link key={product.id} to={`/product/${product.id}`} className="product-row">
-                      <div className="product-row__image">
-                        <ImageWithFallback src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} width={240} />
-                      </div>
-                      <div className="product-row__body">
-                       <span className="eyebrow">{product.category?.name ? translateCategoryName(product.category.name, language) : t('localPick')}</span>
-                         <h2>{product.name}</h2>
-                         <p>{product.description || t('freshProduct')}</p>
-                         <div className="product-row__meta">
-                           <span>{formatPrice(product.price)}</span>
-                           <span>{product.stock > 10 ? t('inStock') : t('onlyXLeft', { count: product.stock })}</span>
-                         </div>
-                      </div>
-                      <div className="product-row__action">{t('view')}</div>
-                    </Link>
-                  ))}
-                </div>
+                {viewMode === 'grid' ? (
+                  <div className="product-grid catalog-product-grid">
+                    {products.map(product => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        rating={getRating(product.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gap: '1rem' }}>
+                    {products.map(product => {
+                      const rating = getRating(product.id)
+                      return (
+                        <Link key={product.id} to={`/product/${product.id}`} className="product-row">
+                          <div className="product-row__image">
+                            <ImageWithFallback src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} width={240} />
+                          </div>
+                          <div className="product-row__body">
+                            <span className="eyebrow">{product.category?.name ? translateCategoryName(product.category.name, language) : t('localPick')}</span>
+                            <h2>{product.name}</h2>
+                            {rating && rating.count > 0 && (
+                              <div className="product-rating" style={{ margin: '0.2rem 0' }}>
+                                <StarRating rating={rating.avg} count={rating.count} size={14} />
+                              </div>
+                            )}
+                            <p>{product.description || t('freshProduct')}</p>
+                            <div className="product-row__meta">
+                              <span>{formatPrice(product.price)}</span>
+                              {product.compare_at_price && product.compare_at_price > product.price && (
+                                <span style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.9rem' }}>
+                                  {formatPrice(product.compare_at_price)}
+                                </span>
+                              )}
+                              <span>{product.stock > 10 ? t('inStock') : t('onlyXLeft', { count: product.stock })}</span>
+                            </div>
+                          </div>
+                          <div className="product-row__action">{t('view')}</div>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
 
                 {totalPages > 1 && (
                   <div style={{

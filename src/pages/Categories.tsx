@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck, Truck, Layers, Music, Palette } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
-import { translateCategoryName } from '../lib/i18n'
+import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
@@ -325,7 +325,7 @@ export default function Categories() {
                         {itemCount > 0 ? `${itemCount} products available` : 'Browse collection'}
                       </span>
                       <Link
-                        to={`/categories/${encodeURIComponent(cat.name.toLowerCase())}`}
+                        to={getCategoryPath(cat.name)}
                         className="btn-primary"
                         style={{
                           padding: '0.5rem 1rem',

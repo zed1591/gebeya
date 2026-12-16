@@ -1,3 +1,13 @@
+export const DEFAULT_SITE_ORIGIN = 'https://mudayhub-marketplace.onrender.com'
+
+/** Resolve the active public origin from VITE_APP_URL or window.location.origin. */
+export function getSiteOrigin(): string {
+  const configured = import.meta.env.VITE_APP_URL?.trim().replace(/\/+$/, '')
+  if (configured) return configured
+  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin
+  return DEFAULT_SITE_ORIGIN
+}
+
 /** Build an auth return URL from the configured public site origin. */
 export function getAppAuthRedirect(path: string): string {
   const configuredOrigin = import.meta.env.VITE_APP_URL?.trim()

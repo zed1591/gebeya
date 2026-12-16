@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { getSiteOrigin } from '../lib/appUrl'
 
 export interface SEOProps {
   title: string
@@ -8,15 +9,6 @@ export interface SEOProps {
   type?: 'website' | 'product' | 'article'
   noindex?: boolean
   schema?: Record<string, any> | Array<Record<string, any>>
-}
-
-const FALLBACK_ORIGIN = 'https://mudayhub-marketplace.onrender.com'
-
-function getSiteOrigin(): string {
-  const configured = import.meta.env.VITE_APP_URL?.trim().replace(/\/+$/, '')
-  if (configured) return configured
-  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin
-  return FALLBACK_ORIGIN
 }
 
 const DEFAULT_DESCRIPTION = "MudayHub (ሙዳይ ሀብ) — The Digital Market at Your Doorstep. Shop Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods. Payment options are shown at checkout."

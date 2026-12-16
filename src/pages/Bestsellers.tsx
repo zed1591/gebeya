@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom'
 import { TrendingUp, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
-import { useCurrency } from '../lib/currency'
 import { translateCategoryName } from '../lib/i18n'
 import { useProductRatings } from '../hooks/useProductRatings'
-import StarRating from '../components/StarRating'
-import ImageWithFallback from '../components/ImageWithFallback'
+import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
@@ -17,7 +15,6 @@ interface BestsellerProduct extends Product {
 
 export default function Bestsellers() {
   const { t, language } = useLanguage()
-  const { formatPrice } = useCurrency()
   const [products, setProducts] = useState<BestsellerProduct[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,7 +33,7 @@ export default function Bestsellers() {
         supabase.from('categories').select('*'),
         supabase
           .from('order_items')
-          .select('product_id, quantity, product:products(*, category:categories(*))')
+          .select('product_id, quantity, product:products(*, category:categories(*), vendor:vendors(shop_name, shop_slug))')
       ])
 
       if (productsRes.error) throw new Error(productsRes.error.message)
@@ -107,9 +104,10 @@ export default function Bestsellers() {
              onChange={e => setSelectedCategory(e.target.value)}
             style={{
               padding: '0.5rem 1rem',
-              border: '1px solid var(--gray-300)',
+              border: '1px solid var(--border-light)',
               borderRadius: 'var(--radius-md)',
-              background: 'white',
+              background: 'var(--bg-card)',
+              color: 'var(--text-main)',
               fontSize: '0.9375rem',
               outline: 'none'
             }}
@@ -136,8 +134,8 @@ export default function Bestsellers() {
           )}
 
           {loading ? (
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              {[...Array(6)].map((_, idx) => <div key={idx} className="product-row skeleton" />)}
+            <div className="product-grid">
+              {[...Array(6)].map((_, idx) => <div key={idx} className="product-card skeleton" style={{ minHeight: '320px' }} />)}
             </div>
           ) : filteredProducts.length === 0 ? (
              <div className="empty-state">
@@ -147,59 +145,15 @@ export default function Bestsellers() {
                <Link to="/products"><button className="btn-primary">{t('browseProductsLabel')}</button></Link>
              </div>
           ) : (
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              {filteredProducts.map((product, index) => {
-                const rating = getRating(product.id)
-                return (
-                <Link
+            <div className="product-grid">
+              {filteredProducts.map((product, index) => (
+                <ProductCard
                   key={product.id}
-                  to={`/product/${product.id}`}
-                  className="product-row"
-                  style={{ position: 'relative' }}
-                >
-                <div style={{
-                  position: 'absolute',
-                  top: '-8px',
-                  left: '-8px',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  background: index < 3 ? 'var(--brand-accent)' : 'var(--gray-400)',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.875rem',
-                  zIndex: 2,
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                }}>
-                  {index + 1}
-                </div>
-                <div className="product-row__image">
-                  <ImageWithFallback src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} width={240} />
-                </div>
-                <div className="product-row__body">
-                   <span className="eyebrow">{product.category?.name || t('localPick')}</span>
-                  {rating && rating.count > 0 && (
-                    <div className="product-rating" style={{ margin: '0.25rem 0' }}>
-                      <StarRating rating={rating.avg} count={rating.count} size={14} />
-                    </div>
-                  )}
-                  <h2>{product.name}</h2>
-                   <p>{product.description || t('freshProduct')}</p>
-                  <div className="product-row__meta">
-                    <span>{formatPrice(product.price)}</span>
-                    <span style={{ color: 'var(--brand-accent)', fontWeight: 700 }}>
-                      {product.total_sold} sold
-                    </span>
-                  </div>
-                </div>
-                <div className="product-row__action" style={{ background: 'var(--brand-accent)', color: 'white' }}>
-                  #{index + 1}
-                </div>
-                </Link>
-            )})}
+                  product={product}
+                  rating={getRating(product.id)}
+                  badgeText={`#${index + 1} · ${product.total_sold} sold`}
+                />
+              ))}
             </div>
           )}
       </div>

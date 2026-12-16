@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Heart, Star, Video, MapPin, AlertCircle, Share2, Info, ChevronLeft, ChevronRight, MessageSquare, Send, Phone, X, User } from 'lucide-react'
+import { Heart, Star, Video, MapPin, AlertCircle, Share2, Info, ChevronLeft, ChevronRight, MessageSquare, Send, Phone, X, User, ShoppingCart } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
@@ -8,7 +8,8 @@ import { useWishlist } from '../hooks/useWishlist'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
-import { translateCategoryName } from '../lib/i18n'
+import { getCategoryPath, translateCategoryName } from '../lib/i18n'
+import { getSiteOrigin } from '../lib/appUrl'
 import { getYoutubeEmbedUrl, sanitizeText } from '../lib/utils'
 import { getProductImages } from '../lib/productImages'
 import { validators } from '../lib/validation'
@@ -428,6 +429,8 @@ export default function ProductDetail() {
     ['SKU', product.sku],
   ].filter(([, value]) => Boolean(value))
 
+  const siteOrigin = getSiteOrigin()
+
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -437,7 +440,7 @@ export default function ProductDetail() {
     sku: product.sku || product.id,
     offers: {
       '@type': 'Offer',
-      url: `https://mudayhub-marketplace.onrender.com/product/${product.id}`,
+      url: `${siteOrigin}/product/${product.id}`,
       priceCurrency: 'ETB',
       price: effectivePrice,
       availability: effectiveStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -457,27 +460,27 @@ export default function ProductDetail() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://mudayhub-marketplace.onrender.com/'
+        item: `${siteOrigin}/`
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: product.category?.name || 'Products',
         item: product.category
-          ? `https://mudayhub-marketplace.onrender.com/categories/${encodeURIComponent(product.category.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}`
-          : 'https://mudayhub-marketplace.onrender.com/products'
+          ? `${siteOrigin}${getCategoryPath(product.category.name)}`
+          : `${siteOrigin}/products`
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: product.name,
-        item: `https://mudayhub-marketplace.onrender.com/product/${product.id}`
+        item: `${siteOrigin}/product/${product.id}`
       }
     ]
   }
 
   return (
-    <div style={{ padding: '1rem 0 4rem', background: 'white' }}>
+    <div className="product-detail-shell" style={{ padding: '1rem 0 4rem', background: 'var(--bg-main)' }}>
       <SEO
         title={`${product.name} — Buy Online in Ethiopia`}
         description={`${product.description?.slice(0, 155) || product.name}. Ethiopian product on MudayHub. See supported payment options at checkout.`}
@@ -494,7 +497,7 @@ export default function ProductDetail() {
             <span>›</span>
             <Link to="/categories">{t('categories')}</Link>
             <span>›</span>
-            <Link to={`/categories/${product.category?.name.toLowerCase()}`}>{translateCategoryName(product.category?.name || '', language)}</Link>
+            <Link to={getCategoryPath(product.category?.name)}>{translateCategoryName(product.category?.name || '', language)}</Link>
             <span>›</span>
             <span style={{ color: 'var(--gray-900)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
           </div>
@@ -513,8 +516,8 @@ export default function ProductDetail() {
               gap: '0.35rem',
               padding: '0.35rem 0.75rem',
               borderRadius: 'var(--radius-sm)',
-              background: 'white',
-              border: '1px solid var(--border-light, #e5e7eb)',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
               color: 'var(--text-main)',
               fontWeight: 700,
               fontSize: '0.8125rem',
@@ -635,7 +638,7 @@ export default function ProductDetail() {
           
           {/* Left Column: Media Gallery */}
           <div style={{ position: 'sticky', top: '100px' }}>
-            <div style={{ border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', background: 'white', position: 'relative' }}>
+            <div style={{ border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', background: 'var(--bg-card)', position: 'relative' }}>
               {showVideo && product.video_url ? (
                 <div style={{ position: 'relative', paddingBottom: '100%', height: 0, background: '#000' }}>
                   {getYoutubeEmbedUrl(product.video_url) ? (
@@ -742,7 +745,7 @@ export default function ProductDetail() {
                     } catch {
                       showToast('error', 'Could not copy the link')
                     }
-                  }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'white', border: '1px solid var(--gray-200)', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-600)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}><Share2 size={20} /></button>
+                  }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-main)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}><Share2 size={20} /></button>
                 </div>
               )}
             </div>
@@ -777,7 +780,7 @@ export default function ProductDetail() {
             {(productImages.length > 1 || product.video_url) && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
                 {productImages.map((image, index) => (
-                  <button key={image} type="button" aria-label={`Show product image ${index + 1}`} onClick={() => selectImage(index)} style={{ border: !showVideo && activeImageIndex === index ? '2px solid var(--brand-accent)' : '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', padding: '0.25rem', width: '60px', height: '60px', overflow: 'hidden', background: 'white', cursor: 'pointer', flexShrink: 0 }}>
+                  <button key={image} type="button" aria-label={`Show product image ${index + 1}`} onClick={() => selectImage(index)} style={{ border: !showVideo && activeImageIndex === index ? '2px solid var(--brand-accent)' : '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', padding: '0.25rem', width: '60px', height: '60px', overflow: 'hidden', background: 'var(--bg-card)', cursor: 'pointer', flexShrink: 0 }}>
                     <ImageWithFallback src={image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </button>
                 ))}
@@ -981,7 +984,7 @@ export default function ProductDetail() {
                                     : `1px solid ${isOutOfStock ? 'var(--gray-200, #e5e7eb)' : 'var(--gray-300, #d1d5db)'}`,
                                   background: isSelected
                                     ? 'linear-gradient(135deg, rgba(223, 138, 51, 0.15), rgba(189, 93, 56, 0.15))'
-                                    : (isOutOfStock ? 'var(--gray-100, #f3f4f6)' : 'white'),
+                                    : (isOutOfStock ? 'var(--gray-100)' : 'var(--bg-card)'),
                                   color: isSelected
                                     ? 'var(--brand-primary, #DF8A33)'
                                     : (isOutOfStock ? 'var(--gray-400, #9ca3af)' : 'var(--text-main, #111827)'),
@@ -1029,18 +1032,18 @@ export default function ProductDetail() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
               <button 
-                onClick={user ? handleAddToCart : () => { window.location.href = '/auth' }}
+                onClick={handleAddToCart}
                 disabled={effectiveStock === 0}
-                style={{ width: '100%', padding: '0.75rem', background: '#ffd814', border: '1px solid #fcd200', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: product.stock === 0 ? 'not-allowed' : 'pointer', opacity: product.stock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
-                onMouseEnter={e => { if(product.stock > 0) e.currentTarget.style.background = '#f7ca00' }} onMouseLeave={e => { if(product.stock > 0) e.currentTarget.style.background = '#ffd814' }}
+                style={{ width: '100%', padding: '0.75rem', background: '#ffd814', border: '1px solid #fcd200', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: effectiveStock === 0 ? 'not-allowed' : 'pointer', opacity: effectiveStock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
+                onMouseEnter={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#f7ca00' }} onMouseLeave={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#ffd814' }}
                >
                  {added ? t('addedToCart') : t('addToCart')}
                </button>
               <button 
                 onClick={handleBuyNow}
-                disabled={effectiveStock === 0 || !user}
-                style={{ width: '100%', padding: '0.75rem', background: '#ffa41c', border: '1px solid #ff8f00', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: product.stock === 0 || !user ? 'not-allowed' : 'pointer', opacity: product.stock === 0 || !user ? 0.5 : 1, transition: 'background 0.2s' }}
-                onMouseEnter={e => { if(product.stock > 0 && user) e.currentTarget.style.background = '#fa8900' }} onMouseLeave={e => { if(product.stock > 0 && user) e.currentTarget.style.background = '#ffa41c' }}
+                disabled={effectiveStock === 0}
+                style={{ width: '100%', padding: '0.75rem', background: '#ffa41c', border: '1px solid #ff8f00', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: effectiveStock === 0 ? 'not-allowed' : 'pointer', opacity: effectiveStock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
+                onMouseEnter={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#fa8900' }} onMouseLeave={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#ffa41c' }}
                >
                  {t('buyNow')}
                </button>
@@ -1304,7 +1307,7 @@ export default function ProductDetail() {
                 <button
                   type="button"
                   onClick={() => setShowChatModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid var(--gray-300)', background: 'white', cursor: 'pointer', fontWeight: 500 }}
+                  style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--surface-tertiary)', color: 'var(--text-main)', cursor: 'pointer', fontWeight: 500 }}
                 >
                   Cancel
                 </button>
@@ -1321,6 +1324,23 @@ export default function ProductDetail() {
         </div>
       )}
 
+      {/* Sticky Mobile Purchase Bar */}
+      <div className="product-mobile-sticky-bar">
+        <div className="product-mobile-sticky-price">
+          <span>{formatPrice(effectivePrice)}</span>
+          {effectiveStock <= 0 && <small>{t('outOfStock')}</small>}
+        </div>
+        <button
+          type="button"
+          className="btn-primary product-mobile-sticky-cta"
+          disabled={effectiveStock === 0}
+          onClick={handleAddToCart}
+        >
+          <ShoppingCart size={16} />
+          <span>{effectiveStock === 0 ? t('outOfStock') : (added ? t('addedToCart') : t('addToCart'))}</span>
+        </button>
+      </div>
+
       <style>{`
         @media (max-width: 1024px) {
           .product-layout { grid-template-columns: 1fr 300px !important; }
@@ -1329,6 +1349,7 @@ export default function ProductDetail() {
         @media (max-width: 768px) {
           .product-layout { grid-template-columns: 1fr !important; }
           .reviews-layout { grid-template-columns: 1fr !important; gap: 1.5rem !important; }
+          .product-detail-shell { padding-bottom: 8.5rem !important; }
         }
       `}</style>
     </div>

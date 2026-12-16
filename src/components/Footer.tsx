@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
+import { getCategoryPath } from '../lib/i18n'
+import { getSiteOrigin } from '../lib/appUrl'
 import logoImg from '../images/logo-emblem.png'
 
 export default function Footer() {
@@ -8,10 +10,10 @@ export default function Footer() {
 
   const shopLinks = [
     { label: t('allProductsLink'), to: '/products' },
-    { label: t('ethiopianCoffeeLink'), to: '/categories/coffee' },
-    { label: t('traditionalClothingLink'), to: '/categories/traditional-clothing' },
-    { label: t('handicraftsLink'), to: '/categories/handicrafts' },
-    { label: t('spicesFoodLink'), to: '/categories/spices' },
+    { label: t('ethiopianCoffeeLink'), to: getCategoryPath('Coffee') },
+    { label: t('traditionalClothingLink'), to: getCategoryPath('Traditional Clothing') },
+    { label: t('handicraftsLink'), to: getCategoryPath('Handicrafts') },
+    { label: t('spicesFoodLink'), to: getCategoryPath('Spices & Food') },
   ]
   const makeMoneyLinks = [{ label: t('sellOnMudayHub'), to: '/become-vendor' }]
   const helpLinks = [
@@ -44,8 +46,8 @@ export default function Footer() {
                     letterSpacing: '0.08em',
                     padding: '0.15rem 0.5rem',
                     borderRadius: '100px',
-                    background: 'rgba(223, 138, 51, 0.25)',
-                    color: 'var(--brand-amber-600)',
+                    background: 'rgba(223, 138, 51, 0.18)',
+                    color: 'var(--brand-sand, #F1C58F)',
                     border: '1px solid rgba(223, 138, 51, 0.45)',
                     lineHeight: 1.3
                   }}>
@@ -131,9 +133,7 @@ export default function Footer() {
           <p style={{ fontSize: '0.8rem', color: 'var(--footer-secondary)', margin: 0 }}>
             Powered by{' '}
             <a
-              href="https://mudayhub.onrender.com/"
-              target="_blank"
-              rel="noopener noreferrer"
+              href={getSiteOrigin()}
               style={{ color: 'var(--brand-amber)', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: 600 }}
             >
               C²SA INTEL Commerce Engine
