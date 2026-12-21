@@ -1,4 +1,5 @@
 import type { Product } from '../types/database'
+import { resolveMarketplaceImageUrl } from './imageFallbacks'
 
 export const MAX_PRODUCT_IMAGES = 8
 
@@ -11,8 +12,10 @@ export function getProductImages(product: Pick<Product, 'image_url' | 'image_url
   const seen = new Set<string>()
 
   return candidates.reduce<string[]>((images, value) => {
-    const imageUrl = value.trim()
-    if (!isProductImageUrl(imageUrl) || seen.has(imageUrl)) return images
+    const rawUrl = value.trim()
+    if (!isProductImageUrl(rawUrl)) return images
+    const imageUrl = resolveMarketplaceImageUrl(rawUrl)
+    if (seen.has(imageUrl)) return images
     seen.add(imageUrl)
     images.push(imageUrl)
     return images
@@ -20,6 +23,9 @@ export function getProductImages(product: Pick<Product, 'image_url' | 'image_url
 }
 
 export function isProductImageUrl(value: string): boolean {
+  if (/^\/images\/[a-zA-Z0-9._-]+$/.test(value)) {
+    return true
+  }
   try {
     const url = new URL(value)
     return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search, Truck } from 'lucide-react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
@@ -95,8 +95,7 @@ export default function Header() {
         <div className="container header-utility-inner">
           <div className="header-utility-left">
             <span className="header-utility-tagline">
-              <Truck size={13} color="var(--brand-primary)" />
-              <span>{t('fastDelivery')} • {t('localPaymentsBadge')}</span>
+              <span>{t('premierMarketplace')}</span>
             </span>
             {PORTAL_URL && (
               <a
@@ -111,9 +110,6 @@ export default function Header() {
           </div>
 
           <div className="header-utility-right">
-            <Link to="/become-vendor" className="header-utility-link">
-              {t('sellOnMudayHub')}
-            </Link>
             <select
               value={language}
               onChange={e => setLanguage(e.target.value as Language)}

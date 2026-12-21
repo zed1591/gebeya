@@ -15,7 +15,7 @@ const supabase = createClient(supabaseUrl, supabaseKey)
 const PHOTO_MAP: { keywords: string[]; url: string }[] = [
   {
     keywords: ['yirgacheffe', 'single-origin'],
-    url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600'
+    url: '/images/ethiopian-coffee.jpg'
   },
   {
     keywords: ['sidamo', 'jimma', 'limmu', 'harrar', 'coffee', 'espresso', 'roast', 'bean'],
@@ -23,11 +23,11 @@ const PHOTO_MAP: { keywords: string[]; url: string }[] = [
   },
   {
     keywords: ['jebena', 'pot set', 'ceremony', 'cup'],
-    url: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=600'
+    url: '/images/ethiopian-coffee.jpg'
   },
   {
     keywords: ['berbere', 'mitmita', 'pepper', 'curry'],
-    url: 'https://images.unsplash.com/photo-1599940824399-b87987ceb72a?w=600'
+    url: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=600'
   },
   {
     keywords: ['spice', 'cardamom', 'korerima', 'shiro', 'teff', 'flour'],
@@ -42,16 +42,12 @@ const PHOTO_MAP: { keywords: string[]; url: string }[] = [
     url: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600'
   },
   {
-    keywords: ['dress', 'kemis', 'wedding', 'habesha'],
+    keywords: ['dress', 'kemis', 'wedding', 'habesha', 'netela', 'kuta', 'shawl', 'scarf', 'textile', 'cloth', 'cotton'],
     url: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600'
   },
   {
-    keywords: ['netela', 'kuta', 'shawl', 'scarf', 'textile', 'cloth', 'cotton'],
-    url: 'https://images.unsplash.com/photo-1607083206869-4c7672e72a8a?w=600'
-  },
-  {
     keywords: ['basket', 'mesob', 'clay', 'pot', 'wood', 'craft', 'art', 'bowl', 'handicraft'],
-    url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600'
+    url: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=600'
   },
   {
     keywords: ['cross', 'pendant', 'jewelry', 'bracelet', 'cuff', 'necklace', 'earring', 'ring', 'silver', 'gold'],
@@ -59,7 +55,7 @@ const PHOTO_MAP: { keywords: string[]; url: string }[] = [
   },
   {
     keywords: ['leather', 'bag', 'wallet', 'shoe', 'belt', 'jacket'],
-    url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600'
+    url: '/images/ethiopian-leather-bag.jpg'
   }
 ]
 

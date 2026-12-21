@@ -5,7 +5,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
+import { getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
 import { useProductRatings } from '../hooks/useProductRatings'
+import ImageWithFallback from '../components/ImageWithFallback'
 import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
@@ -350,7 +352,11 @@ export default function Home() {
                 const categoryProducts = getProductsByCategory(category.id)
                 const previewProduct = categoryProducts[0]
                 const hasProducts = categoryProducts.length > 0
-                const previewImage = category.image_url || (hasProducts && previewProduct?.image_url) || ''
+                const rawPreviewImage = category.image_url || (hasProducts && previewProduct?.image_url) || ''
+                const previewImage = resolveMarketplaceImageUrl(
+                  rawPreviewImage,
+                  category.name
+                ) || getFallbackForHint(category.name)
 
                 return (
                   <Link
@@ -358,18 +364,13 @@ export default function Home() {
                     to={getCategoryPath(category.name)}
                     className="category-preview-card"
                   >
-                    <div
-                      className="category-preview-image"
-                      style={{
-                        backgroundImage: previewImage ? 'url(' + previewImage + ')' : 'none',
-                        backgroundColor: previewImage ? undefined : 'var(--surface-tertiary)'
-                      }}
-                    >
-                      {!previewImage && (
-                        <div className="category-preview-placeholder">
-                          <span>{category.name.charAt(0)}</span>
-                        </div>
-                      )}
+                    <div className="category-preview-image">
+                      <ImageWithFallback
+                        src={previewImage}
+                        alt={translateCategoryName(category.name, language)}
+                        className="category-preview-img"
+                        width={500}
+                      />
                       <div className="category-preview-overlay">
                         <span className="category-preview-count">
                           {categoryProducts.length > 0 ? `${categoryProducts.length} items` : 'Coming Soon'}

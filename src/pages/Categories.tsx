@@ -4,6 +4,18 @@ import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck,
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
+import {
+  ETHIOPIAN_ART_IMAGE,
+  ETHIOPIAN_CLOTHING_IMAGE,
+  ETHIOPIAN_COFFEE_IMAGE,
+  ETHIOPIAN_DECOR_IMAGE,
+  ETHIOPIAN_HANDICRAFTS_IMAGE,
+  ETHIOPIAN_JEWELRY_IMAGE,
+  ETHIOPIAN_LEATHER_BAG_IMAGE,
+  ETHIOPIAN_MUSIC_IMAGE,
+  ETHIOPIAN_SPICES_IMAGE,
+  resolveMarketplaceImageUrl,
+} from '../lib/imageFallbacks'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
@@ -22,70 +34,70 @@ const PRESET_METAS: Record<string, CategoryCardMeta> = {
     description: 'Single-origin Yirgacheffe, Sidama, Harar, and Guji specialty beans roasted to perfection.',
     icon: Coffee,
     badge: 'World Famous',
-    fallbackImage: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_COFFEE_IMAGE
   },
   'traditional clothing': {
     amharic: 'የሀበሻ ልብስ',
     description: 'Handwoven Shemma, authentic Habesha Kemis, Tibeb shawls, and cultural festival attire.',
     icon: Scissors,
     badge: 'Handmade Shemma',
-    fallbackImage: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
   },
   'handicrafts': {
     amharic: 'የእጅ ጥበብ እና ቅርሶች',
     description: 'Authentic clay Jebena, woven Mesob baskets, hand-carved wooden crafts, and orthodox crosses.',
     icon: Sparkles,
     badge: 'Artisan Crafted',
-    fallbackImage: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_HANDICRAFTS_IMAGE
   },
   'spices & food': {
     amharic: 'ቅመማ ቅመም እና ማር',
     description: 'Pure sun-dried Berbere, Mitmita, Korarima, and raw highland organic white honey.',
     icon: Utensils,
     badge: '100% Organic',
-    fallbackImage: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_SPICES_IMAGE
   },
   'leather goods': {
     amharic: 'የቆዳ ውጤቶች',
     description: 'Premium Ethiopian highland leather shoes, artisan bags, belts, and luxury wallets.',
     icon: Package,
     badge: 'Highland Leather',
-    fallbackImage: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_LEATHER_BAG_IMAGE
   },
   'musical instruments': {
     amharic: 'የሙዚቃ መሳሪያዎች',
     description: 'Traditional Ethiopian musical instruments including Krar, Masinqo, and festive Kebero drums.',
     icon: Music,
     badge: 'Acoustic Folk',
-    fallbackImage: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_MUSIC_IMAGE
   },
   'art & paintings': {
     amharic: 'ስዕል እና ቅርጻ ቅርጽ',
     description: 'Contemporary and traditional Ethiopian art, illuminated parchment, and vibrant canvas paintings.',
     icon: Palette,
     badge: 'Sacred Art',
-    fallbackImage: 'https://images.unsplash.com/photo-1579783902614-a3fec3937b99?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_ART_IMAGE
   },
   'jewelry': {
     amharic: 'ጌጣጌጥ እና መስቀሎች',
     description: 'Traditional Ethiopian jewelry, handcrafted Axumite crosses, and vintage brass ornaments.',
     icon: Sparkles,
     badge: 'Axumite Heritage',
-    fallbackImage: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_JEWELRY_IMAGE
   },
   'home decor': {
     amharic: 'የቤት ማስጌጫዎች',
     description: 'Ethiopian-inspired living room decor, artisan woven mats, and cultural table centerpieces.',
     icon: Layers,
     badge: 'Authentic Living',
-    fallbackImage: 'https://images.unsplash.com/photo-1584100935957-c19342f1368c?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_DECOR_IMAGE
   },
   'textiles': {
     amharic: 'የጥበብ ጨርቆች',
     description: 'Handwoven Ethiopian textiles, pure cotton Gabi blankets, Netela wraps, and festive fabrics.',
     icon: Scissors,
     badge: 'Pure Cotton',
-    fallbackImage: 'https://images.unsplash.com/photo-1558171813-4c088b5d3ac7?w=800&auto=format&fit=crop&q=80'
+    fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
   }
 }
 
@@ -238,7 +250,7 @@ export default function Categories() {
                   {/* Visual Header Image */}
                   <div style={{ position: 'relative', height: '180px', overflow: 'hidden' }}>
                     <ImageWithFallback
-                      src={cat.image_url || previews[0]?.image_url || meta.fallbackImage}
+                      src={resolveMarketplaceImageUrl(cat.image_url || previews[0]?.image_url || meta.fallbackImage, cat.name)}
                       alt={cat.name}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       width={500}

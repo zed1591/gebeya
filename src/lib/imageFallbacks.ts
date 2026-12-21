@@ -1,0 +1,141 @@
+/**
+ * Shared image resolution & fallback helpers for MudayHub Marketplace.
+ * Maps known-broken (404) or off-topic/trademarked seeded URLs to verified
+ * authentic Ethiopian marketplace imagery and local fallback assets.
+ */
+
+export const ETHIOPIAN_LEATHER_BAG_IMAGE = '/images/ethiopian-leather-bag.jpg'
+export const ETHIOPIAN_COFFEE_IMAGE = '/images/ethiopian-coffee.jpg'
+export const ETHIOPIAN_SPICES_IMAGE = 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=600'
+export const ETHIOPIAN_SPICES_ALT_IMAGE = 'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=600'
+export const ETHIOPIAN_HANDICRAFTS_IMAGE = 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=600'
+export const ETHIOPIAN_CLOTHING_IMAGE = 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600'
+export const ETHIOPIAN_JEWELRY_IMAGE = 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600'
+export const ETHIOPIAN_JEWELRY_ALT_IMAGE = 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=600'
+export const ETHIOPIAN_ART_IMAGE = 'https://images.unsplash.com/photo-1547826039-bfc35e0f1ea8?w=600'
+export const ETHIOPIAN_DECOR_IMAGE = 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600'
+export const ETHIOPIAN_MUSIC_IMAGE = 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600'
+
+export const DEFAULT_MARKETPLACE_IMAGE = ETHIOPIAN_COFFEE_IMAGE
+
+export const BRANDED_SVG_FALLBACK =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0%25" y1="0%25" x2="100%25" y2="100%25"%3E%3Cstop offset="0%25" stop-color="%23d97706"/%3E%3Cstop offset="100%25" stop-color="%23ea580c"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="600" height="600" fill="%23fffbeb"/%3E%3Ccircle cx="300" cy="270" r="70" fill="url(%23g)" opacity="0.15"/%3E%3Cpath d="M260 250h80v70c0 10-8 18-18 18h-44c-10 0-18-8-18-18v-70z" fill="none" stroke="%23d97706" stroke-width="8" stroke-linecap="round"/%3E%3Cpath d="M280 250v-20c0-11 9-20 20-20s20 9 20 20v20" fill="none" stroke="%23d97706" stroke-width="8" stroke-linecap="round"/%3E%3Ctext x="300" y="390" text-anchor="middle" fill="%23d97706" font-family="system-ui, sans-serif" font-weight="700" font-size="24"%3EMudayHub Marketplace%3C/text%3E%3C/svg%3E'
+
+const CATEGORY_FALLBACK_MAP: { keywords: string[]; url: string }[] = [
+  {
+    keywords: ['coffee', 'jebena', 'yirgacheffe', 'sidamo', 'jimma', 'limmu', 'harrar', 'roast', 'bean', 'espresso'],
+    url: ETHIOPIAN_COFFEE_IMAGE,
+  },
+  {
+    keywords: ['berbere', 'spice', 'mitmita', 'cardamom', 'korerima', 'shiro', 'pepper', 'curry', 'teff', 'flour', 'food'],
+    url: ETHIOPIAN_SPICES_IMAGE,
+  },
+  {
+    keywords: ['honey', 'kibbeh', 'butter', 'oil'],
+    url: ETHIOPIAN_SPICES_ALT_IMAGE,
+  },
+  {
+    keywords: ['leather', 'bag', 'wallet', 'shoe', 'loafer', 'belt', 'jacket', 'handbag', 'backpack', 'journal', 'messenger'],
+    url: ETHIOPIAN_LEATHER_BAG_IMAGE,
+  },
+  {
+    keywords: ['dress', 'kemis', 'netela', 'kuta', 'shawl', 'cloth', 'scarf', 'textile', 'cotton', 'habesha', 'wedding', 'tibeb'],
+    url: ETHIOPIAN_CLOTHING_IMAGE,
+  },
+  {
+    keywords: ['basket', 'mesob', 'clay', 'pot', 'wood', 'craft', 'bowl', 'handicraft'],
+    url: ETHIOPIAN_HANDICRAFTS_IMAGE,
+  },
+  {
+    keywords: ['jewelry', 'bracelet', 'necklace', 'earring', 'ring', 'silver', 'gold', 'cuff', 'cross', 'pendant', 'anklet'],
+    url: ETHIOPIAN_JEWELRY_IMAGE,
+  },
+  {
+    keywords: ['music', 'krar', 'masinko', 'begena', 'drum', 'negarit', 'washint', 'flute'],
+    url: ETHIOPIAN_MUSIC_IMAGE,
+  },
+  {
+    keywords: ['art', 'painting', 'portrait', 'icon', 'canvas'],
+    url: ETHIOPIAN_ART_IMAGE,
+  },
+  {
+    keywords: ['decor', 'cushion', 'runner', 'carpet', 'blanket', 'curtain', 'plate'],
+    url: ETHIOPIAN_DECOR_IMAGE,
+  },
+]
+
+/**
+ * Legacy seeded Unsplash photo IDs that either return HTTP 404, carry third-party
+ * luxury brand logos (e.g. Gucci GG / Ferragamo), or depict unrelated stock scenes.
+ */
+const LEGACY_PHOTO_OVERRIDES: Record<string, string> = {
+  // Trademarked luxury logo bags -> authentic unbranded Ethiopian leather bag
+  'photo-1548036328-c9fa89d128fa': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1584917865442-de89df76afd3': ETHIOPIAN_LEATHER_BAG_IMAGE,
+
+  // Mismatched stock photos
+  'photo-1599940824399-b87987ceb72a': ETHIOPIAN_SPICES_IMAGE, // was pine forest
+  'photo-1607083206869-4c7672e72a8a': ETHIOPIAN_CLOTHING_IMAGE, // was "SALE 50%" gift bags
+  'photo-1509631179647-0177331693ae': ETHIOPIAN_CLOTHING_IMAGE, // was neon "good vibes only"
+
+  // Broken 404 Unsplash IDs from initial database seeds
+  'photo-1596040033229-a9821ebd055f': ETHIOPIAN_SPICES_IMAGE,
+  'photo-1559056199-641a0ac8dc55': ETHIOPIAN_COFFEE_IMAGE,
+  'photo-1594938328870-9623159c59b2': ETHIOPIAN_CLOTHING_IMAGE,
+  'photo-1622467827417-9bc5900d0654': ETHIOPIAN_HANDICRAFTS_IMAGE,
+  'photo-1584100935957-c19342f1368c': ETHIOPIAN_DECOR_IMAGE,
+  'photo-1558171813-4c088b5d3ac7': ETHIOPIAN_CLOTHING_IMAGE,
+  'photo-1579783902614-a3fec3937b99': ETHIOPIAN_ART_IMAGE,
+  'photo-1442512539908-8442589d6f44': ETHIOPIAN_COFFEE_IMAGE,
+  'photo-1497935586323-64fc4e1ff4a2': ETHIOPIAN_COFFEE_IMAGE,
+  'photo-1498804292575-91c4e00be8c8': ETHIOPIAN_COFFEE_IMAGE,
+  'photo-1587734195503-6dd570b28c3e': ETHIOPIAN_COFFEE_IMAGE,
+  'photo-1511381939415-e440469dc0e8': ETHIOPIAN_SPICES_ALT_IMAGE,
+  'photo-1599909533681-74d021a2a7a5': ETHIOPIAN_SPICES_ALT_IMAGE,
+  'photo-1574323347408-f5d8d98a9c6b': ETHIOPIAN_SPICES_ALT_IMAGE,
+  'photo-1587069682566-05ab25726977': ETHIOPIAN_SPICES_ALT_IMAGE,
+  'photo-1550585179-0adedbb284e5': ETHIOPIAN_SPICES_ALT_IMAGE,
+  'photo-1565193566173-ff5027f98658': ETHIOPIAN_HANDICRAFTS_IMAGE,
+  'photo-1555041469-a586e88a7d6f': ETHIOPIAN_HANDICRAFTS_IMAGE,
+  'photo-1590794056226-79aff3794f77': ETHIOPIAN_HANDICRAFTS_IMAGE,
+  'photo-1568252542512-036d7f6c1d37': ETHIOPIAN_CLOTHING_IMAGE,
+  'photo-1602407294553-6dd570b28c3e': ETHIOPIAN_CLOTHING_IMAGE,
+  'photo-1553062407-989b8f442ec8': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1624222247347-616ac9a4e3d7': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1627123414589-7dac6416c8e2': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1614252368475-3f50d3f4a4a7': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1544816155-57c641079c77': ETHIOPIAN_LEATHER_BAG_IMAGE,
+  'photo-1573408301185-9146fe04a0c9': ETHIOPIAN_JEWELRY_ALT_IMAGE,
+  'photo-1535632787350-0aa726c3c5a5': ETHIOPIAN_JEWELRY_ALT_IMAGE,
+  'photo-1605100804763-b787b74b9647': ETHIOPIAN_JEWELRY_IMAGE,
+  'photo-1600166895473-c1e1b2e2d0de': ETHIOPIAN_DECOR_IMAGE,
+  'photo-1578749436536-a8613e42cc0f': ETHIOPIAN_HANDICRAFTS_IMAGE,
+  'photo-1544457070-4cd773db4931': ETHIOPIAN_DECOR_IMAGE,
+  'photo-1578301978690-9c6ab0f5fd40': ETHIOPIAN_ART_IMAGE,
+  'photo-1519892300165-cb5546738e0a': ETHIOPIAN_MUSIC_IMAGE,
+}
+
+export function getFallbackForHint(hint = ''): string {
+  const lower = hint.toLowerCase()
+  for (const entry of CATEGORY_FALLBACK_MAP) {
+    if (entry.keywords.some(keyword => lower.includes(keyword))) {
+      return entry.url
+    }
+  }
+  return DEFAULT_MARKETPLACE_IMAGE
+}
+
+export function resolveMarketplaceImageUrl(src?: string | null, contextHint = ''): string {
+  const trimmed = (src || '').trim()
+  if (!trimmed) {
+    return getFallbackForHint(contextHint)
+  }
+
+  for (const [legacyId, replacement] of Object.entries(LEGACY_PHOTO_OVERRIDES)) {
+    if (trimmed.includes(legacyId)) {
+      return replacement
+    }
+  }
+
+  return trimmed
+}
