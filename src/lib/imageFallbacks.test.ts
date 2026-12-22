@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BRANDED_SVG_FALLBACK,
   ETHIOPIAN_COFFEE_IMAGE,
   ETHIOPIAN_LEATHER_BAG_IMAGE,
   ETHIOPIAN_SPICES_IMAGE,
+  getCategoryEmoji,
   getFallbackForHint,
   resolveMarketplaceImageUrl,
 } from './imageFallbacks'
 import { getProductImages, isProductImageUrl } from './productImages'
 
 describe('image fallbacks & product image helpers', () => {
-  it('replaces trademarked luxury bag URLs with unbranded Ethiopian leather bag image', () => {
+  it('replaces trademarked luxury bag URLs with unbranded leather bag image', () => {
     expect(
       resolveMarketplaceImageUrl('https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600')
     ).toBe(ETHIOPIAN_LEATHER_BAG_IMAGE)
@@ -30,9 +32,12 @@ describe('image fallbacks & product image helpers', () => {
     ).toBe(ETHIOPIAN_SPICES_IMAGE)
   })
 
-  it('falls back by context hint when src is empty', () => {
+  it('falls back by context hint and uses neutral branded SVG for unknown/general categories', () => {
     expect(resolveMarketplaceImageUrl('', 'Coffee')).toBe(ETHIOPIAN_COFFEE_IMAGE)
     expect(getFallbackForHint('Leather Goods')).toBe(ETHIOPIAN_LEATHER_BAG_IMAGE)
+    expect(getFallbackForHint('Electronics & Gadgets')).toBe(BRANDED_SVG_FALLBACK)
+    expect(getCategoryEmoji('Electronics')).toBe('💻')
+    expect(getCategoryEmoji('Custom Category')).toBe('🛍️')
   })
 
   it('accepts local /images/* paths and deduplicates replaced product gallery URLs', () => {

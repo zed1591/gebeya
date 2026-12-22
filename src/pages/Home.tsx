@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
-import { getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
+import { getCategoryEmoji, getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
 import { useProductRatings } from '../hooks/useProductRatings'
 import ImageWithFallback from '../components/ImageWithFallback'
 import ProductCard from '../components/ProductCard'
@@ -190,7 +190,7 @@ export default function Home() {
     <div className="home-page-wrapper">
       <SEO
         title="MudayHub — The Digital Market at Your Doorstep | ሙዳይ ሀብ"
-        description="Ethiopia's digital marketplace for coffee, traditional clothing, handicrafts, spices, and leather goods. Supported payment options are shown at checkout."
+        description="MudayHub is a modern multi-category marketplace for everyday essentials, electronics, fashion, home goods, food, and handcrafted products from local and global sellers."
         canonical="/"
       />
       {/* Mobile-Only Search & Quick Category Discovery */}
@@ -202,7 +202,7 @@ export default function Home() {
               type="text"
               value={mobileSearch}
               onChange={e => setMobileSearch(e.target.value)}
-              placeholder={language === 'am' ? 'ምርቶችን ይፈልጉ (ቡና፣ የሀበሻ ልብስ...)' : 'Search products (Coffee, Shemma, Crafts...)'}
+              placeholder={t('searchProductsPlaceholder')}
               className="mobile-search-input"
             />
             {mobileSearch && (
@@ -212,26 +212,16 @@ export default function Home() {
             )}
           </form>
 
-          {/* Quick Category Discovery Pills */}
+          {/* Dynamic Quick Category Discovery Pills */}
           <div className="mobile-category-pills">
             <Link to="/products" className="mobile-pill mobile-pill--active">
               <span>🔥 {t('allProducts')}</span>
             </Link>
-            <Link to={getCategoryPath('Coffee')} className="mobile-pill">
-              <span>☕ {translateCategoryName('Coffee', language)}</span>
-            </Link>
-            <Link to={getCategoryPath('Traditional Clothing')} className="mobile-pill">
-              <span>👗 {translateCategoryName('Traditional Clothing', language)}</span>
-            </Link>
-            <Link to={getCategoryPath('Handicrafts')} className="mobile-pill">
-              <span>🏺 {translateCategoryName('Handicrafts', language)}</span>
-            </Link>
-            <Link to={getCategoryPath('Spices & Food')} className="mobile-pill">
-              <span>🌶️ {translateCategoryName('Spices & Food', language)}</span>
-            </Link>
-            <Link to={getCategoryPath('Leather Goods')} className="mobile-pill">
-              <span>👞 {translateCategoryName('Leather Goods', language)}</span>
-            </Link>
+            {activeCategories.slice(0, 6).map(cat => (
+              <Link key={cat.id} to={getCategoryPath(cat.name)} className="mobile-pill">
+                <span>{getCategoryEmoji(cat.name)} {translateCategoryName(cat.name, language)}</span>
+              </Link>
+            ))}
             <Link to="/bestsellers" className="mobile-pill">
               <span>✨ {t('bestsellers')}</span>
             </Link>
@@ -339,7 +329,7 @@ export default function Home() {
           <div className="section-head">
             <div>
               <h2 className="section-title">{t('shopByCategory')}</h2>
-              <p className="section-subtitle">Explore our collections curated from every corner of Ethiopia</p>
+              <p className="section-subtitle">{t('categorySubtitle')}</p>
             </div>
             <Link to="/categories" className="link-secondary">{t('viewAllCategories')} <ArrowRight size={16} /></Link>
           </div>
@@ -395,7 +385,7 @@ export default function Home() {
           <div className="section-head">
             <div>
               <h2 className="section-title">{t('trendingNow')}</h2>
-              <p className="section-subtitle">Hot picks flying off the shelves across Ethiopia</p>
+              <p className="section-subtitle">{t('trendingSubtitle')}</p>
             </div>
             <Link to="/products" className="link-secondary">{t('seeAll')} <ArrowRight size={16} /></Link>
           </div>
@@ -416,14 +406,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why Gebeya */}
+      {/* Why MudayHub */}
       <section className="section-block">
         <div className="container">
           <div className="section-head" style={{ justifyContent: 'center', textAlign: 'center' }}>
             <div>
               <h2 className="section-title">{t('whyShopWithUs')}</h2>
               <p className="section-subtitle" style={{ margin: '0 auto' }}>
-                We're building Ethiopia's most trusted online shopping experience
+                {t('whySubtitle')}
               </p>
             </div>
           </div>
@@ -433,29 +423,29 @@ export default function Home() {
               <div className="feature-icon">
                 <Truck size={28} />
               </div>
-              <h4>Nationwide Delivery</h4>
-              <p>Fast, reliable shipping to Addis Ababa and every region in Ethiopia.</p>
+              <h4>{t('nationDelivery')}</h4>
+              <p>{t('nationDeliveryDesc')}</p>
             </div>
             <div className="feature-card">
               <div className="feature-icon">
                 <Shield size={28} />
               </div>
-              <h4>Verified Vendors</h4>
-              <p>Every seller is checked and committed to quality you can trust.</p>
+              <h4>{t('verifiedVendors')}</h4>
+              <p>{t('verifiedVendorsDesc')}</p>
             </div>
             <div className="feature-card">
               <div className="feature-icon">
                 <HeadphonesIcon size={28} />
               </div>
-              <h4>Local Support</h4>
-              <p>Friendly help in Amharic and English whenever you need it.</p>
+              <h4>{t('localSupport')}</h4>
+              <p>{t('localSupportDesc')}</p>
             </div>
             <div className="feature-card">
               <div className="feature-icon">
                 <Star size={28} />
               </div>
-              <h4>Best Prices</h4>
-              <p>Fair pricing and exclusive deals on authentic Ethiopian products.</p>
+              <h4>{t('bestPrices')}</h4>
+              <p>{t('bestPricesDesc')}</p>
             </div>
           </div>
         </div>
@@ -467,7 +457,7 @@ export default function Home() {
           <div className="cta-banner">
             <div className="cta-content">
               <h2>{t('readyToGrowBusiness')}</h2>
-              <p>Reach buyers across Ethiopia with MudayHub. Zero setup fees.</p>
+              <p>{t('readySubtitle')}</p>
               <Link to="/become-vendor">
                 <button className="btn-primary btn-lg">{t('becomeVendorBtn')}</button>
               </Link>

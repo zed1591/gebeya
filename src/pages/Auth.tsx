@@ -61,8 +61,8 @@ export default function Auth() {
     ownerName: '',
     email: '',
     phone: '',
-    businessType: 'Handicrafts, Mesob & Pottery',
-    city: 'Addis Ababa',
+    businessType: 'General Retail & Multi-Category',
+    city: '',
     location: '',
     taxId: '',
     description: '',
@@ -488,11 +488,11 @@ export default function Auth() {
             fontSize: '0.8125rem',
             marginBottom: '0.75rem'
           }}>
-            🎉 Ethiopian Artisan & Merchant Store
+            🎉 Verified Marketplace Seller
           </span>
 
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
-            Welcome to MudayHub Makers, {vendorData.shopName || 'Partner'}!
+            Welcome to MudayHub Sellers, {vendorData.shopName || 'Partner'}!
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.55, marginBottom: '1.5rem' }}>
             {vendorApplicationSubmitted
@@ -965,7 +965,7 @@ export default function Auth() {
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.925rem' }}>
             {isRegister
-              ? (accountType === 'vendor' ? 'Sell your handcrafted Ethiopian products to local & global buyers' : t('joinGebeya'))
+              ? (accountType === 'vendor' ? 'Sell your products across every category to local & global buyers' : t('joinGebeya'))
               : t('signInToContinue')}
           </p>
         </div>
@@ -1189,7 +1189,7 @@ export default function Auth() {
             >
               <Sparkles size={18} color="#16a34a" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <strong>Ethiopian Artisan Program:</strong> 0% initial listing fee • Seller review before publishing • Payout requests after approval
+                <strong>MudayHub Seller Program:</strong> 0% initial listing fee • Seller review before publishing • Payout requests after approval
               </div>
             </div>
 
@@ -1207,7 +1207,7 @@ export default function Auth() {
                   value={vendorData.shopName}
                   onChange={e => setVendorData({ ...vendorData, shopName: e.target.value })}
                   required
-                  placeholder="e.g. Sheba Handcrafts"
+                  placeholder="e.g. Horizon Store"
                   style={inputStyle}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
@@ -1284,7 +1284,7 @@ export default function Auth() {
             {/* Category / Business Type */}
             <div style={{ marginBottom: '1.15rem' }}>
               <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.45rem', color: 'var(--gray-700)' }}>
-                Artisan Category (የምርት ዘርፍ) <span style={{ color: 'var(--error-500)' }}>*</span>
+                Primary Store Category (ዋና የምርት ዘርፍ) <span style={{ color: 'var(--error-500)' }}>*</span>
               </label>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', display: 'flex' }}>
@@ -1297,13 +1297,16 @@ export default function Auth() {
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
                 >
-                  <option value="Handicrafts, Mesob & Pottery">🏺 Handicrafts, Mesob & Pottery (የእጅ ስራዎችና የሸክላ ውጤቶች)</option>
-                  <option value="Wild Coffee Roasters & Exporters">☕ Wild Coffee Roasters & Exporters (የተጠበሰ ቡና)</option>
-                  <option value="Habesha Kemis & Traditional Clothing">👗 Habesha Kemis & Traditional Clothing (የሀበሻ ቀሚስ)</option>
-                  <option value="Organic Spices, Highland Honey & Foods">🌶 Organic Spices, Highland Honey & Foods (ቅመማ ቅመም)</option>
-                  <option value="Ethiopian Leather Goods & Craft">👜 Ethiopian Leather Goods & Craft (የቆዳ ውጤቶች)</option>
-                  <option value="Cultural Art & Souvenirs">🎨 Cultural Art & Souvenirs (ስዕልና ቅርሶች)</option>
-                  <option value="Artisan Cooperative & General Merchant">🏬 Artisan Cooperative & Merchant (የአምራቾች ማህበር)</option>
+                  <option value="General Retail & Multi-Category">🏬 General Retail & Multi-Category</option>
+                  <option value="Electronics & Gadgets">💻 Electronics & Gadgets</option>
+                  <option value="Fashion & Apparel">👗 Fashion & Apparel</option>
+                  <option value="Home, Kitchen & Living">🛋️ Home, Kitchen & Living</option>
+                  <option value="Groceries, Coffee & Specialty Foods">☕ Groceries, Coffee & Specialty Foods</option>
+                  <option value="Beauty & Personal Care">✨ Beauty & Personal Care</option>
+                  <option value="Leather Goods & Accessories">👜 Leather Goods & Accessories</option>
+                  <option value="Handicrafts, Art & Cultural Goods">🏺 Handicrafts, Art & Cultural Goods</option>
+                  <option value="Books, Office & Media">📚 Books, Office & Media</option>
+                  <option value="Sports & Outdoors">🏃 Sports & Outdoors</option>
                 </select>
               </div>
             </div>
@@ -1311,30 +1314,33 @@ export default function Auth() {
             {/* City */}
             <div style={{ marginBottom: '1.15rem' }}>
               <label style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.45rem', color: 'var(--gray-700)' }}>
-                City (ከተማ) <span style={{ color: 'var(--error-500)' }}>*</span>
+                City / Region (ከተማ / አካባቢ) <span style={{ color: 'var(--error-500)' }}>*</span>
               </label>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', display: 'flex' }}>
                   <MapPin size={18} />
                 </span>
-                <select
+                <input
+                  type="text"
+                  required
+                  list="auth-vendor-cities"
                   value={vendorData.city}
                   onChange={e => setVendorData({ ...vendorData, city: e.target.value })}
-                  style={{ ...inputStyle, appearance: 'auto', cursor: 'pointer' }}
+                  placeholder="e.g. Addis Ababa, Nairobi, Dubai, London"
+                  style={inputStyle}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
-                >
-                  <option value="Addis Ababa">Addis Ababa</option>
-                  <option value="Hawassa">Hawassa</option>
-                  <option value="Bahir Dar">Bahir Dar</option>
-                  <option value="Gondar">Gondar</option>
-                  <option value="Mekelle">Mekelle</option>
-                  <option value="Jimma">Jimma</option>
-                  <option value="Harar">Harar</option>
-                  <option value="Dire Dawa">Dire Dawa</option>
-                  <option value="Bishoftu">Bishoftu</option>
-                  <option value="Arba Minch">Arba Minch</option>
-                </select>
+                />
+                <datalist id="auth-vendor-cities">
+                  <option value="Addis Ababa" />
+                  <option value="Dire Dawa" />
+                  <option value="Hawassa" />
+                  <option value="Bahir Dar" />
+                  <option value="Nairobi" />
+                  <option value="Dubai" />
+                  <option value="London" />
+                  <option value="New York" />
+                </datalist>
               </div>
             </div>
 

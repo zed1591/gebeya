@@ -338,7 +338,7 @@ export default function Admin() {
             .from('categories')
             .insert({
               name: trimmedCat,
-              description: `Authentic Ethiopian ${trimmedCat}`,
+              description: `${trimmedCat} products and collections`,
               image_url: editingProduct.image_url?.trim() || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800',
               created_at: new Date().toISOString()
             })
@@ -1360,7 +1360,7 @@ export default function Admin() {
                             value={editingProduct.description || ''}
                             onChange={e => setEditingProduct({ ...editingProduct, description: e.target.value })}
                             style={{ ...inputStyle, resize: 'vertical' }}
-                            placeholder="Provide authentic Ethiopian background, origin, craftsmanship specs, preparation details, materials..."
+                            placeholder="Describe key specs, materials, sizing, origin, and what is included..."
                           />
                         </div>
                       </div>

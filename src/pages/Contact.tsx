@@ -53,7 +53,7 @@ export default function Contact() {
     },
     { icon: Phone, label: t('phone'), value: '+251 11 234 5678', subtext: t('monSat') },
     { icon: Mail, label: t('email'), value: 'support@mudayhub.com', subtext: t('twentyFourSupport') },
-    { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Ethiopia' },
+    { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Local & Global Marketplace Support' },
     { icon: Clock, label: t('workingHours'), value: 'Mon-Sat: 8AM-8PM', subtext: 'Sunday: 10AM-6PM' }
   ]
 
@@ -61,7 +61,7 @@ export default function Contact() {
     <div style={{ padding: '2.5rem 0', background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)' }}>
       <SEO
         title="Contact & Customer Support | MudayHub | ሙዳይ ሀብ"
-        description="Contact MudayHub customer support in Addis Ababa, Ethiopia. Ask about orders, seller onboarding, shipping, payment status, and returns."
+        description="Contact MudayHub customer support. Ask about orders, products, seller onboarding, local or international shipping, payment status, and returns."
         canonical="/contact"
       />
       <div className="container">
@@ -81,13 +81,13 @@ export default function Contact() {
         }}>
           {/* Contact Form */}
           <div style={{
-            background: 'var(--surface-primary, white)',
+            background: 'var(--bg-card)',
             borderRadius: '16px',
             padding: '2rem',
-            border: '1px solid var(--border-light, var(--gray-200))',
+            border: '1px solid var(--border-light)',
             boxShadow: 'var(--shadow-sm)'
           }}>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.625rem', color: 'var(--text-primary)' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.625rem', color: 'var(--text-main)' }}>
               <div style={{ background: 'var(--brand-primary-50)', color: 'var(--brand-primary)', padding: '6px', borderRadius: '8px', display: 'flex' }}>
                 <MessageCircle size={20} />
               </div>
@@ -233,7 +233,7 @@ export default function Contact() {
                     gap: '0.5rem',
                     cursor: saving ? 'not-allowed' : 'pointer',
                     opacity: saving ? 0.7 : 1,
-                    boxShadow: '0 4px 14px rgba(7, 94, 84, 0.35)',
+                    boxShadow: '0 4px 14px rgba(223, 138, 51, 0.28)',
                     border: 'none',
                     transition: 'all 0.2s ease'
                   }}
@@ -248,10 +248,10 @@ export default function Contact() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {contactInfo.map((info, idx) => (
               <div key={idx} style={{
-                background: 'var(--surface-primary, white)',
+                background: 'var(--bg-card)',
                 borderRadius: '12px',
                 padding: '1.25rem 1.5rem',
-                border: '1px solid var(--border-light, var(--gray-200))',
+                border: '1px solid var(--border-light)',
                 boxShadow: 'var(--shadow-xs)',
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -288,7 +288,7 @@ export default function Contact() {
               </div>
             ))}
 
-            {/* Ethiopian Marketplace Support Card */}
+            {/* Community Support Card */}
             <div style={{
               background: 'linear-gradient(135deg, var(--brand-terracotta), var(--brand-primary))',
               borderRadius: '12px',
@@ -300,24 +300,25 @@ export default function Contact() {
               <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.1rem', color: 'white' }}>
                 {t('telegramCommunityTitle')}
               </h3>
-              <p style={{ opacity: 0.9, fontSize: '0.875rem', marginBottom: '1rem', color: '#e5e7eb', lineHeight: 1.4 }}>
+              <p style={{ opacity: 0.94, fontSize: '0.875rem', marginBottom: '1rem', color: '#f8fafc', lineHeight: 1.45 }}>
                 {t('telegramCommunityDesc')}
               </p>
               <a
-                href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/gebeyamarketplace'}
+                href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/mudayhub'}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  background: 'var(--brand-accent)',
-                  color: 'var(--gray-900)',
-                  padding: '0.55rem 1.25rem',
+                  background: '#ffffff',
+                  color: '#9a3412',
+                  padding: '0.6rem 1.25rem',
                   borderRadius: '100px',
                   fontWeight: 700,
                   fontSize: '0.875rem',
-                  textDecoration: 'none'
+                  textDecoration: 'none',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.14)'
                 }}
               >
                 <MessageCircle size={16} />

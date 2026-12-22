@@ -373,7 +373,7 @@ export default function VendorDashboard() {
           .from('categories')
           .insert({
             name: trimmed,
-            description: `Authentic Ethiopian ${trimmed}`,
+            description: `${trimmed} products and collections`,
             image_url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800',
             created_at: new Date().toISOString()
           })

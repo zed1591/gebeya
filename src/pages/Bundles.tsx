@@ -45,8 +45,8 @@ export default function Bundles() {
   return (
     <div className="page-shell">
       <SEO
-        title="Curated Ethiopian Gift Bundles & Sets | MudayHub | ሙዳይ ሀብ"
-        description="Save on curated Ethiopian gift sets and bundles: traditional coffee ceremony sets, Habesha spices, and cultural crafts."
+        title="Curated Gift Bundles & Product Sets | MudayHub | ሙዳይ ሀብ"
+        description="Save more with curated product bundles and value sets across everyday goods, home essentials, coffee, and crafts on MudayHub."
         canonical="/bundles"
       />
       <div className="container" style={{ padding: '2rem 0' }}>

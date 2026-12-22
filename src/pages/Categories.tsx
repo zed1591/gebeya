@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck, Truck, Layers, Music, Palette } from 'lucide-react'
+import { Coffee, Sparkles, Utensils, Scissors, Package, ArrowRight, ShieldCheck, Truck, Layers, Music, Palette, Laptop, BookOpen, Dumbbell } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
@@ -98,6 +98,34 @@ const PRESET_METAS: Record<string, CategoryCardMeta> = {
     icon: Scissors,
     badge: 'Pure Cotton',
     fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
+  },
+  'electronics': {
+    amharic: 'ኤሌክትሮኒክስ',
+    description: 'Phones, laptops, audio gear, smart accessories, and everyday home electronics from verified sellers.',
+    icon: Laptop,
+    badge: 'Tech & Gadgets',
+    fallbackImage: ''
+  },
+  'fashion': {
+    amharic: 'ፋሽን እና አልባሳት',
+    description: 'Contemporary clothing, footwear, everyday essentials, and seasonal apparel for every style.',
+    icon: Scissors,
+    badge: 'Everyday Style',
+    fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
+  },
+  'books': {
+    amharic: 'መጽሐፍት እና የጽሕፈት መሳሪያ',
+    description: 'Books, stationery, educational materials, and office supplies for work and study.',
+    icon: BookOpen,
+    badge: 'Books & Office',
+    fallbackImage: ''
+  },
+  'sports': {
+    amharic: 'ስፖርት እና የአካል ብቃት',
+    description: 'Fitness equipment, activewear, outdoor gear, and everyday sporting goods.',
+    icon: Dumbbell,
+    badge: 'Active & Outdoor',
+    fallbackImage: ''
   }
 }
 
@@ -106,6 +134,7 @@ export default function Categories() {
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({})
   const [featuredProducts, setFeaturedProducts] = useState<Record<string, Product[]>>({})
+  const [totalAvailableProducts, setTotalAvailableProducts] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -139,6 +168,7 @@ export default function Categories() {
         setCategories(loadedCats)
         setCategoryCounts(counts)
         setFeaturedProducts(grouped)
+        setTotalAvailableProducts(products.length)
       } catch (err) {
         console.error('Categories page fetch error:', err)
       } finally {
@@ -156,21 +186,19 @@ export default function Categories() {
       return PRESET_METAS[matchedKey]
     }
     return {
-      amharic: 'የተመረጠ ምርት',
-      description: cat.description || `Authentic Ethiopian ${cat.name} handcrafted with pride.`,
+      amharic: '',
+      description: cat.description || `Explore ${cat.name} products from verified local and international sellers.`,
       icon: Layers,
-      badge: 'Ethiopian Original',
-      fallbackImage: cat.image_url || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800'
+      badge: 'Collection',
+      fallbackImage: cat.image_url || ''
     }
   }
-
-  const totalProducts = Object.values(categoryCounts).reduce((a, b) => a + b, 0)
 
   return (
     <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', paddingBottom: '4rem' }}>
       <SEO
-        title="All Categories — Authentic Ethiopian Collections | MudayHub"
-        description="Explore MudayHub Marketplace categories, including Ethiopian coffee, traditional clothing, handicrafts, spices, leather goods, and jewelry. Payment options are shown at checkout."
+        title="All Categories — Shop Every Collection | MudayHub"
+        description="Explore all MudayHub Marketplace categories across everyday essentials, electronics, fashion, home goods, food, and artisan crafts."
         canonical="/categories"
       />
       {/* Category Directory Hero Banner */}
@@ -194,21 +222,21 @@ export default function Categories() {
             letterSpacing: '0.5px'
           }}>
             <Layers size={16} />
-            <span>AUTHENTIC ETHIOPIAN MARKETPLACE</span>
+            <span>MUDAYHUB MARKETPLACE</span>
           </div>
           <h1 style={{ fontSize: '2.5rem', fontWeight: 800, color: 'white', marginBottom: '0.75rem', lineHeight: 1.2 }}>
-            Explore Ethiopian Categories
+            {t('browseCategories')}
           </h1>
-          <p style={{ fontSize: '1.1rem', opacity: 0.9, lineHeight: 1.5, color: '#e5e7eb' }}>
-            From single-origin specialty coffee to handwoven Shemma and artisan pottery, browse curated collections direct from Ethiopia's top makers and roasters.
+          <p style={{ fontSize: '1.1rem', opacity: 0.92, lineHeight: 1.5, color: '#f3f4f6' }}>
+            {t('categorySubtitle')}
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <ShieldCheck size={18} color="var(--brand-accent)" /> 100% Authentic Origins
+              <ShieldCheck size={18} color="var(--brand-sand, #F1C58F)" /> {t('verifiedVendors')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <Truck size={18} color="var(--brand-accent)" /> Fast Addis & Worldwide Dispatch
+              <Truck size={18} color="var(--brand-sand, #F1C58F)" /> {t('fastDelivery')}
             </span>
           </div>
         </div>
@@ -288,11 +316,13 @@ export default function Categories() {
                   <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.25rem' }}>
                       <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                        {language === 'am' ? meta.amharic : (language === 'om' ? translateCategoryName(cat.name, 'om') : cat.name)}
+                        {language === 'am' && meta.amharic ? meta.amharic : translateCategoryName(cat.name, language)}
                       </h3>
-                      <span style={{ fontSize: '0.8125rem', color: 'var(--brand-primary)', fontWeight: 600 }}>
-                        {language === 'am' ? cat.name : meta.amharic}
-                      </span>
+                      {meta.amharic && (
+                        <span style={{ fontSize: '0.8125rem', color: 'var(--brand-primary)', fontWeight: 600 }}>
+                          {language === 'am' ? cat.name : meta.amharic}
+                        </span>
+                      )}
                     </div>
 
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.25rem', flex: 1 }}>
@@ -379,7 +409,7 @@ export default function Categories() {
             className="btn-primary"
             style={{ padding: '0.75rem 2rem', fontWeight: 700, fontSize: '0.95rem', textDecoration: 'none', display: 'inline-block' }}
           >
-            Browse All Products {totalProducts > 0 ? `(${totalProducts} items)` : ''}
+            {t('browseProducts')} {totalAvailableProducts > 0 ? `(${totalAvailableProducts} items)` : ''}
           </Link>
         </div>
       </div>

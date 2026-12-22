@@ -3824,8 +3824,8 @@ body {
 }
 
 [data-theme="dark"] .product-row__action {
-  background: rgba(5, 150, 105, 0.2) !important;
-  color: #34d399 !important;
+  background: var(--brand-primary-50) !important;
+  color: var(--brand-sand, #F1C58F) !important;
 }
 
 [data-theme="dark"] .filters-sidebar button {
@@ -3834,8 +3834,8 @@ body {
 
 [data-theme="dark"] .filters-sidebar button:hover,
 [data-theme="dark"] .active-filter {
-  background: rgba(5, 150, 105, 0.2) !important;
-  color: #34d399 !important;
+  background: var(--brand-primary-50) !important;
+  color: var(--brand-sand, #F1C58F) !important;
 }
 
 [data-theme="dark"] .account-order-header,
@@ -3852,13 +3852,13 @@ body {
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
-  background: #0f172a !important;
+  background: #24201C !important;
   border-color: var(--border-light) !important;
   color: var(--text-main) !important;
 }
 
 [data-theme="dark"] select option {
-  background: #0f172a !important;
+  background: #1B1815 !important;
   color: var(--text-main) !important;
 }
 
@@ -3868,8 +3868,8 @@ body {
 }
 
 [data-theme="dark"] .about-vision-box {
-  background: rgba(5, 150, 105, 0.15) !important;
-  border-color: rgba(5, 150, 105, 0.3) !important;
+  background: rgba(223, 138, 51, 0.14) !important;
+  border-color: rgba(223, 138, 51, 0.32) !important;
 }
 
 [data-theme="dark"] .about-vision-icon {

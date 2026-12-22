@@ -11,7 +11,7 @@ export interface SEOProps {
   schema?: Record<string, any> | Array<Record<string, any>>
 }
 
-const DEFAULT_DESCRIPTION = "MudayHub (ሙዳይ ሀብ) — The Digital Market at Your Doorstep. Shop Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods. Payment options are shown at checkout."
+const DEFAULT_DESCRIPTION = "MudayHub (ሙዳይ ሀብ) — The Digital Market at Your Doorstep. A dynamic marketplace for everyday goods, electronics, fashion, home living, groceries, and specialty crafts from local and global sellers."
 
 export default function SEO({
   title,

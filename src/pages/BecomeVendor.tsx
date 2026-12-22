@@ -24,14 +24,14 @@ export default function BecomeVendor() {
     tax_id: '',
     website: '',
     location: '',
-    city: 'Addis Ababa',
+    city: '',
     phone: '',
     email: user?.email || '',
     product_categories: ''
   })
 
-  const cities = ['Addis Ababa', 'Dire Dawa', 'Bahir Dar', 'Gondar', 'Mekelle', 'Hawassa', 'Jimma', 'Harar']
-  const businessTypes = ['Individual', 'Registered Business', 'Cooperative', 'Importer/Exporter', 'Manufacturer']
+  const suggestedCities = ['Addis Ababa', 'Dire Dawa', 'Bahir Dar', 'Hawassa', 'Nairobi', 'Dubai', 'London', 'New York']
+  const businessTypes = ['Individual', 'Registered Business', 'Retail Store', 'Brand / Manufacturer', 'Wholesaler / Distributor', 'Cooperative']
 
   useEffect(() => {
     const checkVendorStatus = async () => {
@@ -135,25 +135,25 @@ export default function BecomeVendor() {
 
   if (!user) {
     return (
-      <div style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+      <div style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: 'var(--surface-secondary)' }}>
         <SEO
           title="Sell on MudayHub — Vendor Registration | ሙዳይ ሀብ"
-          description="Join MudayHub as a verified vendor. Sell authentic Ethiopian coffee, handicrafts, and apparel to domestic and international buyers with zero initial listing fees."
+          description="Join MudayHub as a verified seller. List electronics, fashion, home goods, groceries, coffee, crafts, and more for local and international buyers."
           canonical="/become-vendor"
         />
         <div style={{
           textAlign: 'center',
           maxWidth: '560px',
-          background: 'white',
+          background: 'var(--bg-card)',
           padding: '2.75rem 2rem',
           borderRadius: '20px',
-          boxShadow: '0 8px 30px rgba(0,0,0,0.08)',
+          boxShadow: 'var(--shadow-md)',
           border: '1px solid var(--border-light)'
         }}>
           <div style={{
             width: '64px',
             height: '64px',
-            background: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
+            background: 'var(--brand-primary-50)',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
@@ -166,8 +166,8 @@ export default function BecomeVendor() {
           <h2 style={{ fontSize: '1.65rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--text-main)' }}>
             {t('becomeAVendorTitle')}
           </h2>
-          <p style={{ color: 'var(--gray-600)', marginBottom: '1.75rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
-            Sell Ethiopian coffee, Habesha kemis, leather crafts, and organic spices. There is no initial listing fee. Seller applications are reviewed before shops can publish products, and approved sellers can submit payout requests from their dashboard.
+          <p style={{ color: 'var(--text-muted)', marginBottom: '1.75rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
+            Sell across any product category — electronics, fashion, home living, groceries, coffee, leather, or handcrafted items — with zero initial listing fees. Seller applications are reviewed before shops publish listings, and approved sellers can request payouts from their dashboard.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -184,7 +184,7 @@ export default function BecomeVendor() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)'
+                  boxShadow: '0 4px 14px rgba(223, 138, 51, 0.28)'
                 }}
               >
                 <span>Create Seller / Vendor Account →</span>
@@ -201,7 +201,7 @@ export default function BecomeVendor() {
                   fontSize: '0.925rem',
                   background: 'transparent',
                   border: '1.5px solid var(--border-light)',
-                  color: 'var(--gray-700)',
+                  color: 'var(--text-main)',
                   cursor: 'pointer'
                 }}
               >
@@ -221,10 +221,11 @@ export default function BecomeVendor() {
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
-          background: 'white',
+          background: 'var(--bg-card)',
           padding: '3rem',
           borderRadius: '16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-md)'
         }}>
           <div style={{
             width: '80px',
@@ -265,10 +266,11 @@ export default function BecomeVendor() {
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
-          background: 'white',
+          background: 'var(--bg-card)',
           padding: '3rem',
           borderRadius: '16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-md)'
         }}>
           <div style={{
             width: '80px',
@@ -309,10 +311,11 @@ export default function BecomeVendor() {
         <div style={{
           textAlign: 'center',
           maxWidth: '500px',
-          background: 'white',
+          background: 'var(--bg-card)',
           padding: '3rem',
           borderRadius: '16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-md)'
         }}>
           <div style={{
             width: '80px',
@@ -356,39 +359,40 @@ export default function BecomeVendor() {
   }
 
   return (
-    <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)', padding: '2rem 0' }}>
+    <div style={{ background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)', padding: '2rem 0' }}>
       <SEO
         title="Sell on MudayHub — Vendor Registration | ሙዳይ ሀብ"
-        description="Join MudayHub as a verified vendor. Sell authentic Ethiopian coffee, handicrafts, and apparel to domestic and international buyers with zero initial listing fees."
+        description="Join MudayHub as a verified vendor. Sell electronics, fashion, home goods, groceries, coffee, crafts, and more to local and international buyers."
         canonical="/become-vendor"
       />
       <div className="container" style={{ maxWidth: '750px' }}>
-         <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--gray-600)' }}>
+         <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--text-muted)' }}>
            <ArrowLeft size={20} />
            {t('backToHome')}
          </Link>
 
         <div style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '16px',
           padding: '2rem',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
             <div style={{
               width: '64px',
               height: '64px',
-              background: 'var(--primary-100)',
+              background: 'var(--brand-primary-50)',
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 1rem'
             }}>
-              <Store size={28} color="var(--primary-600)" />
+              <Store size={28} color="var(--brand-primary)" />
             </div>
-             <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{t('vendorApplication')}</h1>
-             <p style={{ color: 'var(--gray-500)' }}>{t('completeFormBelow')}</p>
+             <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('vendorApplication')}</h1>
+             <p style={{ color: 'var(--text-muted)' }}>{t('completeFormBelow')}</p>
           </div>
 
           <form onSubmit={handleSubmit}>
@@ -408,7 +412,7 @@ export default function BecomeVendor() {
                     required
                     value={formData.shop_name}
                     onChange={e => setFormData({ ...formData, shop_name: e.target.value })}
-                    placeholder="e.g., Addis Coffee Roasters"
+                    placeholder="e.g., Horizon Electronics, Studio Craft, Urban Wear"
                     style={{
                       width: '100%',
                       padding: '0.875rem 1rem',
@@ -529,7 +533,7 @@ export default function BecomeVendor() {
                     type="text"
                     value={formData.product_categories}
                     onChange={e => setFormData({ ...formData, product_categories: e.target.value })}
-                    placeholder="e.g., Coffee, Textiles, Handicrafts"
+                    placeholder="e.g., Electronics, Fashion, Home Goods, Groceries, Crafts"
                     style={{
                       width: '100%',
                       padding: '0.875rem 1rem',
@@ -553,23 +557,28 @@ export default function BecomeVendor() {
                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
                      {t('city')} <span style={{ color: 'var(--error-500)' }}>*</span>
                    </label>
-                  <select
+                  <input
+                    type="text"
                     required
+                    list="marketplace-cities"
                     value={formData.city}
                     onChange={e => setFormData({ ...formData, city: e.target.value })}
+                    placeholder="e.g., Addis Ababa, Nairobi, London"
                     style={{
                       width: '100%',
                       padding: '0.875rem 1rem',
-                      border: '1px solid var(--gray-200)',
+                      border: '1px solid var(--border-light)',
                       borderRadius: '8px',
                       fontSize: '1rem',
-                      background: 'white'
+                      background: 'var(--bg-card)',
+                      color: 'var(--text-main)'
                     }}
-                  >
-                    {cities.map(city => (
-                      <option key={city} value={city}>{city}</option>
+                  />
+                  <datalist id="marketplace-cities">
+                    {suggestedCities.map(city => (
+                      <option key={city} value={city} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
                 <div>
                    <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>{t('specificLocation')}</label>
@@ -643,24 +652,23 @@ export default function BecomeVendor() {
                  <Users size={18} color="var(--brand-primary)" />
                  {t('whatHappensNext')}
                </h4>
-              <ul style={{ color: 'var(--gray-600)', fontSize: '0.875rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
+              <ul style={{ color: 'var(--text-muted)', fontSize: '0.875rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
                 <li>Our team reviews your application (24-48 hours)</li>
-                <li>Once approved, you can add products immediately</li>
+                <li>Once approved, you can add products across any category immediately</li>
                 <li>Set up your payment details for payouts</li>
-                <li>Start selling to customers across Ethiopia!</li>
+                <li>Start selling to local and international buyers!</li>
               </ul>
             </div>
 
             <button
               type="submit"
               disabled={loading}
+              className="btn-primary"
               style={{
                 width: '100%',
                 padding: '1rem',
-                background: 'var(--gray-900)',
-                color: 'white',
                 borderRadius: '8px',
-                fontWeight: 600,
+                fontWeight: 700,
                 fontSize: '1rem',
                 cursor: loading ? 'wait' : 'pointer',
                 opacity: loading ? 0.7 : 1

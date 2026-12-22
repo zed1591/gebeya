@@ -226,14 +226,14 @@ export default function Products() {
   else if (selectedCategory) titleText = selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)
 
   const seoTitle = matchedCategory
-    ? `${categoryName} — Ethiopian Marketplace`
+    ? `${categoryName} — MudayHub Marketplace`
     : search
     ? `Search: "${search}" | MudayHub Marketplace`
-    : `All Products — Authentic Ethiopian Marketplace`
+    : `All Products — MudayHub Marketplace`
 
   const seoDesc = matchedCategory
-    ? `Shop Ethiopian ${categoryName} on MudayHub. Discover handcrafted items and choose from the payment options available at checkout.`
-    : `Browse authentic Ethiopian products on MudayHub. Ethiopian coffee, traditional clothing, handicrafts, spices, and leather goods.`
+    ? `Shop ${categoryName} on MudayHub. Browse verified listings across local and global sellers with flexible payment options at checkout.`
+    : `Browse all products on MudayHub — electronics, fashion, home essentials, groceries, coffee, leather goods, and handcrafted items.`
 
   const seoCanonical = matchedCategory
     ? getCategoryPath(matchedCategory.name)

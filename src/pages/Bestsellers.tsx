@@ -78,8 +78,8 @@ export default function Bestsellers() {
   return (
     <div className="page-shell">
       <SEO
-        title="Bestselling Ethiopian Products | MudayHub | ሙዳይ ሀብ"
-        description="Discover the top-rated and bestselling Ethiopian products on MudayHub. Authentic specialty coffee, traditional Habesha dresses, spices, and handmade crafts."
+        title="Bestselling Products | MudayHub | ሙዳይ ሀብ"
+        description="Discover top-rated and bestselling products across every category on MudayHub Marketplace."
         canonical="/bestsellers"
       />
       <div className="topbar">

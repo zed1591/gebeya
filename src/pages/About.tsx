@@ -45,10 +45,10 @@ export default function About() {
         customers = Number(d.customers) || 0
       }
        setStats([
-         { value: `${fmt(customers)}+`, label: t('happyCustomers') },
+         { value: customers > 0 ? `${fmt(customers)}+` : 'Active', label: t('happyCustomers') },
          { value: `${fmt(products)}+`, label: t('productsLabel') },
-         { value: `${fmt(vendors)}+`, label: t('artisanPartners') },
-         { value: `${fmt(categories)}+`, label: t('categoriesLabel') },
+         { value: vendors > 0 ? `${fmt(vendors)}+` : 'Open', label: t('artisanPartners') },
+         { value: `${fmt(categories)}`, label: t('categoriesLabel') },
        ])
     }
     load()
@@ -57,8 +57,8 @@ export default function About() {
   return (
     <div>
       <SEO
-        title="About MudayHub — Ethiopia's Premier Artisan & Commerce Marketplace | ሙዳይ ሀብ"
-        description="Learn about MudayHub, Ethiopia's digital commerce engine connecting authentic local artisans, coffee roasters, and weavers with customers worldwide."
+        title="About MudayHub — Multi-Category Digital Marketplace | ሙዳይ ሀብ"
+        description="Learn about MudayHub, a modern marketplace connecting local and international sellers, creators, and merchants with buyers across every product category."
         canonical="/about"
       />
       {/* ── Hero ── */}
@@ -72,7 +72,7 @@ export default function About() {
       </section>
 
       {/* ── Stats ── */}
-      <section className="section-block" style={{ background: 'var(--surface-primary)' }}>
+      <section className="section-block" style={{ background: 'var(--surface-secondary)' }}>
         <div className="container">
           <div className="stats-grid">
             {stats.map((stat, idx) => (
@@ -116,7 +116,7 @@ export default function About() {
       </section>
 
       {/* ── Values ── */}
-      <section className="section-block" style={{ background: 'var(--surface-primary)' }}>
+      <section className="section-block" style={{ background: 'var(--surface-secondary)' }}>
         <div className="container">
            <SectionHeader
              eyebrow={t('whatDrivesUs')}

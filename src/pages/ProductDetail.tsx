@@ -482,8 +482,8 @@ export default function ProductDetail() {
   return (
     <div className="product-detail-shell" style={{ padding: '1rem 0 4rem', background: 'var(--bg-main)' }}>
       <SEO
-        title={`${product.name} — Buy Online in Ethiopia`}
-        description={`${product.description?.slice(0, 155) || product.name}. Ethiopian product on MudayHub. See supported payment options at checkout.`}
+        title={`${product.name} — MudayHub Marketplace`}
+        description={`${product.description?.slice(0, 155) || product.name}. Available on MudayHub Marketplace with flexible checkout payment options.`}
         canonical={`/product/${product.id}`}
         image={selectedImage || product.image_url}
         type="product"
@@ -904,8 +904,8 @@ export default function ProductDetail() {
             </div>
           </div>
 
-          {/* Right Column: Amazon-style Buy Box */}
-          <div className="product-buybox" style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'sticky', top: '100px', background: 'white', boxShadow: 'var(--shadow-sm)' }}>
+          {/* Right Column: Buy Box */}
+          <div className="product-buybox" style={{ border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', position: 'sticky', top: '100px', background: 'var(--bg-card)', boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--gray-900)' }}>{formatPrice(effectivePrice * quantity)}</div>
               {quantity > 1 && (
@@ -1081,7 +1081,7 @@ export default function ProductDetail() {
                 onClick={() => setShowChatModal(true)}
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  gap: '0.5rem', padding: '0.55rem', background: '#f8fafc', color: 'var(--brand-primary-700)',
+                  gap: '0.5rem', padding: '0.55rem', background: 'var(--surface-secondary)', color: 'var(--brand-primary-700)',
                   border: '1px solid var(--brand-primary-200)', borderRadius: '100px', fontSize: '0.8125rem',
                   fontWeight: 600, cursor: 'pointer', marginTop: '0.25rem'
                 }}
@@ -1130,7 +1130,7 @@ export default function ProductDetail() {
                  <h3 style={{ fontWeight: 700, marginBottom: '0.5rem' }}>{t('reviewThisProduct')}</h3>
                  <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1rem' }}>Verified buyers can share their thoughts after delivery.</p>
                  {user ? (
-                   <button onClick={() => setShowReviewForm(!showReviewForm)} style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid var(--gray-300)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)', cursor: 'pointer' }}>
+                   <button onClick={() => setShowReviewForm(!showReviewForm)} style={{ width: '100%', padding: '0.5rem', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-light)', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 500, boxShadow: 'var(--shadow-xs)', cursor: 'pointer' }}>
                      {t('writeCustomerReview')}
                    </button>
                  ) : (
@@ -1151,7 +1151,7 @@ export default function ProductDetail() {
                        alignItems: 'center',
                        justifyContent: 'center',
                        gap: '0.5rem',
-                       boxShadow: '0 4px 12px rgba(7, 94, 84, 0.25)',
+                       boxShadow: '0 4px 12px rgba(223, 138, 51, 0.25)',
                        border: 'none',
                        cursor: 'pointer'
                      }}

@@ -1,7 +1,7 @@
 /**
  * Shared image resolution & fallback helpers for MudayHub Marketplace.
  * Maps known-broken (404) or off-topic/trademarked seeded URLs to verified
- * authentic Ethiopian marketplace imagery and local fallback assets.
+ * marketplace imagery and handles arbitrary product categories dynamically.
  */
 
 export const ETHIOPIAN_LEATHER_BAG_IMAGE = '/images/ethiopian-leather-bag.jpg'
@@ -16,50 +16,52 @@ export const ETHIOPIAN_ART_IMAGE = 'https://images.unsplash.com/photo-1547826039
 export const ETHIOPIAN_DECOR_IMAGE = 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600'
 export const ETHIOPIAN_MUSIC_IMAGE = 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600'
 
-export const DEFAULT_MARKETPLACE_IMAGE = ETHIOPIAN_COFFEE_IMAGE
-
 export const BRANDED_SVG_FALLBACK =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0%25" y1="0%25" x2="100%25" y2="100%25"%3E%3Cstop offset="0%25" stop-color="%23d97706"/%3E%3Cstop offset="100%25" stop-color="%23ea580c"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="600" height="600" fill="%23fffbeb"/%3E%3Ccircle cx="300" cy="270" r="70" fill="url(%23g)" opacity="0.15"/%3E%3Cpath d="M260 250h80v70c0 10-8 18-18 18h-44c-10 0-18-8-18-18v-70z" fill="none" stroke="%23d97706" stroke-width="8" stroke-linecap="round"/%3E%3Cpath d="M280 250v-20c0-11 9-20 20-20s20 9 20 20v20" fill="none" stroke="%23d97706" stroke-width="8" stroke-linecap="round"/%3E%3Ctext x="300" y="390" text-anchor="middle" fill="%23d97706" font-family="system-ui, sans-serif" font-weight="700" font-size="24"%3EMudayHub Marketplace%3C/text%3E%3C/svg%3E'
 
+// Neutral branded fallback so arbitrary new categories (electronics, books, etc.)
+// never show an unrelated coffee or craft photo when an image is missing.
+export const DEFAULT_MARKETPLACE_IMAGE = BRANDED_SVG_FALLBACK
+
 const CATEGORY_FALLBACK_MAP: { keywords: string[]; url: string }[] = [
   {
-    keywords: ['coffee', 'jebena', 'yirgacheffe', 'sidamo', 'jimma', 'limmu', 'harrar', 'roast', 'bean', 'espresso'],
+    keywords: ['coffee', 'jebena', 'yirgacheffe', 'sidamo', 'jimma', 'limmu', 'harrar', 'roast', 'bean', 'espresso', 'tea'],
     url: ETHIOPIAN_COFFEE_IMAGE,
   },
   {
-    keywords: ['berbere', 'spice', 'mitmita', 'cardamom', 'korerima', 'shiro', 'pepper', 'curry', 'teff', 'flour', 'food'],
+    keywords: ['berbere', 'spice', 'mitmita', 'cardamom', 'korerima', 'shiro', 'pepper', 'curry', 'teff', 'flour', 'food', 'grocery', 'pantry'],
     url: ETHIOPIAN_SPICES_IMAGE,
   },
   {
-    keywords: ['honey', 'kibbeh', 'butter', 'oil'],
+    keywords: ['honey', 'kibbeh', 'butter', 'oil', 'condiment'],
     url: ETHIOPIAN_SPICES_ALT_IMAGE,
   },
   {
-    keywords: ['leather', 'bag', 'wallet', 'shoe', 'loafer', 'belt', 'jacket', 'handbag', 'backpack', 'journal', 'messenger'],
+    keywords: ['leather', 'bag', 'wallet', 'shoe', 'loafer', 'belt', 'handbag', 'backpack', 'journal', 'messenger', 'luggage'],
     url: ETHIOPIAN_LEATHER_BAG_IMAGE,
   },
   {
-    keywords: ['dress', 'kemis', 'netela', 'kuta', 'shawl', 'cloth', 'scarf', 'textile', 'cotton', 'habesha', 'wedding', 'tibeb'],
+    keywords: ['dress', 'kemis', 'netela', 'kuta', 'shawl', 'cloth', 'scarf', 'textile', 'cotton', 'habesha', 'wedding', 'tibeb', 'fashion', 'apparel', 'shirt', 'jacket', 'wear'],
     url: ETHIOPIAN_CLOTHING_IMAGE,
   },
   {
-    keywords: ['basket', 'mesob', 'clay', 'pot', 'wood', 'craft', 'bowl', 'handicraft'],
+    keywords: ['basket', 'mesob', 'clay', 'pot', 'wood', 'craft', 'bowl', 'handicraft', 'ceramic', 'kitchen', 'tableware'],
     url: ETHIOPIAN_HANDICRAFTS_IMAGE,
   },
   {
-    keywords: ['jewelry', 'bracelet', 'necklace', 'earring', 'ring', 'silver', 'gold', 'cuff', 'cross', 'pendant', 'anklet'],
+    keywords: ['jewelry', 'bracelet', 'necklace', 'earring', 'ring', 'silver', 'gold', 'cuff', 'cross', 'pendant', 'anklet', 'watch', 'accessor'],
     url: ETHIOPIAN_JEWELRY_IMAGE,
   },
   {
-    keywords: ['music', 'krar', 'masinko', 'begena', 'drum', 'negarit', 'washint', 'flute'],
+    keywords: ['music', 'krar', 'masinko', 'begena', 'drum', 'negarit', 'washint', 'flute', 'instrument', 'guitar'],
     url: ETHIOPIAN_MUSIC_IMAGE,
   },
   {
-    keywords: ['art', 'painting', 'portrait', 'icon', 'canvas'],
+    keywords: ['art', 'painting', 'portrait', 'icon', 'canvas', 'print'],
     url: ETHIOPIAN_ART_IMAGE,
   },
   {
-    keywords: ['decor', 'cushion', 'runner', 'carpet', 'blanket', 'curtain', 'plate'],
+    keywords: ['decor', 'cushion', 'runner', 'carpet', 'blanket', 'curtain', 'plate', 'home', 'living', 'furniture'],
     url: ETHIOPIAN_DECOR_IMAGE,
   },
 ]
@@ -69,7 +71,7 @@ const CATEGORY_FALLBACK_MAP: { keywords: string[]; url: string }[] = [
  * luxury brand logos (e.g. Gucci GG / Ferragamo), or depict unrelated stock scenes.
  */
 const LEGACY_PHOTO_OVERRIDES: Record<string, string> = {
-  // Trademarked luxury logo bags -> authentic unbranded Ethiopian leather bag
+  // Trademarked luxury logo bags -> authentic unbranded handcrafted leather bag
   'photo-1548036328-c9fa89d128fa': ETHIOPIAN_LEATHER_BAG_IMAGE,
   'photo-1584917865442-de89df76afd3': ETHIOPIAN_LEATHER_BAG_IMAGE,
 
@@ -138,4 +140,22 @@ export function resolveMarketplaceImageUrl(src?: string | null, contextHint = ''
   }
 
   return trimmed
+}
+
+/** Pick an icon/emoji badge dynamically for any category name. */
+export function getCategoryEmoji(categoryName = ''): string {
+  const lower = categoryName.toLowerCase()
+  if (/coffee|tea|beverage|drink/.test(lower)) return '☕'
+  if (/cloth|fashion|apparel|wear|textile|dress/.test(lower)) return '👗'
+  if (/handicraft|craft|pottery|art|painting/.test(lower)) return '🏺'
+  if (/spice|food|grocery|honey|pantry/.test(lower)) return '🌶️'
+  if (/leather|shoe|bag|luggage/.test(lower)) return '👜'
+  if (/jewel|watch|accessor/.test(lower)) return '💎'
+  if (/electron|tech|phone|laptop|computer|audio|gadget/.test(lower)) return '💻'
+  if (/home|decor|furniture|kitchen|living/.test(lower)) return '🛋️'
+  if (/music|instrument/.test(lower)) return '🎵'
+  if (/beauty|cosmetic|skin|care|health/.test(lower)) return '✨'
+  if (/book|office|stationery|media/.test(lower)) return '📚'
+  if (/sport|fitness|outdoor/.test(lower)) return '🏃'
+  return '🛍️'
 }

@@ -1,19 +1,55 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
-import { getCategoryPath } from '../lib/i18n'
+import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import { getSiteOrigin } from '../lib/appUrl'
+import { supabase } from '../lib/supabase'
 import logoImg from '../images/logo-emblem.png'
 
+interface FooterCategory {
+  id: string
+  name: string
+}
+
 export default function Footer() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const [categories, setCategories] = useState<FooterCategory[]>(() => {
+    try {
+      const cached = sessionStorage.getItem('gebeya_cached_categories')
+      return cached ? (JSON.parse(cached) as FooterCategory[]) : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    if (categories.length > 0) return
+    let active = true
+    supabase
+      .from('categories')
+      .select('id, name')
+      .order('name', { ascending: true })
+      .limit(4)
+      .then(({ data }) => {
+        if (active && data && data.length > 0) {
+          setCategories(data)
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [categories.length])
 
   const shopLinks = [
     { label: t('allProductsLink'), to: '/products' },
-    { label: t('ethiopianCoffeeLink'), to: getCategoryPath('Coffee') },
-    { label: t('traditionalClothingLink'), to: getCategoryPath('Traditional Clothing') },
-    { label: t('handicraftsLink'), to: getCategoryPath('Handicrafts') },
-    { label: t('spicesFoodLink'), to: getCategoryPath('Spices & Food') },
+    { label: t('categories'), to: '/categories' },
+    ...categories.slice(0, 4).map(cat => ({
+      label: translateCategoryName(cat.name, language),
+      to: getCategoryPath(cat.name),
+    })),
+    { label: t('bestsellers'), to: '/bestsellers' },
+    { label: t('bundles'), to: '/bundles' },
   ]
   const makeMoneyLinks = [{ label: t('sellOnMudayHub'), to: '/become-vendor' }]
   const helpLinks = [
@@ -58,8 +94,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="footer-brand-desc">
-              Ethiopia's premier digital marketplace — the digital market at your doorstep.
-              We connect local artisans, roasters, and verified vendors with customers seeking authentic Ethiopian products.
+              {t('footerDesc')}
             </p>
 
             {(import.meta.env.VITE_PUBLIC_CONTACT_ADDRESS || import.meta.env.VITE_PUBLIC_CONTACT_PHONE || import.meta.env.VITE_PUBLIC_CONTACT_EMAIL) && <div className="footer-contact">

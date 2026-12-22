@@ -45,7 +45,7 @@ export default function VendorShop() {
           user_id: 'official',
           shop_name: 'Official MudayHub Store',
           shop_slug: 'mudayhub',
-          description: 'The official marketplace store for verified authentic Ethiopian products, direct single-origin roasters, and traditional master weavers.',
+          description: 'The official marketplace storefront featuring verified products across everyday goods, electronics, fashion, coffee, and artisan crafts.',
           phone: '+251 911 234 567',
           city: 'Addis Ababa',
           subcity: 'Bole',
@@ -111,10 +111,10 @@ export default function VendorShop() {
   }
 
   return (
-    <div style={{ padding: '2rem 0', background: '#faf9f7', minHeight: '100vh' }}>
+    <div style={{ padding: '2rem 0', background: 'var(--surface-secondary)', minHeight: '100vh' }}>
       <SEO
         title={`${vendor.shop_name} — Storefront | MudayHub | ሙዳይ ሀብ`}
-        description={vendor.description || `Shop authentic Ethiopian products from ${vendor.shop_name} on MudayHub.`}
+        description={vendor.description || `Shop verified products from ${vendor.shop_name} on MudayHub Marketplace.`}
         canonical={`/vendor/${slug}`}
       />
       <div className="container">
@@ -122,7 +122,7 @@ export default function VendorShop() {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '0.5rem',
-          color: 'var(--gray-600)',
+          color: 'var(--text-muted)',
           marginBottom: '2rem',
           fontWeight: 500
         }}>
@@ -132,11 +132,12 @@ export default function VendorShop() {
 
         {/* Vendor Header */}
         <div style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '12px',
           padding: '2rem',
           marginBottom: '2rem',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2rem', alignItems: 'start' }}>
             <div style={{
@@ -223,11 +224,12 @@ export default function VendorShop() {
 
           {products.length === 0 ? (
             <div style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '12px',
               padding: '3rem',
               textAlign: 'center',
-              color: 'var(--gray-500)'
+              border: '1px solid var(--border-light)',
+              color: 'var(--text-muted)'
             }}>
               <p>No products available from this vendor yet.</p>
             </div>
@@ -240,13 +242,14 @@ export default function VendorShop() {
               {products.map(product => (
                 <Link key={product.id} to={`/product/${product.id}`}>
                   <div style={{
-                    background: 'white',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-light)',
                     borderRadius: '12px',
                     overflow: 'hidden',
                     transition: 'box-shadow 0.2s'
                   }}
                   onMouseEnter={e => {
-                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.08)'
+                    e.currentTarget.style.boxShadow = 'var(--shadow-md)'
                   }}
                   onMouseLeave={e => {
                     e.currentTarget.style.boxShadow = 'none'
@@ -255,7 +258,7 @@ export default function VendorShop() {
                       height: '200px',
                       overflow: 'hidden',
                       position: 'relative',
-                      background: '#f5f5f5'
+                      background: 'var(--surface-tertiary)'
                     }}>
                       <ImageWithFallback
                         src={product.image_url}
@@ -286,14 +289,14 @@ export default function VendorShop() {
                       <h3 style={{
                         fontWeight: 600,
                         marginBottom: '0.375rem',
-                        color: 'var(--gray-900)',
+                        color: 'var(--text-main)',
                         fontSize: '0.9375rem',
                         lineHeight: 1.4
                       }}>
                         {product.name}
                       </h3>
                       <p style={{
-                        color: 'var(--gray-500)',
+                        color: 'var(--text-muted)',
                         fontSize: '0.8125rem',
                         marginBottom: '0.5rem'
                       }}>
@@ -302,7 +305,7 @@ export default function VendorShop() {
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
                         <span style={{
                           fontWeight: 700,
-                          color: 'var(--gray-900)',
+                          color: 'var(--text-main)',
                           fontSize: '1rem'
                         }}>
                            {formatPrice(product.price)}
