@@ -1,23 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  ArrowRight,
-  Truck,
-  RefreshCw,
-  ShieldCheck,
-  Zap,
-  Shield,
-  HeadphonesIcon,
-  Star,
-  Search,
-  X,
-  Flame,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowRight, Truck, RefreshCw, ShieldCheck, Zap, Shield, HeadphonesIcon, Star, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
-import { useCurrency } from '../lib/currency'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import { getCategoryEmoji, getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
 import { useProductRatings } from '../hooks/useProductRatings'
@@ -26,16 +12,12 @@ import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
-const PRODUCTS_CACHE_KEY = 'gebeya_cached_products_v2'
-const CATEGORIES_CACHE_KEY = 'gebeya_cached_categories'
-
 export default function Home() {
   const { user } = useAuth()
   const { t, language } = useLanguage()
-  const { formatPrice } = useCurrency()
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      const cached = sessionStorage.getItem(PRODUCTS_CACHE_KEY)
+      const cached = sessionStorage.getItem('gebeya_cached_products')
       return cached ? JSON.parse(cached) : []
     } catch {
       return []
@@ -43,7 +25,7 @@ export default function Home() {
   })
   const [categories, setCategories] = useState<Category[]>(() => {
     try {
-      const cached = sessionStorage.getItem(CATEGORIES_CACHE_KEY)
+      const cached = sessionStorage.getItem('gebeya_cached_categories')
       return cached ? JSON.parse(cached) : []
     } catch {
       return []
@@ -51,7 +33,7 @@ export default function Home() {
   })
   const [loading, setLoading] = useState(() => {
     try {
-      return !sessionStorage.getItem(PRODUCTS_CACHE_KEY)
+      return !sessionStorage.getItem('gebeya_cached_products')
     } catch {
       return true
     }
@@ -75,6 +57,7 @@ export default function Home() {
 
   const fetchData = useCallback(async () => {
     setError(null)
+    // If we already have cached products, keep them visible while refreshing in background
     if (products.length === 0) {
       setLoading(true)
     }
@@ -83,17 +66,15 @@ export default function Home() {
         .from('products')
         .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)')
         .gt('stock', 0)
-        .order('created_at', { ascending: false })
-        .limit(80)
+        .limit(24)
 
       const categoriesPromise = supabase
         .from('categories')
         .select('*')
-        .order('name', { ascending: true })
 
       const [productsRes, categoriesRes] = await Promise.all([
         productsPromise,
-        categoriesPromise,
+        categoriesPromise
       ])
 
       if (productsRes.error) {
@@ -107,14 +88,14 @@ export default function Home() {
 
       if (productsRes.data) {
         setProducts(productsRes.data)
-        try { sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(productsRes.data)) } catch {}
+        try { sessionStorage.setItem('gebeya_cached_products', JSON.stringify(productsRes.data)) } catch {}
       } else {
         setProducts([])
       }
-
+      
       if (categoriesRes.data) {
         setCategories(categoriesRes.data)
-        try { sessionStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(categoriesRes.data)) } catch {}
+        try { sessionStorage.setItem('gebeya_cached_categories', JSON.stringify(categoriesRes.data)) } catch {}
       } else {
         setCategories([])
       }
@@ -152,19 +133,11 @@ export default function Home() {
     fetchPreferences()
   }, [user])
 
-  const productsByCategoryMap = useMemo(() => {
-    const map = new Map<string, Product[]>()
-    for (const p of products) {
-      const catId = p.category_id || ''
-      if (!catId) continue
-      const list = map.get(catId)
-      if (list) list.push(p)
-      else map.set(catId, [p])
-    }
-    return map
-  }, [products])
+  const getProductsByCategory = (categoryId: string) => {
+    return products.filter(p => p.category_id === categoryId)
+  }
 
-  // Interleave products across categories so home showcases full catalog diversity
+  // Curate diverse products across different categories to prevent duplicates
   const diverseProducts = useMemo(() => {
     if (products.length === 0) return []
     const byCategory: Record<string, Product[]> = {}
@@ -190,44 +163,6 @@ export default function Home() {
     return result
   }, [products])
 
-  // Discounted deals sorted by highest percentage off and diversified across categories
-  const dealProducts = useMemo(() => {
-    const discounted = products
-      .filter(p => p.compare_at_price && p.compare_at_price > p.price)
-      .sort((a, b) => {
-        const discA = (a.compare_at_price! - a.price) / a.compare_at_price!
-        const discB = (b.compare_at_price! - b.price) / b.compare_at_price!
-        return discB - discA
-      })
-
-    const byCategory: Record<string, Product[]> = {}
-    for (const p of discounted) {
-      const catId = p.category_id || 'general'
-      if (!byCategory[catId]) byCategory[catId] = []
-      byCategory[catId].push(p)
-    }
-    const keys = Object.keys(byCategory)
-    const diversified: Product[] = []
-    let round = 0
-    while (diversified.length < discounted.length && round < 20) {
-      let added = false
-      for (const k of keys) {
-        if (round < byCategory[k].length) {
-          diversified.push(byCategory[k][round])
-          added = true
-        }
-      }
-      if (!added) break
-      round++
-    }
-    return diversified
-  }, [products])
-
-  const spotlightProducts = useMemo(() => {
-    const pool = dealProducts.length >= 2 ? dealProducts : diverseProducts
-    return pool.slice(0, 2)
-  }, [dealProducts, diverseProducts])
-
   const recommendedProducts = useMemo(() => {
     if (preferencesLoaded && preferredCategoryIds.length > 0) {
       return products.filter(p => preferredCategoryIds.includes(p.category_id)).slice(0, 4)
@@ -235,19 +170,21 @@ export default function Home() {
     return []
   }, [preferencesLoaded, preferredCategoryIds, products])
 
+  // Trending picks: select distinct diverse products across categories that do not repeat recommendations
   const trendingProducts = useMemo(() => {
     const recIds = new Set(recommendedProducts.map(p => p.id))
     const pool = diverseProducts.filter(p => !recIds.has(p.id))
     return pool.length > 0 ? pool.slice(0, 8) : diverseProducts.slice(0, 8)
   }, [diverseProducts, recommendedProducts])
 
+  // Prioritize categories with active in-stock products to avoid showing empty collections
   const activeCategories = useMemo(() => {
     return [...categories].sort((a, b) => {
-      const aCount = productsByCategoryMap.get(a.id)?.length || 0
-      const bCount = productsByCategoryMap.get(b.id)?.length || 0
+      const aCount = getProductsByCategory(a.id).length
+      const bCount = getProductsByCategory(b.id).length
       return bCount - aCount
     })
-  }, [categories, productsByCategoryMap])
+  }, [categories, products])
 
   return (
     <div className="home-page-wrapper">
@@ -256,7 +193,6 @@ export default function Home() {
         description="MudayHub is a modern multi-category marketplace for everyday essentials, electronics, fashion, home goods, food, and handcrafted products from local and global sellers."
         canonical="/"
       />
-
       {/* Mobile-Only Search & Quick Category Discovery */}
       <div className="mobile-home-search-bar">
         <div className="container">
@@ -270,12 +206,13 @@ export default function Home() {
               className="mobile-search-input"
             />
             {mobileSearch && (
-              <button type="button" onClick={() => setMobileSearch('')} className="mobile-search-clear" aria-label="Clear search">
+              <button type="button" onClick={() => setMobileSearch('')} className="mobile-search-clear">
                 <X size={16} />
               </button>
             )}
           </form>
 
+          {/* Dynamic Quick Category Discovery Pills */}
           <div className="mobile-category-pills">
             <Link to="/products" className="mobile-pill mobile-pill--active">
               <span>🔥 {t('allProducts')}</span>
@@ -295,108 +232,51 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Modern Bento Hero */}
-      <section className="mh-hero-band">
+      {/* Hero Section */}
+      <section className="hero-section">
         <div className="container">
-          <div className="mh-hero-grid">
-            {/* Primary Editorial Hero Card */}
-            <div className="mh-hero-primary">
-              <div className="mh-hero-glow" aria-hidden="true" />
-              <div className="mh-hero-content">
-                <span className="mh-hero-eyebrow">
-                  <Sparkles size={13} />
-                  <span>
-                    {language === 'am'
-                      ? 'ሙዳይ ሀብ • ዲጂታል ገበያ በደጅዎ'
-                      : language === 'om'
-                      ? 'MudayHub • Gabaa Dijitaalaa Balbala Keessanitti'
-                      : 'MudayHub • ዲጂታል ገበያ በደጅዎ'}
-                  </span>
-                </span>
+          <div className="hero-banner">
+            <div className="hero-copy">
+              <p className="hero-eyebrow">
+                {language === 'am'
+                  ? 'ሙዳይ ሀብ • ዲጂታል ገበያ በደጅዎ'
+                  : language === 'om'
+                  ? 'MudayHub • Gabaa Dijitaalaa Balbala Keessanitti'
+                  : 'MudayHub • ዲጂታል ገበያ በደጅዎ'}
+              </p>
 
-                <h1 className="mh-hero-title">
-                  {t('heroTitle')}
-                </h1>
+              <h1 className="hero-title hero-title--compact">
+                {t('heroTitle')}
+              </h1>
 
-                <p className="mh-hero-subtitle">
-                  {t('heroSubtitle')}
-                </p>
+              <p className="hero-subtitle hero-subtitle--left">
+                {t('heroSubtitle')}
+              </p>
 
-                <div className="mh-hero-actions">
-                  <Link to="/products" className="mh-btn-primary">
-                    <span>{t('startShopping')}</span>
-                    <ArrowRight size={17} />
-                  </Link>
-                  <Link to="/become-vendor" className="mh-btn-glass">
-                    {t('sellOnMudayHubBtn')}
-                  </Link>
-                </div>
-
-                <div className="mh-hero-trust">
-                  <span className="mh-hero-trust-item">
-                    <Truck size={14} />
-                    <span>{t('fastDelivery')}</span>
-                  </span>
-                  <span className="mh-hero-trust-item">
-                    <Zap size={14} />
-                    <span>{t('localPaymentsBadge')}</span>
-                  </span>
-                  <span className="mh-hero-trust-item">
-                    <ShieldCheck size={14} />
-                    <span>{t('directFromMakers')}</span>
-                  </span>
-                </div>
+              <div className="hero-actions hero-actions--left">
+                <Link to="/products" className="btn-primary btn-lg hero-primary-cta">
+                  <span>{t('startShopping')}</span>
+                  <ArrowRight size={18} />
+                </Link>
+                <Link to="/become-vendor" className="hero-secondary-cta">
+                  {t('sellOnMudayHubBtn')}
+                </Link>
               </div>
-            </div>
 
-            {/* Right Bento Column: Crisp Visual + Live Spotlight Picks */}
-            <div className="mh-hero-aside">
-              <Link to="/products" className="mh-hero-visual-card" aria-label="Explore MudayHub Marketplace">
-                <img
-                  src="/mudayhub-street-hero.jpeg"
-                  alt="MudayHub delivery and shopping experience"
-                  className="mh-hero-visual-img"
-                />
-                <div className="mh-hero-visual-scrim" />
-                <div className="mh-hero-visual-caption">
-                  <span className="mh-hero-visual-pill">{t('nationDelivery')}</span>
-                  <span className="mh-hero-visual-link">
-                    {t('browseProducts')} <ArrowRight size={14} />
-                  </span>
-                </div>
-              </Link>
-
-              <div className="mh-spotlight-row">
-                {loading && spotlightProducts.length === 0 ? (
-                  [0, 1].map(idx => <div key={idx} className="mh-spotlight-card skeleton" />)
-                ) : (
-                  spotlightProducts.map(product => {
-                    const hasDiscount = Boolean(product.compare_at_price && product.compare_at_price > product.price)
-                    const discountPct = hasDiscount && product.compare_at_price
-                      ? Math.max(1, Math.round((1 - product.price / product.compare_at_price) * 100))
-                      : 0
-
-                    return (
-                      <Link key={product.id} to={`/product/${product.id}`} className="mh-spotlight-card">
-                        <div className="mh-spotlight-thumb">
-                          <ImageWithFallback
-                            src={resolveMarketplaceImageUrl(product.image_url, `${product.category?.name || ''} ${product.name}`)}
-                            alt={product.name}
-                            className="mh-spotlight-img"
-                            width={180}
-                          />
-                        </div>
-                        <div className="mh-spotlight-meta">
-                          <span className={`mh-spotlight-tag ${hasDiscount ? 'mh-spotlight-tag--sale' : ''}`}>
-                            {hasDiscount ? `-${discountPct}%` : (product.category?.name ? translateCategoryName(product.category.name, language) : t('featuredProducts'))}
-                          </span>
-                          <span className="mh-spotlight-name">{product.name}</span>
-                          <span className="mh-spotlight-price">{formatPrice(product.price)}</span>
-                        </div>
-                      </Link>
-                    )
-                  })
-                )}
+              {/* Focused Value & Payment Badges */}
+              <div className="hero-trust-strip">
+                <span className="hero-trust-item">
+                  <Truck size={15} color="var(--brand-amber)" />
+                  <span>{t('fastDelivery')}</span>
+                </span>
+                <span className="hero-trust-item">
+                  <Zap size={15} color="var(--brand-terracotta)" />
+                  <span>{t('localPaymentsBadge')}</span>
+                </span>
+                <span className="hero-trust-item">
+                  <ShieldCheck size={15} color="var(--brand-amber)" />
+                  <span>{t('directFromMakers')}</span>
+                </span>
               </div>
             </div>
           </div>
@@ -404,7 +284,7 @@ export default function Home() {
       </section>
 
       {error && (
-        <div className="container" style={{ marginBottom: '1rem' }}>
+        <div className="container" style={{ marginBottom: '1.5rem' }}>
           <div className="error-banner">
             <RefreshCw size={18} />
             <span>{error}</span>
@@ -413,74 +293,24 @@ export default function Home() {
               className="btn-primary"
               style={{ padding: '0.375rem 0.875rem', fontSize: '0.8125rem' }}
             >
-              {t('retry')}
+              Retry
             </button>
           </div>
         </div>
       )}
 
-      {/* Compact Modern Category Strip */}
-      <section className="mh-category-section">
-        <div className="container">
-          <div className="mh-section-head">
-            <div>
-              <h2 className="mh-section-title">{t('shopByCategory')}</h2>
-            </div>
-            <Link to="/categories" className="link-secondary mh-section-link">
-              {t('viewAllCategories')} <ArrowRight size={15} />
-            </Link>
-          </div>
-
-          <div className="mh-category-rail">
-            {loading && activeCategories.length === 0 ? (
-              [...Array(8)].map((_, idx) => <div key={idx} className="mh-cat-tile skeleton" />)
-            ) : (
-              activeCategories.map(category => {
-                const catProducts = productsByCategoryMap.get(category.id) || []
-                const previewProduct = catProducts[0]
-                const rawPreviewImage = category.image_url || previewProduct?.image_url || ''
-                const previewImage = resolveMarketplaceImageUrl(rawPreviewImage, category.name) || getFallbackForHint(category.name)
-
-                return (
-                  <Link
-                    key={category.id}
-                    to={getCategoryPath(category.name)}
-                    className="mh-cat-tile"
-                  >
-                    <div className="mh-cat-thumb">
-                      <ImageWithFallback
-                        src={previewImage}
-                        alt={translateCategoryName(category.name, language)}
-                        className="mh-cat-img"
-                        width={200}
-                      />
-                    </div>
-                    <div className="mh-cat-copy">
-                      <span className="mh-cat-name">{translateCategoryName(category.name, language)}</span>
-                      <span className="mh-cat-count">
-                        {catProducts.length > 0 ? `${catProducts.length} ${t('items')}` : 'Explore'}
-                      </span>
-                    </div>
-                  </Link>
-                )
-              })
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Recommended for You (Personalized) */}
+      {/* Recommended for You */}
       {recommendedProducts.length > 0 && (
-        <section className="mh-section">
+        <section className="section-block" style={{ background: 'var(--surface-secondary)' }}>
           <div className="container">
-            <div className="mh-section-head">
+            <div className="section-head">
               <div>
-                <h2 className="mh-section-title">{t('recommendedForYou')}</h2>
-                <p className="mh-section-sub">Based on your interests</p>
+                <h2 className="section-title">{t('recommendedForYou')}</h2>
+                <p className="section-subtitle">Based on your interests</p>
               </div>
-              <Link to="/products" className="link-secondary mh-section-link">{t('seeAll')} <ArrowRight size={15} /></Link>
+              <Link to="/products" className="link-secondary">{t('seeAll')} <ArrowRight size={16} /></Link>
             </div>
-            <div className="product-grid mh-product-grid">
+            <div className="product-grid">
               {recommendedProducts.slice(0, 4).map(product => (
                 <ProductCard
                   key={product.id}
@@ -493,128 +323,145 @@ export default function Home() {
         </section>
       )}
 
-      {/* Trending Now — Immediately Accessible Products */}
-      <section className="mh-section mh-section--tinted">
+      {/* Shop by Category - Image Preview Cards */}
+      <section className="section-block">
         <div className="container">
-          <div className="mh-section-head">
+          <div className="section-head">
             <div>
-              <h2 className="mh-section-title">{t('trendingNow')}</h2>
-              <p className="mh-section-sub">{t('trendingSubtitle')}</p>
+              <h2 className="section-title">{t('shopByCategory')}</h2>
+              <p className="section-subtitle">{t('categorySubtitle')}</p>
             </div>
-            <Link to="/products" className="link-secondary mh-section-link">
-              {t('seeAll')} <ArrowRight size={15} />
-            </Link>
+            <Link to="/categories" className="link-secondary">{t('viewAllCategories')} <ArrowRight size={16} /></Link>
           </div>
 
-          <div className="product-grid mh-product-grid">
-            {loading && trendingProducts.length === 0 ? (
-              [...Array(8)].map((_, idx) => <div key={idx} className="product-card skeleton" style={{ minHeight: '290px' }} />)
+          <div className="category-preview-grid">
+            {loading ? (
+              [...Array(4)].map((_, idx) => <div key={idx} className="category-preview-card skeleton" />)
             ) : (
-              trendingProducts.slice(0, 8).map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  rating={getRating(product.id)}
-                />
-              ))
+              activeCategories.slice(0, 4).map(category => {
+                const categoryProducts = getProductsByCategory(category.id)
+                const previewProduct = categoryProducts[0]
+                const hasProducts = categoryProducts.length > 0
+                const rawPreviewImage = category.image_url || (hasProducts && previewProduct?.image_url) || ''
+                const previewImage = resolveMarketplaceImageUrl(
+                  rawPreviewImage,
+                  category.name
+                ) || getFallbackForHint(category.name)
+
+                return (
+                  <Link
+                    key={category.id}
+                    to={getCategoryPath(category.name)}
+                    className="category-preview-card"
+                  >
+                    <div className="category-preview-image">
+                      <ImageWithFallback
+                        src={previewImage}
+                        alt={translateCategoryName(category.name, language)}
+                        className="category-preview-img"
+                        width={500}
+                      />
+                      <div className="category-preview-overlay">
+                        <span className="category-preview-count">
+                          {categoryProducts.length > 0 ? `${categoryProducts.length} items` : 'Coming Soon'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="category-preview-copy">
+                      <h3>{translateCategoryName(category.name, language)}</h3>
+                      <p>Shop now <ArrowRight size={16} /></p>
+                    </div>
+                  </Link>
+                )
+              })
             )}
           </div>
         </div>
       </section>
 
-      {/* Hot Deals & Value Picks */}
-      {dealProducts.length > 0 && (
-        <section className="mh-section">
-          <div className="container">
-            <div className="mh-section-head">
-              <div className="mh-section-title-group">
-                <span className="mh-deals-badge">
-                  <Flame size={14} /> {t('viewDeals')}
-                </span>
-                <h2 className="mh-section-title">{t('featuredProducts')}</h2>
-              </div>
-              <Link to="/bundles" className="link-secondary mh-section-link">
-                {t('bundles')} <ArrowRight size={15} />
-              </Link>
-            </div>
-
-            <div className="product-grid mh-product-grid">
-              {dealProducts.slice(0, 4).map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  rating={getRating(product.id)}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Why Shop With Us — Clean Horizontal Bento Strip */}
-      <section className="mh-section mh-section--tinted">
+      {/* Featured Products */}
+      <section className="section-block" style={{ background: 'var(--surface-secondary)' }}>
         <div className="container">
-          <div className="mh-section-head">
+          <div className="section-head">
             <div>
-              <h2 className="mh-section-title">{t('whyShopWithUs')}</h2>
-              <p className="mh-section-sub">{t('whySubtitle')}</p>
+              <h2 className="section-title">{t('trendingNow')}</h2>
+              <p className="section-subtitle">{t('trendingSubtitle')}</p>
+            </div>
+            <Link to="/products" className="link-secondary">{t('seeAll')} <ArrowRight size={16} /></Link>
+          </div>
+
+            <div className="product-grid">
+              {loading ? (
+                [...Array(8)].map((_, idx) => <div key={idx} className="product-card skeleton" />)
+              ) : (
+                trendingProducts.slice(0, 8).map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    rating={getRating(product.id)}
+                  />
+                ))
+              )}
+            </div>
+        </div>
+      </section>
+
+      {/* Why MudayHub */}
+      <section className="section-block">
+        <div className="container">
+          <div className="section-head" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <div>
+              <h2 className="section-title">{t('whyShopWithUs')}</h2>
+              <p className="section-subtitle" style={{ margin: '0 auto' }}>
+                {t('whySubtitle')}
+              </p>
             </div>
           </div>
 
-          <div className="mh-trust-grid">
-            <div className="mh-trust-card">
-              <div className="mh-trust-icon">
-                <Truck size={20} />
+          <div className="feature-grid">
+            <div className="feature-card">
+              <div className="feature-icon">
+                <Truck size={28} />
               </div>
-              <div>
-                <h4>{t('nationDelivery')}</h4>
-                <p>{t('nationDeliveryDesc')}</p>
-              </div>
+              <h4>{t('nationDelivery')}</h4>
+              <p>{t('nationDeliveryDesc')}</p>
             </div>
-            <div className="mh-trust-card">
-              <div className="mh-trust-icon">
-                <Shield size={20} />
+            <div className="feature-card">
+              <div className="feature-icon">
+                <Shield size={28} />
               </div>
-              <div>
-                <h4>{t('verifiedVendors')}</h4>
-                <p>{t('verifiedVendorsDesc')}</p>
-              </div>
+              <h4>{t('verifiedVendors')}</h4>
+              <p>{t('verifiedVendorsDesc')}</p>
             </div>
-            <div className="mh-trust-card">
-              <div className="mh-trust-icon">
-                <HeadphonesIcon size={20} />
+            <div className="feature-card">
+              <div className="feature-icon">
+                <HeadphonesIcon size={28} />
               </div>
-              <div>
-                <h4>{t('localSupport')}</h4>
-                <p>{t('localSupportDesc')}</p>
-              </div>
+              <h4>{t('localSupport')}</h4>
+              <p>{t('localSupportDesc')}</p>
             </div>
-            <div className="mh-trust-card">
-              <div className="mh-trust-icon">
-                <Star size={20} />
+            <div className="feature-card">
+              <div className="feature-icon">
+                <Star size={28} />
               </div>
-              <div>
-                <h4>{t('bestPrices')}</h4>
-                <p>{t('bestPricesDesc')}</p>
-              </div>
+              <h4>{t('bestPrices')}</h4>
+              <p>{t('bestPricesDesc')}</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Modern Split Seller CTA Banner */}
-      <section className="mh-section">
+      {/* CTA Banner */}
+      <section className="section-block">
         <div className="container">
-          <div className="mh-seller-banner">
-            <div className="mh-seller-copy">
-              <span className="mh-seller-pill">{t('sellOnMudayHub')}</span>
+          <div className="cta-banner">
+            <div className="cta-content">
               <h2>{t('readyToGrowBusiness')}</h2>
               <p>{t('readySubtitle')}</p>
+              <Link to="/become-vendor">
+                <button className="btn-primary btn-lg">{t('becomeVendorBtn')}</button>
+              </Link>
             </div>
-            <Link to="/become-vendor" className="mh-seller-cta">
-              <span>{t('becomeVendorBtn')}</span>
-              <ArrowRight size={17} />
-            </Link>
           </div>
         </div>
       </section>

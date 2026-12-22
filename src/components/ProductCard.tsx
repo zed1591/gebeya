@@ -8,7 +8,6 @@ import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import { translateCategoryName } from '../lib/i18n'
-import { resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
 import ImageWithFallback from './ImageWithFallback'
 import StarRating from './StarRating'
 import type { Product } from '../types/database'
@@ -83,7 +82,7 @@ export default function ProductCard({
       <div className="product-image-container">
         <Link to={productHref} className="product-card-media-link" aria-label={product.name}>
           <ImageWithFallback
-            src={resolveMarketplaceImageUrl(product.image_url, `${product.category?.name || ''} ${product.name}`)}
+            src={product.image_url}
             alt={product.name}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
