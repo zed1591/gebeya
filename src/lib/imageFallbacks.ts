@@ -139,6 +139,15 @@ export function resolveMarketplaceImageUrl(src?: string | null, contextHint = ''
     }
   }
 
+  // Legacy maintenance scripts used a generic coffee portafilter photo as a global default
+  if (
+    trimmed.includes('photo-1511920170033-f8396924c348') &&
+    contextHint &&
+    !/coffee|espresso|roast|bean|jebena/i.test(contextHint)
+  ) {
+    return getFallbackForHint(contextHint)
+  }
+
   return trimmed
 }
 
