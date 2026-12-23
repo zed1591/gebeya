@@ -5723,20 +5723,24 @@ main:has(.ns-home) + .site-footer {
 
 /* 1. FULL-BLEED INTERACTIVE HOTSPOT HERO */
 .ns-hero-wrap {
-  padding: 0.85rem 0 0.5rem;
+  padding: 0;
+  width: 100%;
 }
 
 .ns-hero-container {
-  max-width: 1400px;
+  max-width: none;
+  width: 100%;
+  padding: 0;
 }
 
 .ns-hero-stage {
   position: relative;
-  min-height: clamp(500px, calc(100vh - 132px), 680px);
-  border-radius: 26px;
+  width: 100%;
+  min-height: clamp(540px, calc(100vh - 104px), 780px);
+  border-radius: 0;
   overflow: hidden;
   background: #231F1B;
-  box-shadow: 0 24px 60px rgba(23, 20, 17, 0.14);
+  box-shadow: none;
 }
 
 .ns-hero-slide {
@@ -5838,7 +5842,9 @@ main:has(.ns-home) + .site-footer {
   position: absolute;
   inset: auto 0 0 0;
   z-index: 4;
-  padding: clamp(1.5rem, 3.2vw, 2.75rem);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 3.2vw, 3rem) clamp(1.5rem, 4vw, 3.5rem);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -6940,12 +6946,12 @@ main:has(.ns-home) + .site-footer {
   }
 
   .ns-hero-wrap {
-    padding: 0.65rem 0 0;
+    padding: 0;
   }
 
   .ns-hero-stage {
     min-height: 0;
-    border-radius: 20px;
+    border-radius: 0;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -6968,8 +6974,17 @@ main:has(.ns-home) + .site-footer {
     position: relative;
     flex-direction: column;
     align-items: stretch;
-    padding: 1.15rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 1.15rem 1rem 1.3rem;
     gap: 1.1rem;
+  }
+
+  .ns-hero-copy {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .ns-hero-pills {
@@ -6977,7 +6992,9 @@ main:has(.ns-home) + .site-footer {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
     margin-bottom: 0.75rem;
   }
 
