@@ -374,7 +374,7 @@ export default function Products() {
                 </div>
               </div>
 
-              <div>
+              <div style={{ marginBottom: '1.5rem' }}>
                 <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('priceRange')}</h3>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <input

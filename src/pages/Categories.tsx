@@ -244,10 +244,10 @@ export default function Categories() {
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <ShieldCheck size={18} color="var(--brand-sand, #F1C58F)" /> {t('verifiedVendors')}
+              <ShieldCheck size={18} color="var(--brand-sand, #D4D4D8)" /> {t('verifiedVendors')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <Truck size={18} color="var(--brand-sand, #F1C58F)" /> {t('fastDelivery')}
+              <Truck size={18} color="var(--brand-sand, #D4D4D8)" /> {t('fastDelivery')}
             </span>
           </div>
         </div>
@@ -337,7 +337,7 @@ export default function Categories() {
                     </div>
 
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.25rem', flex: 1 }}>
-                      {cat.description || meta.description}
+                      {cat.description && !/ethiopian/i.test(cat.description) ? cat.description : meta.description}
                     </p>
 
                     {/* Quick Product Snippet Pills */}

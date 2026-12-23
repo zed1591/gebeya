@@ -104,7 +104,7 @@ export function orderConfirmationEmail(opts: {
     subject: `Order ${order.id.slice(0, 8).toUpperCase()} ${paymentConfirmed ? 'confirmed' : 'received; payment pending'} – MudayHub`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#d97706;">${paymentConfirmed ? 'Order confirmation' : 'Order received'}</h2>
+        <h2 style="color:#111111;">${paymentConfirmed ? 'Order confirmation' : 'Order received'}</h2>
         <p>Hi ${escapeHtml(user.full_name)},</p>
         <p>Thanks for shopping at MudayHub. Your order <strong>#${order.id.slice(0, 8)}</strong> has been placed${paymentConfirmed ? '.' : '; it will be confirmed after payment is verified.'}</p>
         <table style="width:100%;border-collapse:collapse;">
@@ -145,7 +145,7 @@ export function vendorApprovalEmail(opts: { vendor: Vendor; approved: boolean; r
     subject: approved ? 'Your shop is approved!' : 'Your shop application was not approved',
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#d97706;">${approved ? 'Welcome to MudayHub!' : 'Application update'}</h2>
+        <h2 style="color:#111111;">${approved ? 'Welcome to MudayHub!' : 'Application update'}</h2>
         <p>Hi ${escapeHtml(vendor.shop_name)},</p>
         ${
           approved
@@ -167,7 +167,7 @@ export function payoutEmail(opts: {
     subject: `Payout ${opts.status} – ${formatMoney(opts.amount)}`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
-        <h2 style="color:#d97706;">Payout ${escapeHtml(opts.status)}</h2>
+        <h2 style="color:#111111;">Payout ${escapeHtml(opts.status)}</h2>
         <p>Hi ${escapeHtml(opts.vendor.shop_name)},</p>
         <p>Your payout of <strong>${formatMoney(opts.amount)}</strong> is now <strong>${escapeHtml(opts.status)}</strong>.</p>
         ${opts.reference ? `<p>Reference: ${escapeHtml(opts.reference)}</p>` : ''}

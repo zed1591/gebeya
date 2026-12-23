@@ -1380,6 +1380,84 @@ body {
   color: var(--brand-primary);
 }
 
+/* Keep primary/secondary action buttons inside filter sidebar properly styled */
+.filters-sidebar button.btn-secondary {
+  text-align: center;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+  font-weight: 600;
+  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+}
+
+.filters-sidebar button.btn-secondary:hover {
+  background: var(--text-main);
+  color: var(--bg-card);
+  border-color: var(--text-main);
+}
+
+/* Product Detail breadcrumbs & unified monochrome/teal CTAs */
+.pdp-breadcrumb-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.pdp-breadcrumb-link:hover {
+  color: var(--text-main);
+  text-decoration: underline;
+}
+
+.pdp-btn-cart,
+.pdp-btn-buy {
+  width: 100%;
+  padding: 0.78rem 1rem;
+  border-radius: 100px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+}
+
+.pdp-btn-cart {
+  background: var(--text-main);
+  color: var(--bg-card);
+  border: 1px solid var(--text-main);
+}
+
+.pdp-btn-cart:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.pdp-btn-buy {
+  background: #0F766E;
+  color: #FFFFFF;
+  border: 1px solid #0F766E;
+}
+
+.pdp-btn-buy:hover:not(:disabled) {
+  background: #115E59;
+  border-color: #115E59;
+}
+
+[data-theme="dark"] .pdp-btn-buy {
+  background: #14B8A6;
+  color: #09090B;
+  border-color: #14B8A6;
+}
+
+[data-theme="dark"] .pdp-btn-buy:hover:not(:disabled) {
+  background: #2DD4BF;
+  border-color: #2DD4BF;
+}
+
+.pdp-btn-cart:disabled,
+.pdp-btn-buy:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 /* Bundle Cards */
 .bundle-card {
   border: 1px solid var(--border-light);
@@ -1604,7 +1682,7 @@ body {
   gap: 0.25rem;
   padding: 0.25rem 0.5rem;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(15, 118, 110, 0.12);
   color: #115E59;
   font-size: 0.75rem;
   font-weight: 700;
@@ -3720,7 +3798,7 @@ body {
 .btn-accent:hover {
   background: var(--brand-accent-dark);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
 }
 
 .btn-accent:active {
@@ -3764,15 +3842,18 @@ body {
    The inline script in index.html sets the initial value from the saved
    preference (falling back to the system preference) before first paint. */
 [data-theme="dark"] {
-  /* Warm Espresso & Honey Dark Canvas — Unified MudayHub Brand */
+  /* Monochrome Carbon & Slate Teal Dark Canvas — Unified MudayHub Brand */
   --bg-main: #0D0D0F;
   --bg-card: #161618;
   --text-main: #FFFFFF;
-  --text-muted: #B6ADA5;
+  --text-muted: #A1A1AA;
   --text-primary: #FFFFFF;
   --text-secondary: #D4D4D8;
   --border-light: rgba(255, 255, 255, 0.1);
   --border-focus: #14B8A6;
+  --success-600: #2DD4BF;
+  --success-700: #5EEAD4;
+  --error-600: #F87171;
   --surface-primary: #161618;
   --surface-secondary: #111111;
   --surface-tertiary: #222225;
@@ -3782,7 +3863,11 @@ body {
   --brand-primary-600: #D4D4D8;
   --brand-primary-700: #FFFFFF;
   --brand-primary-50: rgba(255, 255, 255, 0.08);
+  --brand-primary-10: rgba(255, 255, 255, 0.06);
+  --brand-primary-200: rgba(255, 255, 255, 0.16);
   --brand-accent: #14B8A6;
+  --brand-accent-dark: #0F766E;
+  --brand-accent-light: rgba(20, 184, 166, 0.2);
   --brand-charcoal: #FFFFFF;
   --brand-charcoal-header: #FFFFFF;
   --brand-charcoal-soft: #D4D4D8;
@@ -3801,18 +3886,12 @@ body {
   --gray-800: #F4F4F5;
   --gray-900: #FFFFFF;
   --surface: #161618;
-  --brand-primary-50: rgba(17, 17, 17, 0.16);
-  --brand-primary-10: rgba(17, 17, 17, 0.10);
-  --brand-primary-200: rgba(241, 197, 143, 0.35);
-  --brand-accent: #111111;
-  --brand-accent-dark: #A54F2E;
-  --brand-accent-light: rgba(17, 17, 17, 0.30);
   --brand-secondary: #1F1F22;
-  --brand-secondary-hover: #312B25;
+  --brand-secondary-hover: #2A2A2E;
   --brand-secondary-light: #161618;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.55), 0 0 10px rgba(17, 17, 17, 0.10);
-  --shadow-premium: 0 20px 40px -10px rgba(0, 0, 0, 0.65), 0 0 16px rgba(17, 17, 17, 0.08);
+  --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.55), 0 0 10px rgba(0, 0, 0, 0.2);
+  --shadow-premium: 0 20px 40px -10px rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 0, 0, 0.2);
 }
 
 [data-theme="dark"] body {
@@ -3897,6 +3976,18 @@ body {
 
 [data-theme="dark"] .filters-sidebar button {
   color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .filters-sidebar button.btn-secondary {
+  background: var(--surface-tertiary) !important;
+  border: 1px solid var(--border-light) !important;
+  color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .filters-sidebar button.btn-secondary:hover {
+  background: var(--text-main) !important;
+  color: #09090B !important;
+  border-color: var(--text-main) !important;
 }
 
 [data-theme="dark"] .filters-sidebar button:hover,
@@ -6907,6 +6998,9 @@ main:has(.ns-home) + .site-footer {
     max-width: 100%;
     min-width: 0;
     margin-bottom: 0.75rem;
+    padding-right: 1.5rem;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
   }
 
   .ns-hero-pills::-webkit-scrollbar {
@@ -7073,4 +7167,31 @@ main:has(.ns-home) + .site-footer {
   background: rgba(255, 255, 255, 0.08);
   color: #E4E4E7;
   border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Vector LogoMark styling */
+.brand-logo-svg {
+  display: block;
+  flex-shrink: 0;
+  color: var(--text-main);
+}
+
+/* Tablet header spacing refinement (901px–1180px) */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .header-desktop-search {
+    max-width: 220px;
+  }
+
+  .primary-nav {
+    gap: 0.15rem;
+  }
+
+  .primary-nav-link {
+    padding: 0.38rem 0.42rem;
+    font-size: 0.82rem;
+  }
+
+  .marketplace-badge {
+    display: none;
+  }
 }

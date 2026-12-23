@@ -1,7 +1,7 @@
 {
   "short_name": "MudayHub",
   "name": "MudayHub - The Digital Market at Your Doorstep",
-  "description": "Ethiopia's premier multi-vendor marketplace for authentic Ethiopian goods, coffee, fashion, and crafts.",
+  "description": "A modern multi-category digital marketplace for electronics, industrial tools, home goods, fashion, groceries, and handcrafted items.",
   "icons": [
     {
       "src": "/logo.jpeg",
@@ -12,7 +12,7 @@
   ],
   "start_url": "/",
   "background_color": "#ffffff",
-  "theme_color": "#d97706",
+  "theme_color": "#111111",
   "display": "standalone",
   "orientation": "portrait-primary",
   "lang": "en",

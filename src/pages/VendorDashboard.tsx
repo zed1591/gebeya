@@ -1255,7 +1255,7 @@ export default function VendorDashboard() {
                       style={{
                         width: '100%',
                         padding: '0.65rem 0.75rem',
-                        border: '1px solid var(--brand-primary, #DF8A33)',
+                        border: '1px solid var(--brand-primary, #111111)',
                         borderRadius: '6px',
                         fontSize: '0.875rem'
                       }}
@@ -1449,9 +1449,9 @@ export default function VendorDashboard() {
                           style={{
                             padding: '0.3rem 0.65rem',
                             borderRadius: '6px',
-                            border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                             background: activePreset === 'clothing' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                            color: activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            color: activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                             fontWeight: 700,
                             fontSize: '0.78rem',
                             cursor: 'pointer'
@@ -1465,9 +1465,9 @@ export default function VendorDashboard() {
                           style={{
                             padding: '0.3rem 0.65rem',
                             borderRadius: '6px',
-                            border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                             background: activePreset === 'shoes' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                            color: activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            color: activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                             fontWeight: 700,
                             fontSize: '0.78rem',
                             cursor: 'pointer'
@@ -1481,9 +1481,9 @@ export default function VendorDashboard() {
                           style={{
                             padding: '0.3rem 0.65rem',
                             borderRadius: '6px',
-                            border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                            border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                             background: activePreset === 'food' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                            color: activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                            color: activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                             fontWeight: 700,
                             fontSize: '0.78rem',
                             cursor: 'pointer'
@@ -1501,7 +1501,7 @@ export default function VendorDashboard() {
                             <button
                               type="button"
                               onClick={() => addBatchVariants('Size', ['S', 'M', 'L', 'XL', '2XL'])}
-                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                             >
                               + Add Standard (S, M, L, XL, 2XL)
                             </button>
@@ -1517,8 +1517,8 @@ export default function VendorDashboard() {
                                   style={{
                                     padding: '0.3rem 0.55rem',
                                     borderRadius: '6px',
-                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                     color: isAdded ? 'white' : 'var(--gray-700)',
                                     fontWeight: 700,
                                     fontSize: '0.78rem',
@@ -1540,7 +1540,7 @@ export default function VendorDashboard() {
                             <button
                               type="button"
                               onClick={() => addBatchVariants('Shoe Size', ['39', '40', '41', '42', '43', '44'])}
-                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                             >
                               + Add Popular (39-44)
                             </button>
@@ -1556,8 +1556,8 @@ export default function VendorDashboard() {
                                   style={{
                                     padding: '0.3rem 0.55rem',
                                     borderRadius: '6px',
-                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                     color: isAdded ? 'white' : 'var(--gray-700)',
                                     fontWeight: 700,
                                     fontSize: '0.78rem',
@@ -1579,7 +1579,7 @@ export default function VendorDashboard() {
                             <button
                               type="button"
                               onClick={() => addBatchVariants('Weight', ['250g', '500g', '1kg'])}
-                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                              style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                             >
                               + Add Standard (250g, 500g, 1kg)
                             </button>
@@ -1595,8 +1595,8 @@ export default function VendorDashboard() {
                                   style={{
                                     padding: '0.3rem 0.55rem',
                                     borderRadius: '6px',
-                                    border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                    background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                    border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                    background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                     color: isAdded ? 'white' : 'var(--gray-700)',
                                     fontWeight: 700,
                                     fontSize: '0.78rem',
@@ -1639,7 +1639,7 @@ export default function VendorDashboard() {
 
               <div>
                 <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  <Video size={16} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle', color: '#DF8A33' }} />
+                  <Video size={16} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle', color: '#111111' }} />
                   Product Video URL (optional / አማራጭ ቪዲዮ)
                 </label>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>

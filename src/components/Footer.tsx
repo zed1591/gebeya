@@ -4,7 +4,7 @@ import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
-import logoImg from '../images/logo-emblem.png'
+import LogoMark from './LogoMark'
 
 interface FooterCategory {
   id: string
@@ -66,7 +66,7 @@ export default function Footer() {
           {/* Brand column */}
           <div className="footer-brand-col">
             <Link to="/" className="footer-brand-logo">
-              <img src={logoImg} alt="MudayHub" className="brand-emblem-mono" />
+              <LogoMark size={30} className="brand-logo-svg" />
               <div className="footer-brand-text">
                 <div className="footer-brand-row">
                   <span className="footer-wordmark">MudayHub</span>

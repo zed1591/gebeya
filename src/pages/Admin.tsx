@@ -1332,11 +1332,11 @@ export default function Admin() {
                         {isCustomCategory && (
                           <div style={{
                             padding: '0.875rem',
-                            background: 'rgba(223, 138, 51, 0.08)',
+                            background: 'var(--surface-secondary, #f4f4f5)',
                             borderRadius: '8px',
-                            border: '1px dashed var(--brand-primary, #DF8A33)'
+                            border: '1px dashed var(--brand-primary, #111111)'
                           }}>
-                            <label style={{ ...labelStyle, color: 'var(--brand-primary, #DF8A33)' }}>
+                            <label style={{ ...labelStyle, color: 'var(--brand-primary, #111111)' }}>
                               New Category Name * / የአዲሱ መደብ ስም
                             </label>
                             <input
@@ -1461,9 +1461,9 @@ export default function Admin() {
                                 style={{
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
-                                  border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                                   background: activePreset === 'clothing' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                                  color: activePreset === 'clothing' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  color: activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
                                   cursor: 'pointer'
@@ -1477,9 +1477,9 @@ export default function Admin() {
                                 style={{
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
-                                  border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                                   background: activePreset === 'shoes' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                                  color: activePreset === 'shoes' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  color: activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
                                   cursor: 'pointer'
@@ -1493,9 +1493,9 @@ export default function Admin() {
                                 style={{
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
-                                  border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-300)'}`,
+                                  border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
                                   background: activePreset === 'food' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
-                                  color: activePreset === 'food' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-700)',
+                                  color: activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
                                   cursor: 'pointer'
@@ -1513,7 +1513,7 @@ export default function Admin() {
                                   <button
                                     type="button"
                                     onClick={() => addAdminBatchVariants('Size', ['S', 'M', 'L', 'XL', '2XL'])}
-                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                                   >
                                     + Add Standard (S, M, L, XL, 2XL)
                                   </button>
@@ -1529,8 +1529,8 @@ export default function Admin() {
                                         style={{
                                           padding: '0.3rem 0.55rem',
                                           borderRadius: '6px',
-                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                           color: isAdded ? 'white' : 'var(--gray-700)',
                                           fontWeight: 700,
                                           fontSize: '0.78rem',
@@ -1552,7 +1552,7 @@ export default function Admin() {
                                   <button
                                     type="button"
                                     onClick={() => addAdminBatchVariants('Shoe Size', ['39', '40', '41', '42', '43', '44'])}
-                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                                   >
                                     + Add Popular (39-44)
                                   </button>
@@ -1568,8 +1568,8 @@ export default function Admin() {
                                         style={{
                                           padding: '0.3rem 0.55rem',
                                           borderRadius: '6px',
-                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                           color: isAdded ? 'white' : 'var(--gray-700)',
                                           fontWeight: 700,
                                           fontSize: '0.78rem',
@@ -1591,7 +1591,7 @@ export default function Admin() {
                                   <button
                                     type="button"
                                     onClick={() => addAdminBatchVariants('Weight', ['250g', '500g', '1kg'])}
-                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #DF8A33)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #111111)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
                                   >
                                     + Add Standard (250g, 500g, 1kg)
                                   </button>
@@ -1607,8 +1607,8 @@ export default function Admin() {
                                         style={{
                                           padding: '0.3rem 0.55rem',
                                           borderRadius: '6px',
-                                          border: isAdded ? '1.5px solid var(--brand-primary, #DF8A33)' : '1px solid var(--gray-300)',
-                                          background: isAdded ? 'var(--brand-primary, #DF8A33)' : 'white',
+                                          border: isAdded ? '1.5px solid var(--brand-primary, #111111)' : '1px solid var(--gray-300)',
+                                          background: isAdded ? 'var(--brand-primary, #111111)' : 'white',
                                           color: isAdded ? 'white' : 'var(--gray-700)',
                                           fontWeight: 700,
                                           fontSize: '0.78rem',
@@ -1657,7 +1657,7 @@ export default function Admin() {
                       padding: '1.5rem'
                     }}>
                       <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 0.5rem 0', color: 'var(--text-main, #111827)' }}>
-                        <Video size={16} style={{ display: 'inline', marginRight: '0.4rem', verticalAlign: 'middle', color: '#DF8A33' }} />
+                        <Video size={16} style={{ display: 'inline', marginRight: '0.4rem', verticalAlign: 'middle', color: '#111111' }} />
                         Product Video URL (optional / አማራጭ ቪዲዮ)
                       </h3>
                       <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.75rem', color: 'var(--gray-500)' }}>
@@ -1729,7 +1729,7 @@ export default function Admin() {
                             border: 'none',
                             cursor: 'pointer',
                             background: imageUploadMode === 'file' ? 'var(--bg-card, #ffffff)' : 'transparent',
-                            color: imageUploadMode === 'file' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-600)',
+                            color: imageUploadMode === 'file' ? 'var(--brand-primary, #111111)' : 'var(--gray-600)',
                             boxShadow: imageUploadMode === 'file' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                             transition: 'all 0.2s'
                           }}
@@ -1752,7 +1752,7 @@ export default function Admin() {
                             border: 'none',
                             cursor: 'pointer',
                             background: imageUploadMode === 'url' ? 'var(--bg-card, #ffffff)' : 'transparent',
-                            color: imageUploadMode === 'url' ? 'var(--brand-primary, #DF8A33)' : 'var(--gray-600)',
+                            color: imageUploadMode === 'url' ? 'var(--brand-primary, #111111)' : 'var(--gray-600)',
                             boxShadow: imageUploadMode === 'url' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                             transition: 'all 0.2s'
                           }}
@@ -1780,10 +1780,10 @@ export default function Admin() {
                               padding: '1.75rem 1rem',
                               textAlign: 'center',
                               cursor: 'pointer',
-                              background: 'rgba(223, 138, 51, 0.03)',
+                              background: 'var(--surface-secondary, #f9fafb)',
                               transition: 'border-color 0.2s'
                             }}
-                            onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-primary, #DF8A33)')}
+                            onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-primary, #111111)')}
                             onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--gray-300, #cbd5e1)')}
                           >
                             {uploadingProductImage ? (

@@ -7,7 +7,7 @@ import type { Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
-import logoImg from '../images/logo-emblem.png'
+import LogoMark from './LogoMark'
 
 const PORTAL_URL = import.meta.env.VITE_PORTAL_URL?.trim()
 
@@ -147,11 +147,7 @@ export default function Header() {
       <div className="container header-inner">
         <div className="header-left-group">
           <Link to="/" className="brand-logo">
-            <img
-              src={logoImg}
-              alt="MudayHub"
-              className="brand-logo-img brand-emblem-mono"
-            />
+            <LogoMark size={34} className="brand-logo-svg" />
             <div className="brand-logo-wordmark">
               <div className="brand-logo-row">
                 <span className="brand-logo-title">
@@ -346,9 +342,9 @@ export default function Header() {
                   padding: '0.75rem 1rem',
                   borderRadius: 'var(--radius-md)',
                   fontWeight: 700,
-                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.15), rgba(189, 93, 56, 0.18))',
-                  color: 'var(--brand-primary, #DF8A33)',
-                  border: '1.5px solid rgba(223, 138, 51, 0.35)',
+                  background: 'var(--surface-secondary)',
+                  color: 'var(--brand-primary, #111111)',
+                  border: '1.5px solid var(--border-light)',
                   textDecoration: 'none',
                   display: 'flex',
                   alignItems: 'center',

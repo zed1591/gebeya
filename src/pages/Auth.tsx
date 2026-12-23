@@ -622,13 +622,13 @@ export default function Auth() {
               style={{
                 width: '56px',
                 height: '56px',
-                background: 'linear-gradient(135deg, #fef3c7, #fde68a)',
+                background: 'linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(15, 118, 110, 0.06))',
                 borderRadius: '16px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '1rem',
-                color: '#d97706'
+                color: '#0F766E'
               }}
             >
               <Lock size={28} />
@@ -944,7 +944,7 @@ export default function Auth() {
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '1rem',
-              boxShadow: '0 8px 18px rgba(189, 93, 56, 0.28)',
+              boxShadow: '0 8px 18px rgba(15, 118, 110, 0.22)',
               color: 'white'
             }}
           >
@@ -975,7 +975,8 @@ export default function Auth() {
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            background: '#f1f5f9',
+            background: 'var(--surface-tertiary, var(--gray-100))',
+            border: '1px solid var(--border-light)',
             padding: '4px',
             borderRadius: '14px',
             marginBottom: '1.25rem',
@@ -997,9 +998,9 @@ export default function Auth() {
               fontSize: '0.925rem',
               fontWeight: 700,
               cursor: 'pointer',
-              background: !isRegister ? 'white' : 'transparent',
-              color: !isRegister ? 'var(--color-primary)' : 'var(--text-muted)',
-              boxShadow: !isRegister ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+              background: !isRegister ? 'var(--bg-card)' : 'transparent',
+              color: !isRegister ? 'var(--text-main)' : 'var(--text-muted)',
+              boxShadow: !isRegister ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
               transition: 'all 0.2s ease'
             }}
           >
@@ -1020,9 +1021,9 @@ export default function Auth() {
               fontSize: '0.925rem',
               fontWeight: 700,
               cursor: 'pointer',
-              background: isRegister ? 'white' : 'transparent',
-              color: isRegister ? 'var(--color-primary)' : 'var(--text-muted)',
-              boxShadow: isRegister ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+              background: isRegister ? 'var(--bg-card)' : 'transparent',
+              color: isRegister ? 'var(--text-main)' : 'var(--text-muted)',
+              boxShadow: isRegister ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
               transition: 'all 0.2s ease'
             }}
           >
@@ -1038,10 +1039,10 @@ export default function Auth() {
               gridTemplateColumns: '1fr 1fr',
               gap: '0.5rem',
               marginBottom: '1.5rem',
-              background: '#f8fafc',
+              background: 'var(--surface-tertiary, var(--gray-100))',
               padding: '4px',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0'
+              border: '1px solid var(--border-light)'
             }}
           >
             <button
@@ -1061,9 +1062,9 @@ export default function Auth() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.35rem',
-                background: accountType === 'buyer' ? 'white' : 'transparent',
-                color: accountType === 'buyer' ? 'var(--color-primary)' : 'var(--text-muted)',
-                boxShadow: accountType === 'buyer' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                background: accountType === 'buyer' ? 'var(--bg-card)' : 'transparent',
+                color: accountType === 'buyer' ? 'var(--text-main)' : 'var(--text-muted)',
+                boxShadow: accountType === 'buyer' ? '0 2px 6px rgba(0,0,0,0.12)' : 'none',
                 transition: 'all 0.2s ease'
               }}
             >
@@ -1087,9 +1088,9 @@ export default function Auth() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.35rem',
-                background: accountType === 'vendor' ? 'white' : 'transparent',
-                color: accountType === 'vendor' ? 'var(--color-primary)' : 'var(--text-muted)',
-                boxShadow: accountType === 'vendor' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                background: accountType === 'vendor' ? 'var(--bg-card)' : 'transparent',
+                color: accountType === 'vendor' ? 'var(--text-main)' : 'var(--text-muted)',
+                boxShadow: accountType === 'vendor' ? '0 2px 6px rgba(0,0,0,0.12)' : 'none',
                 transition: 'all 0.2s ease'
               }}
             >

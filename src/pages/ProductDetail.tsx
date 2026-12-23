@@ -491,15 +491,15 @@ export default function ProductDetail() {
       />
       {/* Breadcrumbs with Return / Back Button */}
       <div style={{ background: 'var(--surface-secondary)', borderBottom: '1px solid var(--gray-200)', marginBottom: '1.5rem' }}>
-        <div className="container" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+        <div className="container" style={{ padding: '0.55rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflowX: 'auto', whiteSpace: 'nowrap', minWidth: 0, paddingRight: '0.5rem' }}>
-            <Link to="/">{t('home')}</Link>
-            <span>›</span>
-            <Link to="/categories">{t('categories')}</Link>
-            <span>›</span>
-            <Link to={getCategoryPath(product.category?.name)}>{translateCategoryName(product.category?.name || '', language)}</Link>
-            <span>›</span>
-            <span style={{ color: 'var(--gray-900)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
+            <Link to="/" className="pdp-breadcrumb-link">{t('home')}</Link>
+            <span aria-hidden="true">›</span>
+            <Link to="/categories" className="pdp-breadcrumb-link">{t('categories')}</Link>
+            <span aria-hidden="true">›</span>
+            <Link to={getCategoryPath(product.category?.name)} className="pdp-breadcrumb-link">{translateCategoryName(product.category?.name || '', language)}</Link>
+            <span aria-hidden="true">›</span>
+            <span style={{ color: 'var(--text-main)', fontWeight: 500 }} className="line-clamp-1">{product.name}</span>
           </div>
           <button
             type="button"
@@ -548,12 +548,12 @@ export default function ProductDetail() {
             flexWrap: 'wrap',
             gap: '1rem',
             boxShadow: 'var(--shadow-md)',
-            border: '1px solid rgba(223, 138, 51, 0.3)'
+            border: '1px solid rgba(20, 184, 166, 0.3)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{
-                background: 'rgba(223, 138, 51, 0.25)',
-                color: 'var(--brand-amber)',
+                background: 'rgba(20, 184, 166, 0.18)',
+                color: '#5EEAD4',
                 padding: '0.2rem 0.5rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.75rem',
@@ -658,7 +658,7 @@ export default function ProductDetail() {
                     />
                   ) : (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', textAlign: 'center', background: '#111827' }}>
-                      <Video size={42} style={{ color: '#DF8A33', marginBottom: '0.75rem' }} />
+                      <Video size={42} style={{ color: '#111111', marginBottom: '0.75rem' }} />
                       <p style={{ color: '#f3f4f6', marginBottom: '1rem', fontSize: '0.9rem' }}>External Product Video</p>
                       <a href={product.video_url} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                         <span>Watch Video</span>
@@ -760,8 +760,8 @@ export default function ProductDetail() {
                   width: '100%',
                   padding: '0.55rem',
                   borderRadius: 'var(--radius-md)',
-                  background: 'linear-gradient(135deg, rgba(223, 138, 51, 0.1), rgba(189, 93, 56, 0.12))',
-                  border: '1px dashed var(--brand-primary)',
+                  background: 'var(--surface-secondary)',
+                  border: '1px dashed var(--border-light)',
                   color: 'var(--brand-primary)',
                   fontWeight: 700,
                   fontSize: '0.85rem',
@@ -948,7 +948,7 @@ export default function ProductDetail() {
                              isWeight ? (language === 'am' ? '⚖️ የጥቅል መጠን / ክብደት' : '⚖️ Package Size / Weight') :
                              groupName}:
                             {selectedVariant && selectedVariant.name === groupName && (
-                              <span style={{ marginLeft: '0.4rem', color: 'var(--brand-primary, #DF8A33)', fontWeight: 800 }}>
+                              <span style={{ marginLeft: '0.4rem', color: 'var(--brand-primary, #111111)', fontWeight: 800 }}>
                                 {selectedVariant.value}
                               </span>
                             )}
@@ -980,13 +980,13 @@ export default function ProductDetail() {
                                   padding: (isClothing || isShoes) ? '0.4rem 0.65rem' : '0.45rem 0.8rem',
                                   borderRadius: 'var(--radius-sm, 6px)',
                                   border: isSelected
-                                    ? '2px solid var(--brand-primary, #DF8A33)'
+                                    ? '2px solid var(--brand-primary, #111111)'
                                     : `1px solid ${isOutOfStock ? 'var(--gray-200, #e5e7eb)' : 'var(--gray-300, #d1d5db)'}`,
                                   background: isSelected
-                                    ? 'linear-gradient(135deg, rgba(223, 138, 51, 0.15), rgba(189, 93, 56, 0.15))'
+                                    ? 'var(--brand-primary-50, rgba(17, 17, 17, 0.08))'
                                     : (isOutOfStock ? 'var(--gray-100)' : 'var(--bg-card)'),
                                   color: isSelected
-                                    ? 'var(--brand-primary, #DF8A33)'
+                                    ? 'var(--brand-primary, #111111)'
                                     : (isOutOfStock ? 'var(--gray-400, #9ca3af)' : 'var(--text-main, #111827)'),
                                   fontWeight: isSelected ? 800 : 600,
                                   cursor: isOutOfStock ? 'not-allowed' : 'pointer',
@@ -1031,22 +1031,22 @@ export default function ProductDetail() {
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
-              <button 
+              <button
+                type="button"
                 onClick={handleAddToCart}
                 disabled={effectiveStock === 0}
-                style={{ width: '100%', padding: '0.75rem', background: '#ffd814', border: '1px solid #fcd200', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: effectiveStock === 0 ? 'not-allowed' : 'pointer', opacity: effectiveStock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
-                onMouseEnter={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#f7ca00' }} onMouseLeave={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#ffd814' }}
-               >
-                 {added ? t('addedToCart') : t('addToCart')}
-               </button>
-              <button 
+                className="pdp-btn-cart"
+              >
+                {added ? t('addedToCart') : t('addToCart')}
+              </button>
+              <button
+                type="button"
                 onClick={handleBuyNow}
                 disabled={effectiveStock === 0}
-                style={{ width: '100%', padding: '0.75rem', background: '#ffa41c', border: '1px solid #ff8f00', borderRadius: '100px', fontSize: '0.9375rem', fontWeight: 600, color: '#0f1111', cursor: effectiveStock === 0 ? 'not-allowed' : 'pointer', opacity: effectiveStock === 0 ? 0.5 : 1, transition: 'background 0.2s' }}
-                onMouseEnter={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#fa8900' }} onMouseLeave={e => { if(effectiveStock > 0) e.currentTarget.style.background = '#ffa41c' }}
-               >
-                 {t('buyNow')}
-               </button>
+                className="pdp-btn-buy"
+              >
+                {t('buyNow')}
+              </button>
 
               {/* Local Ethiopian Social Commerce Buttons */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '0.25rem' }}>
@@ -1151,7 +1151,7 @@ export default function ProductDetail() {
                        alignItems: 'center',
                        justifyContent: 'center',
                        gap: '0.5rem',
-                       boxShadow: '0 4px 12px rgba(223, 138, 51, 0.25)',
+                       boxShadow: '0 4px 12px rgba(17, 17, 17, 0.16)',
                        border: 'none',
                        cursor: 'pointer'
                      }}
@@ -1173,7 +1173,7 @@ export default function ProductDetail() {
                     <div style={{ display: 'flex', gap: '0.25rem' }}>
                       {[1, 2, 3, 4, 5].map(i => (
                         <button key={i} type="button" onClick={() => setReviewForm({ ...reviewForm, rating: i })} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}>
-                          <Star size={28} fill={i <= reviewForm.rating ? '#f59e0b' : 'none'} color={i <= reviewForm.rating ? '#f59e0b' : 'var(--gray-300)'} />
+                          <Star size={28} fill={i <= reviewForm.rating ? '#0F766E' : 'none'} color={i <= reviewForm.rating ? '#0F766E' : 'var(--gray-300)'} />
                         </button>
                       ))}
                     </div>

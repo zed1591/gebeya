@@ -184,7 +184,7 @@ export default function BecomeVendor() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(223, 138, 51, 0.28)'
+                  boxShadow: '0 4px 14px rgba(17, 17, 17, 0.16)'
                 }}
               >
                 <span>Create Seller / Vendor Account →</span>
