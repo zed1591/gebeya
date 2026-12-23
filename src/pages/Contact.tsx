@@ -43,22 +43,27 @@ export default function Contact() {
     }
   }
 
+  const contactPhone = import.meta.env.VITE_PUBLIC_CONTACT_PHONE?.trim() || ''
+  const contactEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL?.trim() || 'support@mudayhub.com'
+  const contactAddress = import.meta.env.VITE_PUBLIC_CONTACT_ADDRESS?.trim() || ''
+  const telegramLink = import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/mudayhub'
+
   const contactInfo = [
     {
       icon: MessageCircle,
       label: t('telegramSupport'),
-      value: import.meta.env.VITE_TELEGRAM_LINK?.replace('https://t.me/', '@') || '@mudayhub',
+      value: telegramLink.replace('https://t.me/', '@'),
       subtext: t('chatDirectlyTelegram'),
-      link: import.meta.env.VITE_TELEGRAM_LINK || 'https://t.me/mudayhub'
+      link: telegramLink
     },
-    { icon: Phone, label: t('phone'), value: '+251 11 234 5678', subtext: t('monSat') },
-    { icon: Mail, label: t('email'), value: 'support@mudayhub.com', subtext: t('twentyFourSupport') },
-    { icon: MapPin, label: t('location'), value: 'Bole Road, Addis Ababa', subtext: 'Local & Global Marketplace Support' },
+    ...(contactPhone ? [{ icon: Phone, label: t('phone'), value: contactPhone, subtext: t('monSat') }] : []),
+    { icon: Mail, label: t('email'), value: contactEmail, subtext: t('twentyFourSupport') },
+    { icon: MapPin, label: t('location'), value: contactAddress || 'Online & Worldwide', subtext: 'Local & Global Marketplace Support' },
     { icon: Clock, label: t('workingHours'), value: 'Mon-Sat: 8AM-8PM', subtext: 'Sunday: 10AM-6PM' }
   ]
 
   return (
-    <div style={{ padding: '2.5rem 0', background: 'var(--surface-secondary)', minHeight: 'calc(100vh - 64px)' }}>
+    <div style={{ padding: '3rem 0 4rem', background: 'var(--bg-main)', minHeight: 'calc(100vh - 64px)' }}>
       <SEO
         title="Contact & Customer Support | MudayHub | ሙዳይ ሀብ"
         description="Contact MudayHub customer support. Ask about orders, products, seller onboarding, local or international shipping, payment status, and returns."

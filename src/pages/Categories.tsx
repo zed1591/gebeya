@@ -30,73 +30,73 @@ interface CategoryCardMeta {
 
 const PRESET_METAS: Record<string, CategoryCardMeta> = {
   'coffee': {
-    amharic: 'የኢትዮጵያ ቡና',
-    description: 'Single-origin Yirgacheffe, Sidama, Harar, and Guji specialty beans roasted to perfection.',
+    amharic: 'ቡና እና መጠጦች',
+    description: 'Single-origin specialty beans, roasts, teas, and brewing essentials sourced from independent producers.',
     icon: Coffee,
-    badge: 'World Famous',
+    badge: 'Small Batch',
     fallbackImage: ETHIOPIAN_COFFEE_IMAGE
   },
   'traditional clothing': {
-    amharic: 'የሀበሻ ልብስ',
-    description: 'Handwoven Shemma, authentic Habesha Kemis, Tibeb shawls, and cultural festival attire.',
+    amharic: 'ባህላዊ እና ዘመናዊ ልብሶች',
+    description: 'Handwoven garments, embroidered shawls, occasion wear, and timeless woven apparel.',
     icon: Scissors,
-    badge: 'Handmade Shemma',
+    badge: 'Handwoven',
     fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
   },
   'handicrafts': {
-    amharic: 'የእጅ ጥበብ እና ቅርሶች',
-    description: 'Authentic clay Jebena, woven Mesob baskets, hand-carved wooden crafts, and orthodox crosses.',
+    amharic: 'የእጅ ጥበብ ውጤቶች',
+    description: 'Handmade ceramics, woven baskets, carved wood pieces, and artisan studio goods.',
     icon: Sparkles,
     badge: 'Artisan Crafted',
     fallbackImage: ETHIOPIAN_HANDICRAFTS_IMAGE
   },
   'spices & food': {
-    amharic: 'ቅመማ ቅመም እና ማር',
-    description: 'Pure sun-dried Berbere, Mitmita, Korarima, and raw highland organic white honey.',
+    amharic: 'ቅመማ ቅመም እና ምግብ',
+    description: 'Sun-dried spice blends, pantry staples, raw honey, and specialty culinary ingredients.',
     icon: Utensils,
-    badge: '100% Organic',
+    badge: 'Pantry & Fresh',
     fallbackImage: ETHIOPIAN_SPICES_IMAGE
   },
   'leather goods': {
     amharic: 'የቆዳ ውጤቶች',
-    description: 'Premium Ethiopian highland leather shoes, artisan bags, belts, and luxury wallets.',
+    description: 'Full-grain leather bags, footwear, belts, journals, and everyday carry accessories.',
     icon: Package,
-    badge: 'Highland Leather',
+    badge: 'Full-Grain',
     fallbackImage: ETHIOPIAN_LEATHER_BAG_IMAGE
   },
   'musical instruments': {
     amharic: 'የሙዚቃ መሳሪያዎች',
-    description: 'Traditional Ethiopian musical instruments including Krar, Masinqo, and festive Kebero drums.',
+    description: 'Acoustic folk and contemporary instruments crafted for studio, stage, and home play.',
     icon: Music,
-    badge: 'Acoustic Folk',
+    badge: 'Acoustic',
     fallbackImage: ETHIOPIAN_MUSIC_IMAGE
   },
   'art & paintings': {
-    amharic: 'ስዕል እና ቅርጻ ቅርጽ',
-    description: 'Contemporary and traditional Ethiopian art, illuminated parchment, and vibrant canvas paintings.',
+    amharic: 'ስዕል እና ጥበብ',
+    description: 'Original canvas paintings, fine art prints, and contemporary gallery works.',
     icon: Palette,
-    badge: 'Sacred Art',
+    badge: 'Original Art',
     fallbackImage: ETHIOPIAN_ART_IMAGE
   },
   'jewelry': {
-    amharic: 'ጌጣጌጥ እና መስቀሎች',
-    description: 'Traditional Ethiopian jewelry, handcrafted Axumite crosses, and vintage brass ornaments.',
+    amharic: 'ጌጣጌጥ',
+    description: 'Handcrafted silver, brass, beaded, and modern fine jewelry pieces for every occasion.',
     icon: Sparkles,
-    badge: 'Axumite Heritage',
+    badge: 'Curated Pieces',
     fallbackImage: ETHIOPIAN_JEWELRY_IMAGE
   },
   'home decor': {
     amharic: 'የቤት ማስጌጫዎች',
-    description: 'Ethiopian-inspired living room decor, artisan woven mats, and cultural table centerpieces.',
+    description: 'Minimalist living accents, woven textiles, lighting, ceramics, and table centerpieces.',
     icon: Layers,
-    badge: 'Authentic Living',
+    badge: 'Modern Living',
     fallbackImage: ETHIOPIAN_DECOR_IMAGE
   },
   'textiles': {
-    amharic: 'የጥበብ ጨርቆች',
-    description: 'Handwoven Ethiopian textiles, pure cotton Gabi blankets, Netela wraps, and festive fabrics.',
+    amharic: 'ጨርቃ ጨርቅ',
+    description: 'Natural cotton throws, woven wraps, table linens, and studio-dyed fabrics.',
     icon: Scissors,
-    badge: 'Pure Cotton',
+    badge: 'Natural Fibers',
     fallbackImage: ETHIOPIAN_CLOTHING_IMAGE
   },
   'electronics': {
@@ -195,7 +195,7 @@ export default function Categories() {
   }
 
   return (
-    <div style={{ background: 'var(--surface-secondary)', minHeight: '100vh', paddingBottom: '4rem' }}>
+    <div style={{ background: 'var(--bg-main)', minHeight: '100vh', paddingBottom: '4rem' }}>
       <SEO
         title="All Categories — Shop Every Collection | MudayHub"
         description="Explore all MudayHub Marketplace categories across everyday essentials, electronics, fashion, home goods, food, and artisan crafts."
@@ -203,31 +203,33 @@ export default function Categories() {
       />
       {/* Category Directory Hero Banner */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--brand-terracotta) 0%, var(--brand-primary) 100%)',
-        color: 'white',
-        padding: '3.5rem 0 3rem',
-        marginBottom: '2.5rem'
+        background: "linear-gradient(120deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.5) 100%), url('/images/hero-coffee-ritual.jpg') center / cover no-repeat",
+        color: '#FAF7F2',
+        padding: '4.25rem 0 3.75rem',
+        marginBottom: '2.75rem'
       }}>
         <div className="container" style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.5rem',
-            background: 'rgba(255,255,255,0.15)',
-            padding: '0.35rem 0.85rem',
+            background: 'rgba(255,255,255,0.14)',
+            backdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255,255,255,0.22)',
+            padding: '0.35rem 0.9rem',
             borderRadius: '999px',
-            fontSize: '0.85rem',
+            fontSize: '0.78rem',
             fontWeight: 700,
-            marginBottom: '1rem',
-            letterSpacing: '0.5px'
+            marginBottom: '1.1rem',
+            letterSpacing: '0.06em'
           }}>
-            <Layers size={16} />
+            <Layers size={15} />
             <span>MUDAYHUB MARKETPLACE</span>
           </div>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, color: 'white', marginBottom: '0.75rem', lineHeight: 1.2 }}>
+          <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.1rem)', fontWeight: 500, letterSpacing: '-0.03em', color: '#FAF7F2', marginBottom: '0.75rem', lineHeight: 1.1 }}>
             {t('browseCategories')}
           </h1>
-          <p style={{ fontSize: '1.1rem', opacity: 0.92, lineHeight: 1.5, color: '#f3f4f6' }}>
+          <p style={{ fontSize: '1.05rem', opacity: 0.9, lineHeight: 1.55, color: 'rgba(250, 247, 242, 0.88)' }}>
             {t('categorySubtitle')}
           </p>
 

@@ -85,11 +85,11 @@ export default function Bestsellers() {
       <div className="topbar">
         <div className="container topbar">
           <div>
-             <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-               <TrendingUp size={28} color="var(--brand-accent)" />
+             <h1 style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2rem)', fontWeight: 500, letterSpacing: '-0.025em', margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--text-main)' }}>
+               <TrendingUp size={24} color="var(--brand-primary)" />
                {t('bestsellers')}
              </h1>
-             <p style={{ color: 'var(--gray-600)', margin: '0.5rem 0 0' }}>
+             <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
                {t('topSellingEthiopian')}
              </p>
           </div>

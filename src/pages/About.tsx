@@ -138,7 +138,7 @@ export default function About() {
            <h2>{t('joinOurJourney')}</h2>
            <p>{t('discoverEthiopian')}</p>
            <Button href="/products" variant="primary" size="lg" icon={ShoppingBag}
-             style={{ background: 'white', color: 'var(--primary-700)' }}>
+             style={{ background: '#FAF7F2', color: '#171411', borderRadius: '999px' }}>
              {t('exploreProducts')}
            </Button>
         </div>

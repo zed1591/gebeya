@@ -5,14 +5,14 @@
 
 /* --- 1. Design Tokens & CSS Variables --- */
 :root {
-  /* Core Palette (MudayHub Brand System) */
-  --bg-main: #F8F9FA;           /* Canvas Off-White */
-  --bg-card: #FFFFFF;           /* Pure White for Containers & Cards */
-  --text-main: #272B30;         /* Charcoal Slate */
-  --text-primary: #272B30;      /* Charcoal Slate Headings & Titles */
-  --text-secondary: #333A42;    /* Soft Charcoal Body Text */
-  --text-muted: #64748b;        /* Soft Gray for Meta & Secondary Labels */
-  --border-light: #e2e8f0;      /* Crisp Subtle Borders */
+  /* Core Palette (MudayHub Warm Editorial System) */
+  --bg-main: #F4EFE9;           /* Warm Alabaster Linen Canvas */
+  --bg-card: #FFFFFF;           /* Pure White for Elevated Containers */
+  --text-main: #1A1714;         /* Warm Obsidian Charcoal */
+  --text-primary: #1A1714;      /* Headings & Titles */
+  --text-secondary: #4D453E;    /* Refined Warm Body Text */
+  --text-muted: #766D63;        /* Muted Stone Meta & Labels */
+  --border-light: rgba(23, 20, 17, 0.1); /* Hairline Warm Border */
   --border-focus: #DF8A33;      /* Warm Amber Active Highlights */
 
   /* Extracted MudayHub Logo Color Palette */
@@ -72,8 +72,8 @@
   --primary-500: #DF8A33;
   --primary-700: #BD5D38;
   --secondary-100: #FDFBF9;
-  --surface-secondary: #f8fafc;
-  --surface-tertiary: #f1f5f9;
+  --surface-secondary: #FAF8F5;
+  --surface-tertiary: #EAE4DC;
   --gray-50: #f8fafc;
   --gray-100: #f1f5f9;
   --gray-200: #e2e8f0;
@@ -247,10 +247,15 @@ body {
 }
 
 .header-utility-bar {
-  background: var(--surface-secondary);
-  border-bottom: 1px solid var(--border-light);
-  font-size: 0.78rem;
+  background: rgba(244, 239, 233, 0.92);
+  border-bottom: 1px solid rgba(23, 20, 17, 0.08);
+  font-size: 0.76rem;
   color: var(--text-muted);
+}
+
+[data-theme="dark"] .header-utility-bar {
+  background: rgba(20, 18, 16, 0.92);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .header-utility-inner {
@@ -618,10 +623,12 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--bg-card, #FFFFFF);
-  color: var(--text-main, #272B30);
-  border-bottom: 2px solid var(--brand-amber, #DF8A33);
-  box-shadow: 0 2px 10px rgba(39, 43, 48, 0.06);
+  background: rgba(244, 239, 233, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--text-main, #1A1714);
+  border-bottom: 1px solid rgba(23, 20, 17, 0.08);
+  box-shadow: 0 4px 20px rgba(23, 20, 17, 0.04);
 }
 
 .header-nav-bar {
@@ -1209,18 +1216,24 @@ body {
 
 .page-shell {
   padding: 0 0 4rem;
-  background: var(--surface-secondary);
+  background: var(--bg-main);
   min-height: 100vh;
 }
 
 .topbar {
-  background: var(--bg-card);
+  background: rgba(250, 248, 245, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-light);
-  padding: 1rem 0;
+  padding: 1.1rem 0;
   position: sticky;
   top: var(--header-height);
   z-index: 40;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 4px 18px rgba(23, 20, 17, 0.03);
+}
+
+[data-theme="dark"] .topbar {
+  background: rgba(24, 21, 18, 0.88);
 }
 
 .topbar .container {
@@ -1351,19 +1364,21 @@ body {
 /* Bundle Cards */
 .bundle-card {
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  border-radius: 22px;
   overflow: hidden;
   background: var(--bg-card);
   display: flex;
   flex-direction: column;
-  transition: var(--transition-smooth);
-  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease,
+              border-color 0.25s ease;
+  box-shadow: 0 10px 28px rgba(23, 20, 17, 0.05);
 }
 
 .bundle-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: rgba(5, 150, 105, 0.3);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 42px rgba(23, 20, 17, 0.1);
+  border-color: rgba(223, 138, 51, 0.4);
 }
 
 .bundle-card__preview {
@@ -1783,20 +1798,24 @@ body {
 }
 
 .product-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  background: #FAF8F5;
+  border: 1px solid rgba(23, 20, 17, 0.07);
+  border-radius: 20px;
   overflow: hidden;
-  transition: var(--transition-smooth);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.32s ease,
+              background-color 0.25s ease,
+              border-color 0.25s ease;
   position: relative;
   display: flex;
   flex-direction: column;
 }
 
 .product-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-premium);
-  border-color: rgba(223, 138, 51, 0.35);
+  transform: translateY(-5px);
+  background: #FFFFFF;
+  box-shadow: 0 20px 42px rgba(23, 20, 17, 0.1);
+  border-color: rgba(223, 138, 51, 0.32);
 }
 
 .product-image-container {
@@ -1961,27 +1980,39 @@ body {
 }
 
 .product-quick-add {
-  margin-top: 0.65rem;
+  margin-top: 0.7rem;
   width: 100%;
-  padding: 0.52rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(223, 138, 51, 0.35);
-  background: var(--brand-primary-50);
-  color: var(--brand-primary-700);
-  font-size: 0.84rem;
+  padding: 0.62rem 0.9rem;
+  border-radius: 999px;
+  border: none;
+  background: #171411;
+  color: #FAF7F2;
+  font-size: 0.78rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .product-quick-add:hover:not(:disabled) {
   background: var(--brand-primary);
   color: #ffffff;
-  border-color: var(--brand-primary);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .product-quick-add {
+  background: #FAF7F2;
+  color: #171411;
+}
+
+[data-theme="dark"] .product-quick-add:hover:not(:disabled) {
+  background: var(--brand-primary);
+  color: #ffffff;
 }
 
 .product-quick-add--added {
@@ -3558,9 +3589,11 @@ body {
 
 /* --- About Page Hero --- */
 .about-hero {
-  background: linear-gradient(135deg, var(--primary-700) 0%, var(--color-primary) 100%);
-  padding: clamp(3rem, 8vw, 5.5rem) 0;
-  color: white;
+  background:
+    linear-gradient(120deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.54) 100%),
+    url('/images/hero-decor-studio.jpg') center / cover no-repeat;
+  padding: clamp(3.5rem, 8.5vw, 6.25rem) 0;
+  color: #FAF7F2;
   text-align: center;
   position: relative;
   overflow: hidden;
@@ -3570,12 +3603,14 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background: radial-gradient(circle at 50% 0%, rgba(223, 138, 51, 0.16) 0%, transparent 55%);
+  pointer-events: none;
 }
 
 .about-hero h1 {
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 800;
+  font-size: clamp(2.1rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
   margin-bottom: 1rem;
   position: relative;
 }
@@ -3685,9 +3720,9 @@ body {
 
 /* --- CTA Section (white button on colored bg) --- */
 .about-cta {
-  background: var(--primary-700);
-  color: white;
-  padding: clamp(3rem, 8vw, 5rem) 0;
+  background: #171411;
+  color: #FAF7F2;
+  padding: clamp(3.25rem, 8vw, 5.25rem) 0;
   text-align: center;
 }
 
@@ -3768,11 +3803,11 @@ body {
 }
 
 [data-theme="dark"] .header-main {
-  background: rgba(27, 24, 21, 0.92) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(223, 138, 51, 0.35) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45) !important;
+  background: rgba(20, 18, 16, 0.88) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Force dark surface and card styles */
@@ -3955,7 +3990,7 @@ body {
   color: var(--footer-text);
   padding-top: 4rem;
   margin-top: 4rem;
-  border-top: 4px solid var(--brand-primary);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3966,7 +4001,7 @@ main:has(.ns-home) + .site-footer {
 [data-theme="dark"] .site-footer {
   background: var(--footer-bg) !important;
   color: var(--footer-text) !important;
-  border-top: 3px solid var(--brand-primary);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Newsletter */
@@ -4276,16 +4311,16 @@ main:has(.ns-home) + .site-footer {
   }
 }
 
-/* Footer follows the selected application theme. */
+/* Editorial Footer palette — warm espresso obsidian for cohesive storefront contrast */
 :root {
-  --footer-bg: #FFFFFF;
-  --footer-text: #272B30;
-  --footer-heading: #1F2937;
-  --footer-secondary: #475569;
-  --footer-muted: #64748B;
-  --footer-border: #E2E8F0;
-  --footer-control-bg: #F1F5F9;
-  --footer-input-bg: #F8FAFC;
+  --footer-bg: #171411;
+  --footer-text: #FAF7F2;
+  --footer-heading: #FFFFFF;
+  --footer-secondary: #D2C7BB;
+  --footer-muted: #A4998D;
+  --footer-border: rgba(255, 255, 255, 0.12);
+  --footer-control-bg: rgba(255, 255, 255, 0.08);
+  --footer-input-bg: rgba(255, 255, 255, 0.06);
 }
 
 [data-theme="dark"] {
@@ -5344,12 +5379,19 @@ main:has(.ns-home) + .site-footer {
   left: 0;
   right: 0;
   height: calc(60px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg-card, #FFFFFF);
-  border-top: 1px solid var(--border-light, #E5E7EB);
+  background: rgba(250, 248, 245, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(23, 20, 17, 0.08);
   z-index: 999;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 20px rgba(23, 20, 17, 0.06);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
+}
+
+[data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(20, 18, 16, 0.92);
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .mobile-bottom-nav-inner {

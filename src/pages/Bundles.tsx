@@ -49,9 +49,9 @@ export default function Bundles() {
         description="Save more with curated product bundles and value sets across everyday goods, home essentials, coffee, and crafts on MudayHub."
         canonical="/bundles"
       />
-      <div className="container" style={{ padding: '2rem 0' }}>
-         <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('bundleDeals')}</h1>
-         <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>{t('saveMoreTogether')}</p>
+      <div className="container" style={{ padding: '3rem 0' }}>
+         <h1 style={{ fontSize: 'clamp(1.9rem, 3vw, 2.5rem)', fontWeight: 500, letterSpacing: '-0.03em', marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('bundleDeals')}</h1>
+         <p style={{ color: 'var(--text-muted)', marginBottom: '2.25rem', maxWidth: '560px' }}>{t('saveMoreTogether')}</p>
 
         {bundles.length === 0 ? (
            <div className="empty-state">
@@ -79,13 +79,13 @@ export default function Bundles() {
                     </div>
                     {b.description && <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '1rem', lineHeight: 1.5 }}>{b.description}</p>}
                     <div style={{ marginBottom: '1rem' }}>
-                      <div style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{formatPrice(subtotal)}</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--error-500)' }}>{formatPrice(total)}</div>
-                       {savings > 0 && <div style={{ fontSize: '0.8125rem', color: 'var(--success-500)', fontWeight: 600 }}>{t('youSave', { amount: formatPrice(savings) })}</div>}
+                      <div style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.85rem' }}>{formatPrice(subtotal)}</div>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>{formatPrice(total)}</div>
+                       {savings > 0 && <div style={{ fontSize: '0.8125rem', color: 'var(--brand-primary-700)', fontWeight: 700 }}>{t('youSave', { amount: formatPrice(savings) })}</div>}
                     </div>
                     <button
-                      className="btn-primary"
-                      style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                      className="ns-pill-btn ns-pill-btn--dark"
+                      style={{ marginTop: 'auto', width: '100%', border: 'none', cursor: 'pointer', padding: '0.8rem 1.25rem' }}
                       onClick={() => addBundleToCart(b, products)}
                     >
                        <Plus size={16} /> {t('addToCart')}
