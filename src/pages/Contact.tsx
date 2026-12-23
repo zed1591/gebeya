@@ -227,23 +227,23 @@ export default function Contact() {
                   style={{
                     width: '100%',
                     padding: '0.875rem 1.5rem',
-                    background: saving ? 'var(--gray-400)' : 'var(--brand-primary)',
-                    color: '#ffffff',
-                    borderRadius: '8px',
+                    background: saving ? 'var(--gray-400)' : 'var(--text-main)',
+                    color: 'var(--bg-main)',
+                    borderRadius: '999px',
                     fontWeight: 700,
-                    fontSize: '1rem',
+                    fontSize: '0.95rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
                     cursor: saving ? 'not-allowed' : 'pointer',
                     opacity: saving ? 0.7 : 1,
-                    boxShadow: '0 4px 14px rgba(223, 138, 51, 0.28)',
+                    boxShadow: 'none',
                     border: 'none',
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  {saving ? t('sending') : <><Send size={18} color="white" /> {t('sendMessage')}</>}
+                  {saving ? t('sending') : <><Send size={17} /> {t('sendMessage')}</>}
                 </button>
               </form>
             )}
@@ -295,17 +295,17 @@ export default function Contact() {
 
             {/* Community Support Card */}
             <div style={{
-              background: 'linear-gradient(135deg, var(--brand-terracotta), var(--brand-primary))',
-              borderRadius: '12px',
+              background: '#111111',
+              borderRadius: '14px',
               padding: '1.5rem',
-              color: 'white',
+              color: '#FFFFFF',
               textAlign: 'center',
-              boxShadow: '0 4px 16px rgba(189, 93, 56, 0.25)'
+              border: '1px solid rgba(255, 255, 255, 0.1)'
             }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.1rem', color: 'white' }}>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.05rem', color: '#FFFFFF' }}>
                 {t('telegramCommunityTitle')}
               </h3>
-              <p style={{ opacity: 0.94, fontSize: '0.875rem', marginBottom: '1rem', color: '#f8fafc', lineHeight: 1.45 }}>
+              <p style={{ opacity: 0.85, fontSize: '0.85rem', marginBottom: '1rem', color: '#E4E4E7', lineHeight: 1.5 }}>
                 {t('telegramCommunityDesc')}
               </p>
               <a
@@ -316,14 +316,13 @@ export default function Contact() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  background: '#ffffff',
-                  color: '#9a3412',
+                  background: '#FFFFFF',
+                  color: '#111111',
                   padding: '0.6rem 1.25rem',
-                  borderRadius: '100px',
+                  borderRadius: '999px',
                   fontWeight: 700,
-                  fontSize: '0.875rem',
-                  textDecoration: 'none',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.14)'
+                  fontSize: '0.85rem',
+                  textDecoration: 'none'
                 }}
               >
                 <MessageCircle size={16} />
