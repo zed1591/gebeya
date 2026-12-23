@@ -1,38 +1,334 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
+  ArrowDown,
   Truck,
-  RefreshCw,
   ShieldCheck,
-  Zap,
-  Shield,
-  HeadphonesIcon,
-  Star,
+  RotateCcw,
+  Check,
+  ShoppingBag,
+  Sparkles,
   Search,
   X,
-  Tag,
-  Sparkles,
+  Play,
+  RefreshCw,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../hooks/useAuth'
+import { useCart } from '../hooks/useCart'
+import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import { getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
-import { useProductRatings } from '../hooks/useProductRatings'
 import ImageWithFallback from '../components/ImageWithFallback'
-import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
 import type { Product, Category } from '../types/database'
 
 const PRODUCTS_CACHE_KEY = 'gebeya_cached_products_v2'
 const CATEGORIES_CACHE_KEY = 'gebeya_cached_categories'
 
+interface HeroHotspotDef {
+  id: string
+  x: number
+  y: number
+  hint: RegExp
+  fallbackTitle: string
+  fallbackDesc: string
+  fallbackPrice: number
+  fallbackImage: string
+}
+
+interface HeroSceneDef {
+  id: string
+  labelEn: string
+  labelAm: string
+  labelOm: string
+  image: string
+  headline: string
+  subtitle: string
+  hotspots: HeroHotspotDef[]
+}
+
+const HERO_SCENES: HeroSceneDef[] = [
+  {
+    id: 'living',
+    labelEn: 'Living & Leather',
+    labelAm: 'ቆዳና ቤት',
+    labelOm: 'Gogaa fi Mana',
+    image: '/images/hero-living-marketplace.jpg',
+    headline: 'Goods with a story, crafted for modern life',
+    subtitle:
+      'Discover curated everyday essentials, handcrafted leather, ceramics, fashion, and tech from trusted local and international sellers.',
+    hotspots: [
+      {
+        id: 'living-bag',
+        x: 76,
+        y: 60,
+        hint: /leather|bag|backpack|messenger|wallet/i,
+        fallbackTitle: 'Handcrafted Leather Bag',
+        fallbackDesc: 'Full-grain unbranded leather crafted for daily work and travel.',
+        fallbackPrice: 4800,
+        fallbackImage: '/images/ethiopian-leather-bag.jpg',
+      },
+      {
+        id: 'living-ceramic',
+        x: 61,
+        y: 62,
+        hint: /craft|clay|pot|mesob|bowl|ceramic|decor/i,
+        fallbackTitle: 'Artisan Ceramic Vessels',
+        fallbackDesc: 'Warm matte stoneware pieces shaped in small studio batches.',
+        fallbackPrice: 2200,
+        fallbackImage: '/images/editorial-ceramics.jpg',
+      },
+      {
+        id: 'living-basket',
+        x: 45,
+        y: 71,
+        hint: /basket|decor|cushion|blanket|textile|cloth/i,
+        fallbackTitle: 'Woven Living Basket',
+        fallbackDesc: 'Natural fiber basket woven for effortless home organization.',
+        fallbackPrice: 1450,
+        fallbackImage: '/images/hero-decor-studio.jpg',
+      },
+    ],
+  },
+  {
+    id: 'coffee',
+    labelEn: 'Coffee & Dining',
+    labelAm: 'ቡናና ዕቃ',
+    labelOm: 'Buna fi Meeshaa',
+    image: '/images/hero-coffee-ritual.jpg',
+    headline: 'Slow rituals, delivered to your doorstep',
+    subtitle:
+      'Single-origin roasted beans, sculpted ceramic tableware, and pantry staples sourced straight from independent producers.',
+    hotspots: [
+      {
+        id: 'coffee-server',
+        x: 66,
+        y: 49,
+        hint: /jebena|coffee|pot|ceramic/i,
+        fallbackTitle: 'Minimalist Coffee Server',
+        fallbackDesc: 'Sculptural matte-black pour-over vessel for rich aromatic brewing.',
+        fallbackPrice: 1850,
+        fallbackImage: '/images/ethiopian-coffee.jpg',
+      },
+      {
+        id: 'coffee-cups',
+        x: 54,
+        y: 66,
+        hint: /cup|mug|tableware|craft|kitchen/i,
+        fallbackTitle: 'Speckled Ceramic Cups',
+        fallbackDesc: 'Set of handmade glazed cups sized for espresso and macchiato.',
+        fallbackPrice: 950,
+        fallbackImage: '/images/editorial-ceramics.jpg',
+      },
+      {
+        id: 'coffee-beans',
+        x: 78,
+        y: 72,
+        hint: /bean|roast|yirgacheffe|sidamo|jimma|coffee/i,
+        fallbackTitle: 'Single-Origin Coffee Beans',
+        fallbackDesc: 'Small-batch medium roast with bright floral and cocoa notes.',
+        fallbackPrice: 649,
+        fallbackImage: '/images/ethiopian-coffee.jpg',
+      },
+    ],
+  },
+  {
+    id: 'decor',
+    labelEn: 'Home & Decor',
+    labelAm: 'የቤት ማስዋቢያ',
+    labelOm: 'Miidhagina Manaa',
+    image: '/images/hero-decor-studio.jpg',
+    headline: 'Spaces shaped by thoughtful design',
+    subtitle:
+      'Blend contemporary comfort with authentic textures — lighting, cushions, art, and everyday goods chosen to last.',
+    hotspots: [
+      {
+        id: 'decor-stool',
+        x: 49,
+        y: 74,
+        hint: /leather|chair|stool|furniture|cushion/i,
+        fallbackTitle: 'Cognac Leather Accent',
+        fallbackDesc: 'Supple stitched leather finish designed to age gracefully.',
+        fallbackPrice: 5400,
+        fallbackImage: '/images/ethiopian-leather-bag.jpg',
+      },
+      {
+        id: 'decor-art',
+        x: 69,
+        y: 44,
+        hint: /art|painting|lamp|light|decor/i,
+        fallbackTitle: 'Curated Studio Accent',
+        fallbackDesc: 'Warm metallic tones that soften modern living rooms.',
+        fallbackPrice: 3200,
+        fallbackImage: '/images/editorial-ceramics.jpg',
+      },
+      {
+        id: 'decor-cushion',
+        x: 82,
+        y: 66,
+        hint: /cushion|fabric|textile|dress|cloth/i,
+        fallbackTitle: 'Handwoven Home Textile',
+        fallbackDesc: 'Breathable woven cotton crafted in timeless neutral hues.',
+        fallbackPrice: 2800,
+        fallbackImage: '/images/hero-living-marketplace.jpg',
+      },
+    ],
+  },
+]
+
+interface MakerProfile {
+  id: string
+  name: string
+  role: string
+  quote: string
+  image: string
+  query: string
+}
+
+const MAKER_PROFILES: MakerProfile[] = [
+  {
+    id: 'maker-1',
+    name: 'Daniel Bekele',
+    role: 'Leather Craftsman & Seller Partner',
+    quote:
+      'Every piece begins with durable, responsibly sourced materials and honest hand-stitching built to outlast trends.',
+    image: '/images/maker-1.jpg',
+    query: 'Leather',
+  },
+  {
+    id: 'maker-2',
+    name: 'Hannah Lindholm',
+    role: 'Marketplace Curator & Quality Lead',
+    quote:
+      'We vet sellers globally so shoppers discover everyday essentials and signature objects with consistent quality.',
+    image: '/images/maker-2.jpg',
+    query: '',
+  },
+  {
+    id: 'maker-3',
+    name: 'Selam Tadesse',
+    role: 'Ceramic Artist & Home Stylist',
+    quote:
+      'Warm form meets modern function — each small-batch release connects studio makers straight to homes worldwide.',
+    image: '/images/maker-3.jpg',
+    query: 'Handicrafts',
+  },
+]
+
+interface SpotlightStyle {
+  id: string
+  label: string
+  image: string
+  hint: RegExp
+  leadTime: string
+}
+
+const SPOTLIGHT_STYLES: SpotlightStyle[] = [
+  {
+    id: 'living',
+    label: 'LIVING',
+    image: '/images/hero-living-marketplace.jpg',
+    hint: /leather|bag|backpack|messenger/i,
+    leadTime: '2–4 DAYS',
+  },
+  {
+    id: 'coffee',
+    label: 'COFFEE',
+    image: '/images/hero-coffee-ritual.jpg',
+    hint: /coffee|bean|yirgacheffe|sidamo|jimma/i,
+    leadTime: '1–3 DAYS',
+  },
+  {
+    id: 'decor',
+    label: 'INTERIOR',
+    image: '/images/hero-decor-studio.jpg',
+    hint: /decor|cushion|art|furniture/i,
+    leadTime: '3–5 DAYS',
+  },
+  {
+    id: 'minimal',
+    label: 'CERAMICS',
+    image: '/images/editorial-ceramics.jpg',
+    hint: /craft|mesob|clay|pot|basket/i,
+    leadTime: '2–4 DAYS',
+  },
+]
+
+const FINISH_SWATCHES = [
+  { id: 'natural', label: 'NATURAL', color: '#E9E2D8', filter: 'none' },
+  { id: 'sand', label: 'WARM SAND', color: '#C99B6B', filter: 'sepia(0.14) saturate(1.08)' },
+  { id: 'walnut', label: 'WALNUT', color: '#7D5338', filter: 'contrast(1.06) brightness(0.95) saturate(1.04)' },
+  { id: 'espresso', label: 'ESPRESSO', color: '#2F251F', filter: 'contrast(1.1) brightness(0.86) saturate(0.92)' },
+]
+
+const FAQ_ITEMS = [
+  {
+    q: 'How long does delivery take for local and international orders?',
+    a: 'In-city express orders typically arrive within 1–3 business days. Regional and cross-border shipments generally take 3–7 business days depending on seller location and courier selection.',
+  },
+  {
+    q: 'What payment methods are accepted on MudayHub?',
+    a: 'Checkout supports Telebirr, CBE Birr, cash on delivery (where eligible), and international multi-currency display across ETB, USD, EUR, GBP, and KES.',
+  },
+  {
+    q: 'Are sellers on MudayHub verified before listing products?',
+    a: 'Yes. Every vendor profile goes through manual verification for identity, catalog accuracy, and fulfillment readiness before appearing across the public marketplace.',
+  },
+  {
+    q: 'Can I return or exchange an item if it arrives damaged?',
+    a: 'MudayHub Purchase Protection covers items that arrive damaged or do not match the listing description. Reach out via our Help Center within 7 days of delivery for resolution.',
+  },
+  {
+    q: 'How do independent sellers and brands join MudayHub?',
+    a: 'Visit the Become a Vendor page to submit your shop details, upload your catalog across any product category, and start reaching both local and international buyers with zero setup fees.',
+  },
+]
+
+/** Lightweight scroll-reveal wrapper using IntersectionObserver. */
+function useScrollReveal() {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return { ref, visible }
+}
+
+function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  const { ref, visible } = useScrollReveal()
+  return (
+    <div ref={ref} className={`ns-reveal ${visible ? 'ns-reveal--visible' : ''} ${className}`}>
+      {children}
+    </div>
+  )
+}
+
 export default function Home() {
-  const { user } = useAuth()
   const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
+  const { addToCart } = useCart()
+  const { showToast } = useToast()
   const navigate = useNavigate()
 
   const [products, setProducts] = useState<Product[]>(() => {
@@ -59,9 +355,26 @@ export default function Home() {
     }
   })
   const [error, setError] = useState<string | null>(null)
-  const [preferredCategoryIds, setPreferredCategoryIds] = useState<string[]>([])
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false)
-  const [activeCategoryTab, setActiveCategoryTab] = useState<string>('all')
+
+  // Hero state
+  const [heroSceneIdx, setHeroSceneIdx] = useState(0)
+  const [activeHotspotIdx, setActiveHotspotIdx] = useState(0)
+  const [heroPaused, setHeroPaused] = useState(false)
+
+  // Category showcase state ("all" shows visually diverse picks across categories first)
+  const [activeCategoryId, setActiveCategoryId] = useState<string>('all')
+
+  // Spotlight configurator state
+  const [spotlightStyleIdx, setSpotlightStyleIdx] = useState(0)
+  const [activeSwatchId, setActiveSwatchId] = useState(FINISH_SWATCHES[0].id)
+  const [openConfigAccordion, setOpenConfigAccordion] = useState<string>('description')
+  const [addingSpotlight, setAddingSpotlight] = useState(false)
+  const [spotlightAdded, setSpotlightAdded] = useState(false)
+
+  // FAQ accordion state
+  const [openFaqIdx, setOpenFaqIdx] = useState<number>(1)
+
+  // Mobile search
   const [mobileSearch, setMobileSearch] = useState('')
 
   const handleMobileSearch = (e: React.FormEvent) => {
@@ -71,30 +384,18 @@ export default function Home() {
     }
   }
 
-  const productIds = useMemo(() => products.map(p => p.id), [products])
-  const { ratings } = useProductRatings(productIds)
-  const getRating = useCallback((id: string) => ratings?.get(id), [ratings])
-
   const fetchData = useCallback(async () => {
     setError(null)
-    if (products.length === 0) {
-      setLoading(true)
-    }
+    if (products.length === 0) setLoading(true)
     try {
-      const productsPromise = supabase
-        .from('products')
-        .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)')
-        .gt('stock', 0)
-        .order('created_at', { ascending: false })
-        .limit(80)
-
-      const categoriesPromise = supabase
-        .from('categories')
-        .select('*')
-
       const [productsRes, categoriesRes] = await Promise.all([
-        productsPromise,
-        categoriesPromise,
+        supabase
+          .from('products')
+          .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)')
+          .gt('stock', 0)
+          .order('created_at', { ascending: false })
+          .limit(80),
+        supabase.from('categories').select('*'),
       ])
 
       if (productsRes.error) throw new Error(productsRes.error.message)
@@ -102,16 +403,15 @@ export default function Home() {
 
       if (productsRes.data) {
         setProducts(productsRes.data)
-        try { sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(productsRes.data)) } catch {}
-      } else {
-        setProducts([])
+        try {
+          sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(productsRes.data))
+        } catch {}
       }
-
       if (categoriesRes.data) {
         setCategories(categoriesRes.data)
-        try { sessionStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(categoriesRes.data)) } catch {}
-      } else {
-        setCategories([])
+        try {
+          sessionStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(categoriesRes.data))
+        } catch {}
       }
     } catch (err) {
       console.error('Home fetch error:', err)
@@ -125,32 +425,27 @@ export default function Home() {
     fetchData()
   }, [fetchData])
 
+  // Gentle auto-advance on hero scene when idle
   useEffect(() => {
-    const fetchPreferences = async () => {
-      if (!user) {
-        setPreferencesLoaded(true)
-        return
-      }
-      const { data } = await supabase
-        .from('profiles')
-        .select('preferences')
-        .eq('id', user.id)
-        .single()
-
-      if (data?.preferences?.favorite_categories && Array.isArray(data.preferences.favorite_categories)) {
-        setPreferredCategoryIds(data.preferences.favorite_categories)
-      }
-      setPreferencesLoaded(true)
-    }
-    fetchPreferences()
-  }, [user])
+    if (heroPaused) return
+    const timer = window.setInterval(() => {
+      setHeroSceneIdx(prev => (prev + 1) % HERO_SCENES.length)
+      setActiveHotspotIdx(0)
+    }, 7500)
+    return () => window.clearInterval(timer)
+  }, [heroPaused])
 
   const getProductsByCategory = useCallback(
     (categoryId: string) => products.filter(p => p.category_id === categoryId),
     [products]
   )
 
-  // Interleave products across categories so storefront grids stay visually diverse
+  const activeCategories = useMemo(() => {
+    return [...categories].sort(
+      (a, b) => getProductsByCategory(b.id).length - getProductsByCategory(a.id).length
+    )
+  }, [categories, getProductsByCategory])
+
   const diverseProducts = useMemo(() => {
     if (products.length === 0) return []
     const byCategory: Record<string, Product[]> = {}
@@ -159,324 +454,285 @@ export default function Home() {
       if (!byCategory[catId]) byCategory[catId] = []
       byCategory[catId].push(p)
     }
-    const catKeys = Object.keys(byCategory)
-    const result: Product[] = []
+    const keys = Object.keys(byCategory)
+    const out: Product[] = []
     let round = 0
-    while (result.length < products.length && round < 20) {
+    while (out.length < products.length && round < 20) {
       let added = false
-      for (const k of catKeys) {
+      for (const k of keys) {
         if (round < byCategory[k].length) {
-          result.push(byCategory[k][round])
+          out.push(byCategory[k][round])
           added = true
         }
       }
       if (!added) break
       round++
     }
-    return result
+    return out
   }, [products])
 
-  const activeCategories = useMemo(() => {
-    return [...categories].sort((a, b) => {
-      const aCount = getProductsByCategory(a.id).length
-      const bCount = getProductsByCategory(b.id).length
-      return bCount - aCount
-    })
-  }, [categories, getProductsByCategory])
+  const getThumb = useCallback((p: Product) => {
+    const hint = `${p.category?.name || ''} ${p.name}`
+    return resolveMarketplaceImageUrl(p.image_url, hint) || getFallbackForHint(hint)
+  }, [])
 
-  // Discounted items for hero promo tile & deals section
-  const discountedProducts = useMemo(() => {
-    const withDiscount = diverseProducts.filter(
-      p => p.compare_at_price && p.compare_at_price > p.price
-    )
-    return withDiscount
-  }, [diverseProducts])
+  const findProductByHint = useCallback(
+    (hint: RegExp): Product | null => {
+      return (
+        diverseProducts.find(p => hint.test(`${p.category?.name || ''} ${p.name}`)) ||
+        null
+      )
+    },
+    [diverseProducts]
+  )
 
-  const spotlightDeal = discountedProducts[0] || diverseProducts[0] || null
-  const spotlightPick = useMemo(() => {
-    if (!spotlightDeal) return diverseProducts[1] || null
-    return (
-      diverseProducts.find(
-        p => p.id !== spotlightDeal.id && p.category_id !== spotlightDeal.category_id
-      ) ||
-      diverseProducts.find(p => p.id !== spotlightDeal.id) ||
-      null
-    )
-  }, [diverseProducts, spotlightDeal])
+  // Current Hero Scene + Active Hotspot product resolution
+  const activeHeroScene = HERO_SCENES[heroSceneIdx]
+  const activeHotspotDef = activeHeroScene.hotspots[activeHotspotIdx] || activeHeroScene.hotspots[0]
 
-  const recommendedProducts = useMemo(() => {
-    if (preferencesLoaded && preferredCategoryIds.length > 0) {
-      return products.filter(p => preferredCategoryIds.includes(p.category_id)).slice(0, 4)
-    }
-    return []
-  }, [preferencesLoaded, preferredCategoryIds, products])
+  const heroHotspotProduct = useMemo(() => {
+    return findProductByHint(activeHotspotDef.hint) || diverseProducts[activeHotspotIdx] || null
+  }, [activeHotspotDef, activeHotspotIdx, diverseProducts, findProductByHint])
 
-  const trendingGridProducts = useMemo(() => {
-    if (activeCategoryTab !== 'all') {
-      return getProductsByCategory(activeCategoryTab).slice(0, 8)
-    }
-    const recIds = new Set(recommendedProducts.map(p => p.id))
-    const pool = diverseProducts.filter(p => !recIds.has(p.id))
-    return (pool.length >= 4 ? pool : diverseProducts).slice(0, 8)
-  }, [activeCategoryTab, diverseProducts, getProductsByCategory, recommendedProducts])
-
-  const dealsRowProducts = useMemo(() => {
-    const spotlightId = spotlightDeal?.id
-    const source = discountedProducts.filter(p => p.id !== spotlightId)
-    const unique: Product[] = []
-    const seenImages = new Set<string>()
-    for (const p of source) {
-      const hint = `${p.category?.name || ''} ${p.name}`
-      const img = resolveMarketplaceImageUrl(p.image_url, hint) || getFallbackForHint(hint)
-      if (!seenImages.has(img)) {
-        seenImages.add(img)
-        unique.push(p)
+  const floatCardData = heroHotspotProduct
+    ? {
+        id: heroHotspotProduct.id,
+        title: heroHotspotProduct.name,
+        desc:
+          heroHotspotProduct.description ||
+          activeHotspotDef.fallbackDesc,
+        price: heroHotspotProduct.price,
+        comparePrice:
+          heroHotspotProduct.compare_at_price && heroHotspotProduct.compare_at_price > heroHotspotProduct.price
+            ? heroHotspotProduct.compare_at_price
+            : null,
+        image: getThumb(heroHotspotProduct),
+        href: `/product/${heroHotspotProduct.id}`,
       }
-      if (unique.length === 4) break
+    : {
+        id: null,
+        title: activeHotspotDef.fallbackTitle,
+        desc: activeHotspotDef.fallbackDesc,
+        price: activeHotspotDef.fallbackPrice,
+        comparePrice: null,
+        image: activeHotspotDef.fallbackImage,
+        href: '/products',
+      }
+
+  // Category showcase 5 products (diversify by image when "all" is selected)
+  const showcaseProducts = useMemo(() => {
+    if (activeCategoryId === 'all' || !activeCategoryId) {
+      const unique: Product[] = []
+      const seenImages = new Set<string>()
+      for (const p of diverseProducts) {
+        const img = getThumb(p)
+        if (!seenImages.has(img)) {
+          seenImages.add(img)
+          unique.push(p)
+        }
+        if (unique.length === 5) break
+      }
+      return unique.length >= 5 ? unique : diverseProducts.slice(0, 5)
     }
-    return unique
-  }, [discountedProducts, spotlightDeal])
+    const matched = getProductsByCategory(activeCategoryId)
+    if (matched.length >= 5) return matched.slice(0, 5)
+    const seen = new Set(matched.map(p => p.id))
+    return [...matched, ...diverseProducts.filter(p => !seen.has(p.id))].slice(0, 5)
+  }, [activeCategoryId, diverseProducts, getProductsByCategory, getThumb])
 
-  const getProductThumb = (product: Product) => {
-    const hint = `${product.category?.name || ''} ${product.name}`
-    return resolveMarketplaceImageUrl(product.image_url, hint) || getFallbackForHint(hint)
+  // Interactive Spotlight Product
+  const activeSpotlightStyle = SPOTLIGHT_STYLES[spotlightStyleIdx]
+  const activeSwatch = FINISH_SWATCHES.find(s => s.id === activeSwatchId) || FINISH_SWATCHES[0]
+  const spotlightProduct = useMemo(() => {
+    return findProductByHint(activeSpotlightStyle.hint) || diverseProducts[0] || null
+  }, [activeSpotlightStyle, diverseProducts, findProductByHint])
+
+  const handleSpotlightAdd = async () => {
+    if (!spotlightProduct || addingSpotlight || spotlightProduct.stock <= 0) {
+      navigate('/products')
+      return
+    }
+    setAddingSpotlight(true)
+    const ok = await addToCart(spotlightProduct.id, 1)
+    setAddingSpotlight(false)
+    if (!ok) {
+      showToast('error', 'Could not add this product to your cart.')
+      return
+    }
+    setSpotlightAdded(true)
+    showToast('success', `${spotlightProduct.name} — ${t('addedToCart')}`)
+    window.setTimeout(() => setSpotlightAdded(false), 1800)
   }
 
-  const getDiscountPct = (product: Product) => {
-    if (!product.compare_at_price || product.compare_at_price <= product.price) return 0
-    return Math.max(1, Math.round((1 - product.price / product.compare_at_price) * 100))
+  const getDiscountPct = (p: Product) => {
+    if (!p.compare_at_price || p.compare_at_price <= p.price) return 0
+    return Math.max(1, Math.round((1 - p.price / p.compare_at_price) * 100))
   }
 
-  const heroEyebrow =
-    language === 'am'
-      ? 'ሙዳይ ሀብ • ዲጂታል ገበያ'
-      : language === 'om'
-      ? 'MudayHub • Gabaa Dijitaalaa'
-      : 'MudayHub Marketplace'
-
-  const sellerEyebrow =
-    language === 'am'
-      ? 'ለሻጮች'
-      : language === 'om'
-      ? 'Gurgurtootaaf'
-      : 'For Sellers'
-
-  const dealsTitle =
-    language === 'am'
-      ? 'ልዩ ቅናሾች'
-      : language === 'om'
-      ? 'Gatii Hir’ifame'
-      : 'Deals & Savings'
-
-  const dealsSubtitle =
-    language === 'am'
-      ? 'በተመረጡ ምርቶች ላይ ምርጥ ዋጋዎች'
-      : language === 'om'
-      ? 'Gatii addaa meeshaalee filatamoo irratti'
-      : 'Limited-time price drops from verified sellers'
-
-  const promoDealLabel =
-    language === 'am'
-      ? 'የዛሬው ቅናሽ'
-      : language === 'om'
-      ? 'Gatii Har’aa'
-      : "Today's Deal"
-
-  const promoPickLabel =
-    language === 'am'
-      ? 'ተወዳጅ ምርቶች'
-      : language === 'om'
-      ? 'Filatamoo'
-      : 'Best Sellers'
+  const localizedSceneLabel = (scene: HeroSceneDef) =>
+    language === 'am' ? scene.labelAm : language === 'om' ? scene.labelOm : scene.labelEn
 
   return (
-    <div className="ec-home">
+    <div className="ns-home">
       <SEO
-        title="MudayHub — Modern Multi-Category Marketplace | ሙዳይ ሀብ"
-        description="Shop everyday essentials, electronics, fashion, home goods, groceries, and handcrafted items from trusted local and international sellers on MudayHub."
+        title="MudayHub — Curated Modern Marketplace | ሙዳይ ሀብ"
+        description="Shop curated everyday goods, handcrafted leather, specialty coffee, home decor, fashion, and tech from verified local and global sellers."
         canonical="/"
       />
 
-      {/* Mobile Search Field */}
-      <div className="ec-mobile-search">
+      {/* Mobile Search Bar */}
+      <div className="ns-mobile-search">
         <div className="container">
-          <form onSubmit={handleMobileSearch} className="ec-mobile-search-form" role="search">
-            <Search size={17} className="ec-mobile-search-icon" aria-hidden="true" />
+          <form onSubmit={handleMobileSearch} className="ns-mobile-search-form" role="search">
+            <Search size={16} className="ns-mobile-search-icon" aria-hidden="true" />
             <input
               type="text"
               value={mobileSearch}
               onChange={e => setMobileSearch(e.target.value)}
               placeholder={t('searchProductsPlaceholder')}
               aria-label={t('searchProductsPlaceholder')}
-              className="ec-mobile-search-input"
+              className="ns-mobile-search-input"
             />
             {mobileSearch && (
               <button
                 type="button"
                 onClick={() => setMobileSearch('')}
-                className="ec-mobile-search-clear"
+                className="ns-mobile-search-clear"
                 aria-label="Clear search"
               >
-                <X size={15} />
+                <X size={14} />
               </button>
             )}
           </form>
         </div>
       </div>
 
-      {/* 1. Light-Canvas Modern E-Commerce Hero Grid */}
-      <section className="ec-hero-band" aria-label={t('heroTitle')}>
-        <div className="container">
-          <div className="ec-hero-grid">
-            {/* Main Storefront Hero Card */}
-            <div className="ec-hero-main">
-              <div className="ec-hero-copy">
-                <span className="ec-hero-badge">
-                  <Sparkles size={13} aria-hidden="true" />
-                  <span>{heroEyebrow}</span>
-                </span>
-
-                <h1 className="ec-hero-title">{t('heroTitle')}</h1>
-                <p className="ec-hero-subtitle">{t('heroSubtitle')}</p>
-
-                <div className="ec-hero-actions">
-                  <Link to="/products" className="btn-primary ec-btn-primary">
-                    <span>{t('startShopping')}</span>
-                    <ArrowRight size={17} />
-                  </Link>
-                  <Link to="/categories" className="ec-btn-outline">
-                    {t('categories')}
-                  </Link>
-                </div>
-
-                <div className="ec-hero-trust">
-                  <span className="ec-hero-trust-item">
-                    <Truck size={14} aria-hidden="true" />
-                    <span>{t('fastDelivery')}</span>
-                  </span>
-                  <span className="ec-hero-trust-item">
-                    <Zap size={14} aria-hidden="true" />
-                    <span>{t('localPaymentsBadge')}</span>
-                  </span>
-                  <span className="ec-hero-trust-item">
-                    <ShieldCheck size={14} aria-hidden="true" />
-                    <span>{t('directFromMakers')}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="ec-hero-media">
+      {/* 1. FULL-BLEED INTERACTIVE HOTSPOT HERO (00:00–00:02) */}
+      <section className="ns-hero-wrap" aria-label="Featured marketplace showcase">
+        <div className="container ns-hero-container">
+          <div
+            className="ns-hero-stage"
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+          >
+            {/* Cross-fading full-bleed editorial slides */}
+            {HERO_SCENES.map((scene, idx) => (
+              <div
+                key={scene.id}
+                className={`ns-hero-slide ${idx === heroSceneIdx ? 'ns-hero-slide--active' : ''}`}
+                aria-hidden={idx !== heroSceneIdx}
+              >
                 <img
-                  src="/mudayhub-street-hero.jpeg"
-                  alt="MudayHub delivery courier and shopper"
-                  className="ec-hero-img"
-                  width={1200}
-                  height={750}
+                  src={scene.image}
+                  alt={scene.headline}
+                  className="ns-hero-bg-img"
                 />
               </div>
+            ))}
+
+            <div className="ns-hero-scrim" aria-hidden="true" />
+
+            {/* Interactive Pulsing Hotspots */}
+            <div className="ns-hotspots-layer">
+              {activeHeroScene.hotspots.map((spot, idx) => {
+                const isSelected = idx === activeHotspotIdx
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    className={`ns-hotspot ${isSelected ? 'ns-hotspot--active' : ''}`}
+                    style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                    onClick={() => setActiveHotspotIdx(idx)}
+                    onMouseEnter={() => setActiveHotspotIdx(idx)}
+                    aria-label={`Highlight ${spot.fallbackTitle}`}
+                    aria-pressed={isSelected}
+                  >
+                    <span className="ns-hotspot-ring" />
+                    <span className="ns-hotspot-dot" />
+                  </button>
+                )
+              })}
             </div>
 
-            {/* Right Stacked Live Promo Cards */}
-            <div className="ec-hero-side">
-              {loading && !spotlightDeal ? (
-                <>
-                  <div className="ec-promo-card skeleton" />
-                  <div className="ec-promo-card skeleton" />
-                </>
-              ) : (
-                <>
-                  {spotlightDeal ? (
-                    <Link to={`/product/${spotlightDeal.id}`} className="ec-promo-card ec-promo-card--amber">
-                      <div className="ec-promo-copy">
-                        <span className="ec-promo-kicker">
-                          <Tag size={12} aria-hidden="true" />
-                          <span>
-                            {getDiscountPct(spotlightDeal) > 0
-                              ? t('offPercent', { percent: getDiscountPct(spotlightDeal) })
-                              : promoDealLabel}
-                          </span>
-                        </span>
-                        <h2 className="ec-promo-title">{spotlightDeal.name}</h2>
-                        <div className="ec-promo-price-row">
-                          <span className="ec-promo-price">{formatPrice(spotlightDeal.price)}</span>
-                          {spotlightDeal.compare_at_price && spotlightDeal.compare_at_price > spotlightDeal.price && (
-                            <span className="ec-promo-compare">
-                              {formatPrice(spotlightDeal.compare_at_price)}
-                            </span>
-                          )}
-                        </div>
-                        <span className="ec-promo-cta">
-                          {t('viewDeals')} <ArrowRight size={14} />
-                        </span>
-                      </div>
-                      <div className="ec-promo-thumb">
-                        <ImageWithFallback
-                          src={getProductThumb(spotlightDeal)}
-                          alt={spotlightDeal.name}
-                          className="ec-promo-img"
-                        />
-                      </div>
-                    </Link>
-                  ) : (
-                    <Link to="/products" className="ec-promo-card ec-promo-card--amber">
-                      <div className="ec-promo-copy">
-                        <span className="ec-promo-kicker">{promoDealLabel}</span>
-                        <h2 className="ec-promo-title">{t('viewDeals')}</h2>
-                        <span className="ec-promo-cta">
-                          {t('startShopping')} <ArrowRight size={14} />
-                        </span>
-                      </div>
-                      <div className="ec-promo-thumb">
-                        <img src="/images/ethiopian-coffee.jpg" alt="Featured goods" className="ec-promo-img" />
-                      </div>
-                    </Link>
-                  )}
+            {/* Bottom-Left Editorial Copy & Scene Switcher Pills */}
+            <div className="ns-hero-overlay">
+              <div className="ns-hero-copy">
+                <div className="ns-hero-pills" role="tablist" aria-label="Hero showcase categories">
+                  {HERO_SCENES.map((scene, idx) => (
+                    <button
+                      key={scene.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === heroSceneIdx}
+                      className={`ns-hero-pill ${idx === heroSceneIdx ? 'ns-hero-pill--active' : ''}`}
+                      onClick={() => {
+                        setHeroSceneIdx(idx)
+                        setActiveHotspotIdx(0)
+                      }}
+                    >
+                      {localizedSceneLabel(scene)}
+                    </button>
+                  ))}
+                </div>
 
-                  {spotlightPick ? (
-                    <Link to="/bestsellers" className="ec-promo-card ec-promo-card--neutral">
-                      <div className="ec-promo-copy">
-                        <span className="ec-promo-kicker ec-promo-kicker--neutral">{promoPickLabel}</span>
-                        <h2 className="ec-promo-title">{spotlightPick.name}</h2>
-                        <span className="ec-promo-sub">
-                          {spotlightPick.category?.name
-                            ? translateCategoryName(spotlightPick.category.name, language)
-                            : t('bestsellers')}
+                <h1 key={activeHeroScene.id} className="ns-hero-title ns-fade-up">
+                  {language === 'en' ? activeHeroScene.headline : t('heroTitle')}
+                </h1>
+
+                <p key={`sub-${activeHeroScene.id}`} className="ns-hero-subtitle ns-fade-up">
+                  {language === 'en' ? activeHeroScene.subtitle : t('heroSubtitle')}
+                </p>
+
+                <div className="ns-hero-actions">
+                  <Link to="/products" className="ns-pill-btn ns-pill-btn--light">
+                    <span>{t('startShopping')}</span>
+                    <ArrowRight size={15} />
+                  </Link>
+                  <Link to="/become-vendor" className="ns-hero-ghost-link">
+                    <Play size={13} fill="currentColor" aria-hidden="true" />
+                    <span>{t('sellOnMudayHub')}</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Floating Frosted-Glass Hotspot Product Card */}
+              <Link
+                key={`${activeHeroScene.id}-${activeHotspotIdx}`}
+                to={floatCardData.href}
+                className="ns-float-card ns-float-enter"
+              >
+                <div className="ns-float-media">
+                  <ImageWithFallback
+                    src={floatCardData.image}
+                    alt={floatCardData.title}
+                    className="ns-float-img"
+                  />
+                </div>
+                <div className="ns-float-body">
+                  <h2 className="ns-float-title">{floatCardData.title}</h2>
+                  <p className="ns-float-desc">{floatCardData.desc}</p>
+                  <div className="ns-float-footer">
+                    <div className="ns-float-price-wrap">
+                      <span className="ns-float-price">{formatPrice(floatCardData.price)}</span>
+                      {floatCardData.comparePrice && (
+                        <span className="ns-float-compare">
+                          {formatPrice(floatCardData.comparePrice)}
                         </span>
-                        <span className="ec-promo-cta">
-                          {t('bestsellers')} <ArrowRight size={14} />
-                        </span>
-                      </div>
-                      <div className="ec-promo-thumb">
-                        <ImageWithFallback
-                          src={getProductThumb(spotlightPick)}
-                          alt={spotlightPick.name}
-                          className="ec-promo-img"
-                        />
-                      </div>
-                    </Link>
-                  ) : (
-                    <Link to="/bundles" className="ec-promo-card ec-promo-card--neutral">
-                      <div className="ec-promo-copy">
-                        <span className="ec-promo-kicker ec-promo-kicker--neutral">{t('bundles')}</span>
-                        <h2 className="ec-promo-title">{t('bestsellers')}</h2>
-                        <span className="ec-promo-cta">
-                          {t('seeAll')} <ArrowRight size={14} />
-                        </span>
-                      </div>
-                      <div className="ec-promo-thumb">
-                        <img src="/images/ethiopian-leather-bag.jpg" alt="Popular marketplace items" className="ec-promo-img" />
-                      </div>
-                    </Link>
-                  )}
-                </>
-              )}
+                      )}
+                    </div>
+                    <span className="ns-float-arrow" aria-hidden="true">
+                      <ArrowRight size={15} />
+                    </span>
+                  </div>
+                </div>
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
       {error && (
-        <div className="container ec-error-wrap">
+        <div className="container" style={{ marginTop: '1rem' }}>
           <div className="error-banner">
             <RefreshCw size={18} />
             <span>{error}</span>
@@ -492,58 +748,82 @@ export default function Home() {
         </div>
       )}
 
-      {/* 2. Shop by Category Rail */}
-      <section className="ec-section ec-section--tight">
+      {/* 2. CATEGORY TABS WITH SUPERSCRIPT COUNTS + 5-CARD HOVER REVEAL SHOWCASE (00:03–00:05) */}
+      <section className="ns-section ns-section--catalog">
         <div className="container">
-          <div className="ec-section-head">
-            <div>
-              <h2 className="ec-section-title">{t('shopByCategory')}</h2>
-              <p className="ec-section-subtitle">{t('categorySubtitle')}</p>
+          <Reveal>
+            <div className="ns-catalog-head">
+              <div className="ns-cat-tabs" role="tablist" aria-label="Browse by category">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeCategoryId === 'all'}
+                  className={`ns-cat-tab ${activeCategoryId === 'all' ? 'ns-cat-tab--active' : ''}`}
+                  onClick={() => setActiveCategoryId('all')}
+                >
+                  <span>Featured</span>
+                  <sup className="ns-cat-sup">{products.length}</sup>
+                </button>
+                {activeCategories.slice(0, 5).map(cat => {
+                  const count = getProductsByCategory(cat.id).length
+                  const isActive = cat.id === activeCategoryId
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`ns-cat-tab ${isActive ? 'ns-cat-tab--active' : ''}`}
+                      onClick={() => setActiveCategoryId(cat.id)}
+                    >
+                      <span>{translateCategoryName(cat.name, language)}</span>
+                      <sup className="ns-cat-sup">{count}</sup>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <Link to="/products" className="ns-pill-btn ns-pill-btn--dark">
+                <span>{t('allProducts')}</span>
+              </Link>
             </div>
-            <Link to="/categories" className="ec-section-link">
-              <span>{t('viewAllCategories')}</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
+          </Reveal>
 
-          <div className="ec-cat-rail">
-            {loading && activeCategories.length === 0
-              ? [...Array(8)].map((_, idx) => (
-                  <div key={idx} className="ec-cat-tile ec-cat-tile--skeleton">
-                    <div className="ec-cat-img-wrap skeleton" />
-                    <div className="ec-cat-name-skel skeleton" />
-                  </div>
-                ))
-              : activeCategories.map(category => {
-                  const categoryProducts = getProductsByCategory(category.id)
-                  const previewProduct = categoryProducts[0]
-                  const rawImg = category.image_url || previewProduct?.image_url || ''
-                  const imgSrc =
-                    resolveMarketplaceImageUrl(rawImg, category.name) ||
-                    getFallbackForHint(category.name)
-
+          <div key={activeCategoryId || 'init'} className="ns-showcase-grid">
+            {loading && showcaseProducts.length === 0
+              ? [...Array(5)].map((_, i) => <div key={i} className="ns-showcase-card skeleton" />)
+              : showcaseProducts.map((product, idx) => {
+                  const discount = getDiscountPct(product)
                   return (
                     <Link
-                      key={category.id}
-                      to={getCategoryPath(category.name)}
-                      className="ec-cat-tile"
+                      key={product.id}
+                      to={`/product/${product.id}`}
+                      className="ns-showcase-card ns-stagger-item"
+                      style={{ animationDelay: `${idx * 55}ms` }}
                     >
-                      <div className="ec-cat-img-wrap">
+                      <span className="ns-showcase-badge">
+                        {discount > 0 ? `-${discount}%` : 'Curated'}
+                      </span>
+
+                      <div className="ns-showcase-media">
                         <ImageWithFallback
-                          src={imgSrc}
-                          alt={translateCategoryName(category.name, language)}
-                          className="ec-cat-img"
-                          width={240}
+                          src={getThumb(product)}
+                          alt={product.name}
+                          className="ns-showcase-img"
                         />
                       </div>
-                      <span className="ec-cat-name">
-                        {translateCategoryName(category.name, language)}
-                      </span>
-                      <span className="ec-cat-count">
-                        {categoryProducts.length > 0
-                          ? `${categoryProducts.length} items`
-                          : 'Explore'}
-                      </span>
+
+                      <div className="ns-showcase-info">
+                        <h3 className="ns-showcase-title">{product.name}</h3>
+                        <div className="ns-showcase-price-row">
+                          <span className="ns-showcase-price">{formatPrice(product.price)}</span>
+                          {product.compare_at_price != null && product.compare_at_price > product.price && (
+                            <span className="ns-showcase-compare">
+                              {formatPrice(product.compare_at_price)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </Link>
                   )
                 })}
@@ -551,207 +831,305 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. Recommended for You (Signed-in Preference Row) */}
-      {recommendedProducts.length > 0 && (
-        <section className="ec-section ec-section--muted">
-          <div className="container">
-            <div className="ec-section-head">
-              <div>
-                <h2 className="ec-section-title">{t('recommendedForYou')}</h2>
-                <p className="ec-section-subtitle">Picked based on your saved preferences</p>
-              </div>
-              <Link to="/products" className="ec-section-link">
-                <span>{t('seeAll')}</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-            <div className="ec-product-grid">
-              {recommendedProducts.map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  rating={getRating(product.id)}
-                />
+      {/* 3. MAKER & CURATOR PORTRAITS ROW (00:03–00:05) */}
+      <section className="ns-section ns-section--makers">
+        <div className="container">
+          <Reveal>
+            <div className="ns-makers-grid">
+              {MAKER_PROFILES.map(maker => (
+                <Link
+                  key={maker.id}
+                  to={maker.query ? getCategoryPath(maker.query) : '/products'}
+                  className="ns-maker-card"
+                >
+                  <div className="ns-maker-photo-wrap">
+                    <img
+                      src={maker.image}
+                      alt={maker.name}
+                      className="ns-maker-photo"
+                    />
+                    <div className="ns-maker-scrim" aria-hidden="true" />
+                    <p className="ns-maker-quote">{maker.quote}</p>
+                  </div>
+                  <div className="ns-maker-meta">
+                    <h3 className="ns-maker-name">{maker.name}</h3>
+                    <p className="ns-maker-role">{maker.role}</p>
+                  </div>
+                </Link>
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          </Reveal>
+        </div>
+      </section>
 
-      {/* 4. Trending Products with Interactive Category Filter Pills */}
-      <section className="ec-section ec-section--surface">
-        <div className="container">
-          <div className="ec-section-head ec-section-head--stack-sm">
-            <div>
-              <h2 className="ec-section-title">{t('trendingNow')}</h2>
-              <p className="ec-section-subtitle">{t('trendingSubtitle')}</p>
+      {/* 4. INTERACTIVE STUDIO SPOTLIGHT + FROSTED CONFIGURATOR CARD (00:06–00:14) */}
+      <section className="ns-spotlight-section" aria-label="Featured product spotlight">
+        <div className="ns-spotlight-stage">
+          {SPOTLIGHT_STYLES.map((style, idx) => (
+            <img
+              key={style.id}
+              src={style.image}
+              alt={style.label}
+              className={`ns-spotlight-bg ${idx === spotlightStyleIdx ? 'ns-spotlight-bg--active' : ''}`}
+              style={{
+                filter: idx === spotlightStyleIdx ? activeSwatch.filter : 'none',
+              }}
+            />
+          ))}
+          <div className="ns-spotlight-scrim" aria-hidden="true" />
+
+          <div className="container ns-spotlight-inner">
+            {/* Top Segmented Glass Control Bar */}
+            <div className="ns-segmented-wrap">
+              <div className="ns-segmented" role="tablist" aria-label="Select studio scene">
+                {SPOTLIGHT_STYLES.map((style, idx) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === spotlightStyleIdx}
+                    className={`ns-seg-btn ${idx === spotlightStyleIdx ? 'ns-seg-btn--active' : ''}`}
+                    onClick={() => setSpotlightStyleIdx(idx)}
+                  >
+                    {style.label}
+                  </button>
+                ))}
+              </div>
+              <Link to="/categories" className="ns-pill-btn ns-pill-btn--amber">
+                <Sparkles size={13} aria-hidden="true" />
+                <span>EXPLORE ALL</span>
+              </Link>
             </div>
-            <Link to="/products" className="ec-section-link">
-              <span>{t('seeAll')}</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
 
-          {activeCategories.length > 0 && (
-            <div className="ec-filter-tabs" role="tablist" aria-label="Filter products by category">
+            {/* Right Floating Frosted-Glass Configurator Card */}
+            <div className="ns-config-card">
+              <div className="ns-config-top">
+                <div className="ns-config-price-row">
+                  <span className="ns-config-price">
+                    {formatPrice(spotlightProduct?.price ?? 4800)}
+                  </span>
+                  {spotlightProduct?.compare_at_price != null &&
+                    spotlightProduct.compare_at_price > spotlightProduct.price && (
+                      <span className="ns-config-compare">
+                        {formatPrice(spotlightProduct.compare_at_price)}
+                      </span>
+                    )}
+                </div>
+                <span className="ns-config-lead">{activeSpotlightStyle.leadTime}</span>
+              </div>
+
+              <h2 className="ns-config-title">
+                {spotlightProduct?.name || 'Handcrafted Marketplace Essential'}
+              </h2>
+              <p className="ns-config-desc">
+                {spotlightProduct?.description ||
+                  'Carefully selected goods balancing timeless design, durable materials, and reliable doorstep delivery.'}
+              </p>
+
+              {/* Interactive Tone / Finish Swatches */}
+              <div className="ns-swatch-row">
+                <span className="ns-swatch-heading">Studio tone</span>
+                <div className="ns-swatch-controls">
+                  <span className="ns-swatch-label">{activeSwatch.label}</span>
+                  <div className="ns-swatches" role="radiogroup" aria-label="Select studio finish tone">
+                    {FINISH_SWATCHES.map(swatch => (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={swatch.id === activeSwatchId}
+                        aria-label={swatch.label}
+                        className={`ns-swatch ${swatch.id === activeSwatchId ? 'ns-swatch--active' : ''}`}
+                        style={{ backgroundColor: swatch.color }}
+                        onClick={() => setActiveSwatchId(swatch.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeCategoryTab === 'all'}
-                className={`ec-filter-tab ${activeCategoryTab === 'all' ? 'ec-filter-tab--active' : ''}`}
-                onClick={() => setActiveCategoryTab('all')}
+                className="ns-config-add-btn"
+                onClick={handleSpotlightAdd}
+                disabled={addingSpotlight}
               >
-                {t('allProducts')}
+                {spotlightAdded ? <Check size={16} /> : <ShoppingBag size={16} />}
+                <span>
+                  {spotlightAdded
+                    ? t('added')
+                    : spotlightProduct
+                    ? 'ADD TO BAG'
+                    : t('startShopping')}
+                </span>
               </button>
-              {activeCategories.slice(0, 6).map(cat => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategoryTab === cat.id}
-                  className={`ec-filter-tab ${activeCategoryTab === cat.id ? 'ec-filter-tab--active' : ''}`}
-                  onClick={() => setActiveCategoryTab(cat.id)}
-                >
-                  {translateCategoryName(cat.name, language)}
-                </button>
-              ))}
-            </div>
-          )}
 
-          <div className="ec-product-grid">
-            {loading && products.length === 0 ? (
-              [...Array(8)].map((_, idx) => <div key={idx} className="product-card ec-product-skel skeleton" />)
-            ) : trendingGridProducts.length > 0 ? (
-              trendingGridProducts.map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  rating={getRating(product.id)}
-                />
-              ))
-            ) : (
-              <div className="ec-empty-state">
-                <p>No in-stock products found in this category right now.</p>
-                <button
-                  type="button"
-                  className="ec-btn-outline"
-                  onClick={() => setActiveCategoryTab('all')}
-                >
-                  {t('allProducts')}
-                </button>
+              {/* 3 Mini Trust Chips */}
+              <div className="ns-config-chips">
+                <div className="ns-config-chip">
+                  <Truck size={17} />
+                  <span>Fast Delivery</span>
+                </div>
+                <div className="ns-config-chip">
+                  <ShieldCheck size={17} />
+                  <span>Verified Seller</span>
+                </div>
+                <div className="ns-config-chip">
+                  <RotateCcw size={17} />
+                  <span>Easy Returns</span>
+                </div>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* 5. Deals & Savings Band (only rendered when live discounts exist) */}
-      {dealsRowProducts.length > 0 && (
-        <section className="ec-section ec-section--deals">
-          <div className="container">
-            <div className="ec-section-head">
-              <div>
-                <h2 className="ec-section-title">{dealsTitle}</h2>
-                <p className="ec-section-subtitle">{dealsSubtitle}</p>
-              </div>
-              <Link to="/bestsellers" className="ec-section-link">
-                <span>{t('viewDeals')}</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-            <div className="ec-product-grid">
-              {dealsRowProducts.map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  rating={getRating(product.id)}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+              {/* Amber Check Bullets */}
+              <ul className="ns-config-bullets">
+                <li>
+                  <span className="ns-check-dot"><Check size={11} /></span>
+                  <span>Quality-checked by independent sellers</span>
+                </li>
+                <li>
+                  <span className="ns-check-dot"><Check size={11} /></span>
+                  <span>Multi-currency pricing & local payments</span>
+                </li>
+                <li>
+                  <span className="ns-check-dot"><Check size={11} /></span>
+                  <span>Tracked local and international shipping</span>
+                </li>
+                <li>
+                  <span className="ns-check-dot"><Check size={11} /></span>
+                  <span>Direct seller support in EN, አማ & OM</span>
+                </li>
+              </ul>
 
-      {/* 6. Clean Inline Value Strip */}
-      <section className="ec-trust-band" aria-label={t('whyShopWithUs')}>
-        <div className="container">
-          <div className="ec-trust-grid">
-            <div className="ec-trust-item">
-              <div className="ec-trust-icon">
-                <Truck size={20} />
-              </div>
-              <div>
-                <h3>{t('nationDelivery')}</h3>
-                <p>{t('nationDeliveryDesc')}</p>
-              </div>
-            </div>
-            <div className="ec-trust-item">
-              <div className="ec-trust-icon">
-                <Shield size={20} />
-              </div>
-              <div>
-                <h3>{t('verifiedVendors')}</h3>
-                <p>{t('verifiedVendorsDesc')}</p>
-              </div>
-            </div>
-            <div className="ec-trust-item">
-              <div className="ec-trust-icon">
-                <HeadphonesIcon size={20} />
-              </div>
-              <div>
-                <h3>{t('localSupport')}</h3>
-                <p>{t('localSupportDesc')}</p>
-              </div>
-            </div>
-            <div className="ec-trust-item">
-              <div className="ec-trust-icon">
-                <Star size={20} />
-              </div>
-              <div>
-                <h3>{t('bestPrices')}</h3>
-                <p>{t('bestPricesDesc')}</p>
+              {/* Smooth Accordions */}
+              <div className="ns-config-accordions">
+                {[
+                  {
+                    id: 'description',
+                    title: 'Description',
+                    body:
+                      spotlightProduct?.description ||
+                      'Curated across everyday essentials, artisan goods, fashion, tech, and home decor.',
+                  },
+                  {
+                    id: 'shipping',
+                    title: 'Delivery & returns',
+                    body: 'Ships within 24–48 hours with tracked courier options and 7-day purchase protection.',
+                  },
+                  {
+                    id: 'seller',
+                    title: 'Seller details',
+                    body: spotlightProduct?.vendor?.shop_name
+                      ? `Fulfilled by ${spotlightProduct.vendor.shop_name} — a verified MudayHub partner.`
+                      : 'Fulfilled by a verified MudayHub marketplace vendor.',
+                  },
+                ].map(item => {
+                  const isOpen = openConfigAccordion === item.id
+                  return (
+                    <div key={item.id} className="ns-mini-acc">
+                      <button
+                        type="button"
+                        className="ns-mini-acc-trigger"
+                        onClick={() => setOpenConfigAccordion(isOpen ? '' : item.id)}
+                        aria-expanded={isOpen}
+                      >
+                        <span>{item.title}</span>
+                        <ArrowDown
+                          size={14}
+                          className={`ns-acc-arrow ${isOpen ? 'ns-acc-arrow--open' : ''}`}
+                        />
+                      </button>
+                      <div className={`ns-acc-panel ${isOpen ? 'ns-acc-panel--open' : ''}`}>
+                        <div className="ns-acc-panel-inner">
+                          <p>{item.body}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 7. Light-Warm Split Seller Banner */}
-      <section className="ec-section ec-section--seller">
+      {/* 5. EDITORIAL STORY & DUAL STAGGERED GALLERY (00:15–00:16) */}
+      <section className="ns-section ns-section--story">
         <div className="container">
-          <div className="ec-seller-card">
-            <div className="ec-seller-copy">
-              <span className="ec-hero-badge">{sellerEyebrow}</span>
-              <h2 className="ec-seller-title">{t('readyToGrowBusiness')}</h2>
-              <p className="ec-seller-desc">{t('readySubtitle')}</p>
-              <div className="ec-hero-actions">
-                <Link to="/become-vendor" className="btn-primary ec-btn-primary">
-                  <span>{t('becomeVendorBtn')}</span>
-                  <ArrowRight size={17} />
-                </Link>
-                <Link to="/about" className="ec-btn-outline">
-                  Learn more
-                </Link>
-              </div>
-            </div>
+          <Reveal>
+            <p className="ns-eyebrow">Our Marketplace</p>
+            <p className="ns-story-lead">
+              MudayHub connects everyday shoppers with trusted makers and brands — from daily
+              essentials and specialty food to fashion, electronics, and handcrafted objects.
+              Designed for warmth, transparency, and effortless delivery locally and worldwide.
+            </p>
+          </Reveal>
 
-            <div className="ec-seller-visual">
-              <div className="ec-seller-img-card">
+          <Reveal>
+            <div className="ns-story-gallery">
+              <div className="ns-story-photo-card">
                 <img
-                  src="/images/ethiopian-coffee.jpg"
-                  alt="Specialty goods sold on MudayHub"
-                  className="ec-seller-img"
+                  src="/mudayhub-street-hero.jpeg"
+                  alt="MudayHub doorstep delivery service"
+                  className="ns-story-img"
                 />
               </div>
-              <div className="ec-seller-img-card ec-seller-img-card--offset">
+              <div className="ns-story-photo-card ns-story-photo-card--alt">
                 <img
-                  src="/images/ethiopian-leather-bag.jpg"
-                  alt="Handcrafted leather bag on MudayHub"
-                  className="ec-seller-img"
+                  src="/images/editorial-ceramics.jpg"
+                  alt="Minimalist ceramic goods curated on MudayHub"
+                  className="ns-story-img"
                 />
               </div>
             </div>
-          </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 6. MINIMAL SPLIT FAQ ACCORDION (00:16–00:19) */}
+      <section className="ns-section ns-section--faq">
+        <div className="container">
+          <Reveal>
+            <div className="ns-faq-grid">
+              <div className="ns-faq-intro">
+                <p className="ns-eyebrow">FAQ</p>
+                <h2 className="ns-faq-title">
+                  From ordering and payments to shipping details, here’s a quick guide to help you
+                  get the most out of MudayHub.
+                </h2>
+                <Link to="/contact" className="ns-pill-btn ns-pill-btn--dark">
+                  <span>{t('helpCenter')}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
+
+              <div className="ns-faq-list">
+                {FAQ_ITEMS.map((item, idx) => {
+                  const isOpen = openFaqIdx === idx
+                  return (
+                    <div key={item.q} className="ns-faq-item">
+                      <button
+                        type="button"
+                        className="ns-faq-trigger"
+                        onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                        aria-expanded={isOpen}
+                      >
+                        <span>{item.q}</span>
+                        <ArrowDown
+                          size={18}
+                          className={`ns-acc-arrow ${isOpen ? 'ns-acc-arrow--open' : ''}`}
+                        />
+                      </button>
+                      <div className={`ns-acc-panel ${isOpen ? 'ns-acc-panel--open' : ''}`}>
+                        <div className="ns-acc-panel-inner">
+                          <p className="ns-faq-answer">{item.a}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
     </div>
