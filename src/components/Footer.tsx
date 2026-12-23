@@ -73,7 +73,7 @@ export default function Footer() {
               <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.2px', fontFamily: 'var(--font-display)' }}>
-                    <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: 'var(--footer-heading)' }}>Hub</span>
+                    <span style={{ color: 'var(--brand-amber, #D98A36)' }}>Muday</span><span style={{ color: 'var(--footer-heading)' }}>Hub</span>
                   </span>
                   <span style={{
                     fontSize: '0.66rem',
@@ -82,9 +82,9 @@ export default function Footer() {
                     letterSpacing: '0.08em',
                     padding: '0.15rem 0.5rem',
                     borderRadius: '100px',
-                    background: 'rgba(223, 138, 51, 0.18)',
-                    color: 'var(--brand-sand, #F1C58F)',
-                    border: '1px solid rgba(223, 138, 51, 0.45)',
+                    background: 'rgba(217, 138, 54, 0.16)',
+                    color: 'var(--brand-sand, #E8C59B)',
+                    border: '1px solid rgba(217, 138, 54, 0.36)',
                     lineHeight: 1.3
                   }}>
                     Marketplace

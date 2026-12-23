@@ -155,7 +155,7 @@ export default function Header() {
             <div className="brand-logo-wordmark">
               <div className="brand-logo-row">
                 <span className="brand-logo-title">
-                  <span style={{ color: 'var(--brand-amber, #DF8A33)' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
+                  <span style={{ color: 'var(--brand-primary, #B8562F)' }}>Muday</span><span style={{ color: 'var(--brand-hub-color, var(--text-main))' }}>Hub</span>
                 </span>
                 <span className="marketplace-badge">Marketplace</span>
               </div>

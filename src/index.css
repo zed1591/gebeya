@@ -5,111 +5,107 @@
 
 /* --- 1. Design Tokens & CSS Variables --- */
 :root {
-  /* Core Palette (MudayHub Warm Editorial System) */
-  --bg-main: #F4EFE9;           /* Warm Alabaster Linen Canvas */
-  --bg-card: #FFFFFF;           /* Pure White for Elevated Containers */
-  --text-main: #1A1714;         /* Warm Obsidian Charcoal */
-  --text-primary: #1A1714;      /* Headings & Titles */
-  --text-secondary: #4D453E;    /* Refined Warm Body Text */
-  --text-muted: #766D63;        /* Muted Stone Meta & Labels */
-  --border-light: rgba(23, 20, 17, 0.1); /* Hairline Warm Border */
-  --border-focus: #DF8A33;      /* Warm Amber Active Highlights */
+  /* Core Palette (Unified MudayHub Brand: Terracotta Sienna + Honey + Espresso Obsidian) */
+  --bg-main: #F6F2EC;           /* Warm Alabaster Linen Canvas */
+  --bg-card: #FFFFFF;           /* Crisp Pure White Elevated Surface */
+  --text-main: #1A1714;         /* Warm Espresso Obsidian */
+  --text-primary: #1A1714;      /* Primary Headings & Titles */
+  --text-secondary: #4F473F;    /* Refined Warm Body Text */
+  --text-muted: #786F66;        /* Muted Stone Meta & Labels */
+  --border-light: rgba(26, 23, 20, 0.1); /* Hairline Warm Border */
+  --border-focus: #B8562F;      /* Signature Terracotta Focus */
 
-  /* Extracted MudayHub Logo Color Palette */
-  /* 1. Primary Accent (Light): Warm Amber / Golden Honey */
-  --brand-amber: #DF8A33;           /* Used on right side of icon & "Muday" text */
-  --brand-amber-hover: #BD5D38;     /* Terracotta on hover */
-  --brand-amber-light: #FDFBF9;     /* Ultra-light Warm Tint */
-  --brand-amber-50: #fef7ee;
-  --brand-amber-100: #F1C58F;
-  --brand-amber-200: #fbdcae;
-  --brand-amber-500: #DF8A33;
-  --brand-amber-600: #BD5D38;
-  --brand-amber-700: #a54f2e;
+  /* Unified MudayHub Logo-Anchored Brand Palette */
+  /* 1. Signature Brand Accent: Terracotta Sienna (deep, WCAG-AA readable) */
+  --brand-terracotta: #B8562F;
+  --brand-terracotta-hover: #944122;
+  --brand-terracotta-50: #FBF1EA;
 
-  /* 2. Secondary Accent (Deep): Terracotta / Rust Ochre */
-  --brand-terracotta: #BD5D38;      /* Used on left/lower curves of basket */
-  --brand-terracotta-hover: #a54f2e;
-  --brand-terracotta-50: #fcf1ec;
+  /* 2. Warm Highlight Partner: Burnished Honey (for logo, hotspots, dark mode) */
+  --brand-amber: #D98A36;
+  --brand-amber-hover: #B8562F;
+  --brand-amber-light: #FCF7F2;
+  --brand-amber-50: #FBF1EA;
+  --brand-amber-100: #F0C9A0;
+  --brand-amber-200: #E8B884;
+  --brand-amber-500: #D98A36;
+  --brand-amber-600: #B8562F;
+  --brand-amber-700: #944122;
 
-  /* 3. Subtle Tint / Highlight: Soft Peach / Sand */
-  --brand-sand: #F1C58F;            /* Signal waves & binary accents */
-  --brand-sand-light: #fdf5ec;
+  /* 3. Subtle Sand Highlight */
+  --brand-sand: #E8C59B;
+  --brand-sand-light: #FAF2E8;
 
-  /* 4. Base Neutral (Dark): Charcoal Slate */
-  --brand-charcoal: #272B30;        /* Used for "Hub" and "ሙዳይ ሀብ" */
-  --brand-charcoal-soft: #333A42;   /* Refined body text */
-  --brand-charcoal-header: #272B30;
-  --brand-hub-color: #272B30;
+  /* 4. Structural Anchor: Espresso Obsidian */
+  --brand-charcoal: #1A1714;
+  --brand-charcoal-soft: #4F473F;
+  --brand-charcoal-header: #1A1714;
+  --brand-hub-color: #1A1714;
 
-  /* 5. Background / Light Neutral */
+  /* 5. Warm Light Neutrals */
   --brand-white: #FFFFFF;
-  --brand-offwhite: #F8F9FA;
-  --brand-warm-surface: #FDFBF9;
+  --brand-offwhite: #F6F2EC;
+  --brand-warm-surface: #FAF7F3;
 
-  /* Semantic Brand Mappings */
-  --color-primary: #DF8A33;
-  --color-primary-hover: #BD5D38;
-  --color-primary-light: #FDFBF9;
-  --brand-primary: #DF8A33;
-  --brand-primary-600: #BD5D38;
-  --brand-primary-700: #a54f2e;
-  --brand-primary-50: #fef7ee;
-  --brand-primary-100: #F1C58F;
-  --brand-primary-200: #fbdcae;
-  --brand-primary-10: rgba(223, 138, 51, 0.08);
+  /* Semantic Brand Mappings (single source of truth) */
+  --color-primary: #1A1714;
+  --color-primary-hover: #B8562F;
+  --color-primary-light: #FBF1EA;
+  --brand-primary: #B8562F;
+  --brand-primary-600: #944122;
+  --brand-primary-700: #7A341A;
+  --brand-primary-50: #FBF1EA;
+  --brand-primary-100: #F0C9A0;
+  --brand-primary-200: #E8B884;
+  --brand-primary-10: rgba(184, 86, 47, 0.08);
 
-  --brand-accent: #BD5D38;
-  --brand-accent-dark: #a54f2e;
-  --brand-accent-light: #F1C58F;
-  --brand-accent-50: #fcf1ec;
+  --brand-accent: #B8562F;
+  --brand-accent-dark: #944122;
+  --brand-accent-light: #E8C59B;
+  --brand-accent-50: #FBF1EA;
 
-  --brand-secondary: #272B30;
-  --brand-secondary-hover: #333A42;
-  --brand-secondary-light: #F8F9FA;
+  --brand-secondary: #1A1714;
+  --brand-secondary-hover: #3B342E;
+  --brand-secondary-light: #F6F2EC;
 
-  --primary-100: #F1C58F;
-  --primary-500: #DF8A33;
-  --primary-700: #BD5D38;
-  --secondary-100: #FDFBF9;
-  --surface-secondary: #FAF8F5;
-  --surface-tertiary: #EAE4DC;
-  --gray-50: #f8fafc;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-  --gray-700: #334155;
-  --gray-900: #0f172a;
-  --error-50: #fef2f2;
-  --error-100: #fee2e2;
-  --error-500: #ef4444;
-  --error-600: #dc2626;
-  --success-100: #dcfce7;
-  --success-500: #10b981;
-  --success-600: #16a34a;
-  --success-700: #15803d;
-  --warning-500: #f59e0b;
-  --warning-600: #d97706;
-  --info-500: #0ea5e9;
-  --info-600: #0284c7;
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-2xl: 0 25px 50px rgba(0, 0, 0, 0.1);
+  --primary-100: #F0C9A0;
+  --primary-500: #B8562F;
+  --primary-700: #944122;
+  --secondary-100: #FAF7F3;
+  --surface-secondary: #FAF7F3;
+  --surface-tertiary: #EFE9E0;
+  /* Warm Stone Neutral Scale (zero cool blue-gray clashes) */
+  --gray-50: #FAF7F3;
+  --gray-100: #EFEAE3;
+  --gray-200: #E4DDD4;
+  --gray-300: #D2C9BE;
+  --gray-400: #ABA196;
+  --gray-500: #786F66;
+  --gray-600: #5C544C;
+  --gray-700: #3B342E;
+  --gray-900: #1A1714;
+  --error-50: #FDF2F0;
+  --error-100: #F9DDD8;
+  --error-500: #C2412D;
+  --error-600: #A33322;
+  --success-100: #E6F0EA;
+  --success-500: #2E6F52;
+  --success-600: #245A42;
+  --success-700: #1D4A36;
+  --warning-500: #D98A36;
+  --warning-600: #B8562F;
+  --info-500: #4A6478;
+  --info-600: #3B5263;
+  --shadow-xs: 0 1px 2px rgba(26, 23, 20, 0.05);
+  --shadow-2xl: 0 25px 50px rgba(26, 23, 20, 0.12);
   --transition-fast: all 0.2s ease;
   --font-display: Inter, system-ui, sans-serif;
   --radius-xl: 24px;
   
-  /* Cultural Accents */
-  --eth-green: #059669;
-  --eth-yellow: #f59e0b;
-  --eth-red: #dc2626;
-
-  /* Functional Alert Semantics */
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  /* Functional Status Semantics */
+  --color-success: #2E6F52;
+  --color-warning: #D98A36;
+  --color-danger: #C2412D;
 
   /* Layout & Animation Tokens */
   --radius-sm: 8px;
@@ -371,15 +367,15 @@ body {
 }
 
 .marketplace-badge {
-  font-size: 0.7rem;
-  font-weight: 800;
+  font-size: 0.65rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  padding: 0.16rem 0.52rem;
+  letter-spacing: 0.08em;
+  padding: 0.14rem 0.48rem;
   border-radius: 100px;
-  background: linear-gradient(135deg, rgba(223, 138, 51, 0.16), rgba(189, 93, 56, 0.22));
-  color: var(--brand-primary, #DF8A33);
-  border: 1px solid rgba(223, 138, 51, 0.35);
+  background: var(--brand-primary-50);
+  color: var(--brand-primary);
+  border: 1px solid rgba(184, 86, 47, 0.25);
   line-height: 1.3;
 }
 
@@ -442,17 +438,29 @@ body {
   height: 30px;
   border-radius: 50%;
   border: none;
-  background: var(--brand-primary);
-  color: #ffffff;
+  background: var(--text-main);
+  color: #FAF7F2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .header-search-submit:hover {
-  background: var(--brand-primary-600);
+  background: var(--brand-primary);
+  transform: scale(1.04);
+}
+
+[data-theme="dark"] .header-search-submit {
+  background: #FAF7F2;
+  color: #1A1714;
+}
+
+[data-theme="dark"] .header-search-submit:hover {
+  background: var(--brand-amber);
+  color: #1A1714;
 }
 
 .primary-nav-link {
@@ -472,8 +480,8 @@ body {
 }
 
 .primary-nav-link--active {
-  color: var(--brand-primary);
-  background: var(--brand-primary-50);
+  color: var(--text-main);
+  background: var(--surface-tertiary);
 }
 
 .header-actions {
@@ -535,22 +543,33 @@ body {
 
 .header-account-btn {
   height: 36px;
-  padding: 0 0.8rem;
-  border-radius: var(--radius-sm);
-  background: var(--brand-primary);
-  color: white;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #1A1714;
+  color: #FAF7F2;
   text-decoration: none;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  box-shadow: 0 2px 8px rgba(223, 138, 51, 0.25);
+  gap: 0.38rem;
   white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .header-account-btn:hover {
-  background: var(--brand-primary-600);
+  background: var(--brand-primary);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .header-account-btn {
+  background: #FAF7F2;
+  color: #1A1714;
+}
+
+[data-theme="dark"] .header-account-btn:hover {
+  background: var(--brand-amber);
+  color: #1A1714;
 }
 
 .header-admin-btn {
@@ -3711,7 +3730,7 @@ body {
 /* --- Ensure btn-primary has smooth hover --- */
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+  box-shadow: 0 8px 20px rgba(184, 86, 47, 0.26);
 }
 
 .btn-primary:active {
@@ -3745,24 +3764,28 @@ body {
    The inline script in index.html sets the initial value from the saved
    preference (falling back to the system preference) before first paint. */
 [data-theme="dark"] {
-  /* Warm Espresso & Sandstone Dark Canvas harmonized with Amber/Terracotta */
-  --bg-main: #12100E;
-  --bg-card: #1B1815;
-  --text-main: #F7F4F0;
+  /* Warm Espresso & Honey Dark Canvas — Unified MudayHub Brand */
+  --bg-main: #13110F;
+  --bg-card: #1C1916;
+  --text-main: #FAF7F2;
   --text-muted: #B6ADA5;
-  --text-primary: #FAF7F4;
+  --text-primary: #FAF7F2;
   --text-secondary: #DED6CE;
-  --border-light: #2E2823;
-  --border-focus: #DF8A33;
-  --surface-primary: #1B1815;
-  --surface-secondary: #161311;
-  --surface-tertiary: #24201C;
-  --brand-charcoal: #FAF7F4;
-  --brand-charcoal-header: #FAF7F4;
+  --border-light: rgba(255, 255, 255, 0.1);
+  --border-focus: #D98A36;
+  --surface-primary: #1C1916;
+  --surface-secondary: #171411;
+  --surface-tertiary: #26221E;
+  --color-primary: #FAF7F2;
+  --color-primary-hover: #D98A36;
+  --brand-primary: #D98A36;
+  --brand-primary-600: #B8562F;
+  --brand-charcoal: #FAF7F2;
+  --brand-charcoal-header: #FAF7F2;
   --brand-charcoal-soft: #DED6CE;
-  --brand-hub-color: #FAF7F4;
-  --brand-white: #1B1815;
-  --brand-offwhite: #12100E;
+  --brand-hub-color: #FAF7F2;
+  --brand-white: #1C1916;
+  --brand-offwhite: #13110F;
   --brand-warm-surface: #1F1B17;
   --gray-50: #1B1815;
   --gray-100: #24201C;
@@ -5698,13 +5721,13 @@ main:has(.ns-home) + .site-footer {
 }
 
 .ns-pill-btn--amber {
-  background: linear-gradient(135deg, #E8963A 0%, #C96A2E 100%);
+  background: linear-gradient(135deg, #B8562F 0%, #944122 100%);
   color: #FFFFFF;
-  box-shadow: 0 8px 22px rgba(201, 106, 46, 0.36);
+  box-shadow: 0 8px 22px rgba(184, 86, 47, 0.34);
 }
 
 .ns-pill-btn--amber:hover {
-  box-shadow: 0 10px 28px rgba(201, 106, 46, 0.48);
+  box-shadow: 0 10px 28px rgba(148, 65, 34, 0.44);
   color: #FFFFFF;
 }
 
@@ -5770,8 +5793,8 @@ main:has(.ns-home) + .site-footer {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(95deg, rgba(16, 13, 10, 0.72) 0%, rgba(16, 13, 10, 0.42) 44%, rgba(16, 13, 10, 0.08) 76%),
-    linear-gradient(0deg, rgba(16, 13, 10, 0.56) 0%, rgba(16, 13, 10, 0) 48%);
+    linear-gradient(95deg, rgba(16, 13, 10, 0.82) 0%, rgba(16, 13, 10, 0.52) 44%, rgba(16, 13, 10, 0.14) 78%),
+    linear-gradient(0deg, rgba(16, 13, 10, 0.64) 0%, rgba(16, 13, 10, 0) 50%);
   pointer-events: none;
 }
 
@@ -5858,8 +5881,9 @@ main:has(.ns-home) + .site-footer {
 
 .ns-hero-pills {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 0.3rem;
   padding: 0.28rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
@@ -5867,6 +5891,7 @@ main:has(.ns-home) + .site-footer {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.22);
   margin-bottom: 1.1rem;
+  max-width: max-content;
 }
 
 .ns-hero-pill {
@@ -6053,16 +6078,17 @@ main:has(.ns-home) + .site-footer {
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #E8963A 0%, #C96A2E 100%);
+  background: #B8562F;
   color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.22s ease;
+  transition: transform 0.22s ease, background-color 0.2s ease;
 }
 
 .ns-float-card:hover .ns-float-arrow {
+  background: #944122;
   transform: translateX(3px);
 }
 

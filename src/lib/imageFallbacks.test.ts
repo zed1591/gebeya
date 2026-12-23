@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   BRANDED_SVG_FALLBACK,
+  ELECTRONICS_IMAGE,
   ETHIOPIAN_COFFEE_IMAGE,
   ETHIOPIAN_DECOR_IMAGE,
   ETHIOPIAN_LEATHER_BAG_IMAGE,
   ETHIOPIAN_MUSIC_IMAGE,
   ETHIOPIAN_SPICES_IMAGE,
+  INDUSTRIAL_TOOLS_IMAGE,
   getCategoryEmoji,
   getFallbackForHint,
   resolveMarketplaceImageUrl,
@@ -43,7 +45,9 @@ describe('image fallbacks & product image helpers', () => {
   it('falls back by context hint and uses neutral branded SVG for unknown/general categories', () => {
     expect(resolveMarketplaceImageUrl('', 'Coffee')).toBe(ETHIOPIAN_COFFEE_IMAGE)
     expect(getFallbackForHint('Leather Goods')).toBe(ETHIOPIAN_LEATHER_BAG_IMAGE)
-    expect(getFallbackForHint('Electronics & Gadgets')).toBe(BRANDED_SVG_FALLBACK)
+    expect(getFallbackForHint('Electronics & Gadgets')).toBe(ELECTRONICS_IMAGE)
+    expect(getFallbackForHint('Manufacturing Tools')).toBe(INDUSTRIAL_TOOLS_IMAGE)
+    expect(getFallbackForHint('Miscellaneous Goods')).toBe(BRANDED_SVG_FALLBACK)
     expect(getCategoryEmoji('Electronics')).toBe('💻')
     expect(getCategoryEmoji('Custom Category')).toBe('🛍️')
   })

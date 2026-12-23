@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
 import {
+  ELECTRONICS_IMAGE,
   ETHIOPIAN_ART_IMAGE,
   ETHIOPIAN_CLOTHING_IMAGE,
   ETHIOPIAN_COFFEE_IMAGE,
@@ -14,6 +15,7 @@ import {
   ETHIOPIAN_LEATHER_BAG_IMAGE,
   ETHIOPIAN_MUSIC_IMAGE,
   ETHIOPIAN_SPICES_IMAGE,
+  INDUSTRIAL_TOOLS_IMAGE,
   resolveMarketplaceImageUrl,
 } from '../lib/imageFallbacks'
 import ImageWithFallback from '../components/ImageWithFallback'
@@ -104,7 +106,14 @@ const PRESET_METAS: Record<string, CategoryCardMeta> = {
     description: 'Phones, laptops, audio gear, smart accessories, and everyday home electronics from verified sellers.',
     icon: Laptop,
     badge: 'Tech & Gadgets',
-    fallbackImage: ''
+    fallbackImage: ELECTRONICS_IMAGE
+  },
+  'industrial & tools': {
+    amharic: 'የኢንዱስትሪ መሳሪያዎች',
+    description: 'Power tools, manufacturing hardware, workshop equipment, safety gear, and B2B industrial supplies.',
+    icon: Package,
+    badge: 'Pro & B2B',
+    fallbackImage: INDUSTRIAL_TOOLS_IMAGE
   },
   'fashion': {
     amharic: 'ፋሽን እና አልባሳት',
@@ -203,7 +212,7 @@ export default function Categories() {
       />
       {/* Category Directory Hero Banner */}
       <div style={{
-        background: "linear-gradient(120deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.5) 100%), url('/images/hero-coffee-ritual.jpg') center / cover no-repeat",
+        background: "linear-gradient(120deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.5) 100%), url('/images/hero-electronics.jpg') center / cover no-repeat",
         color: '#FAF7F2',
         padding: '4.25rem 0 3.75rem',
         marginBottom: '2.75rem'

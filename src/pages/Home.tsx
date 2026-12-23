@@ -52,14 +52,98 @@ interface HeroSceneDef {
 
 const HERO_SCENES: HeroSceneDef[] = [
   {
-    id: 'living',
-    labelEn: 'Living & Leather',
-    labelAm: 'ቆዳና ቤት',
-    labelOm: 'Gogaa fi Mana',
-    image: '/images/hero-living-marketplace.jpg',
-    headline: 'Goods with a story, crafted for modern life',
+    id: 'electronics',
+    labelEn: 'Electronics & Tech',
+    labelAm: 'ኤሌክትሮኒክስ',
+    labelOm: 'Elektirooniksii',
+    image: '/images/hero-electronics.jpg',
+    headline: 'Global goods, built for everyday work & life',
     subtitle:
-      'Discover curated everyday essentials, handcrafted leather, ceramics, fashion, and tech from trusted local and international sellers.',
+      'Shop electronics, manufacturing tools, industrial hardware, home essentials, fashion, and handcrafted items from verified local and international suppliers.',
+    hotspots: [
+      {
+        id: 'tech-audio',
+        x: 54,
+        y: 51,
+        hint: /headphone|audio|speaker|electron|tech/i,
+        fallbackTitle: 'Wireless Studio Headphones',
+        fallbackDesc: 'Noise-isolating audio built for work, travel, and daily listening.',
+        fallbackPrice: 6500,
+        fallbackImage: '/images/hero-electronics.jpg',
+      },
+      {
+        id: 'tech-laptop',
+        x: 64,
+        y: 31,
+        hint: /laptop|computer|phone|tablet|electron/i,
+        fallbackTitle: 'Pro Workstation Electronics',
+        fallbackDesc: 'Laptops, smart devices, and office gear sourced from vetted vendors.',
+        fallbackPrice: 48000,
+        fallbackImage: '/images/hero-circuit-tech.jpg',
+      },
+      {
+        id: 'tech-watch',
+        x: 30,
+        y: 41,
+        hint: /watch|smart|accessor|jewelry/i,
+        fallbackTitle: 'Smart Wearables & Devices',
+        fallbackDesc: 'Everyday connected watches, phones, and charging accessories.',
+        fallbackPrice: 8900,
+        fallbackImage: '/images/hero-electronics.jpg',
+      },
+    ],
+  },
+  {
+    id: 'industrial',
+    labelEn: 'Tools & Industrial',
+    labelAm: 'መሳሪያዎች እና ኢንዱስትሪ',
+    labelOm: 'Meeshaalee Hojii',
+    image: '/images/hero-industrial-tools.jpg',
+    headline: 'Industrial tools & supplies built to perform',
+    subtitle:
+      'Workshop hand tools, manufacturing hardware, repair kits, and bulk commercial equipment for factories, builders, and independent businesses.',
+    hotspots: [
+      {
+        id: 'tools-wrenches',
+        x: 53,
+        y: 44,
+        hint: /tool|wrench|industrial|manufactur|hardware/i,
+        fallbackTitle: 'Industrial Hand Tool Set',
+        fallbackDesc: 'Hardened steel pliers, wrenches, and heavy-duty workshop essentials.',
+        fallbackPrice: 4200,
+        fallbackImage: '/images/hero-industrial-tools.jpg',
+      },
+      {
+        id: 'tools-components',
+        x: 66,
+        y: 59,
+        hint: /component|circuit|electric|hardware|supply/i,
+        fallbackTitle: 'Precision Hardware & Parts',
+        fallbackDesc: 'Reliable industrial components for assembly, service, and maintenance.',
+        fallbackPrice: 3100,
+        fallbackImage: '/images/hero-circuit-tech.jpg',
+      },
+      {
+        id: 'tools-bulk',
+        x: 42,
+        y: 67,
+        hint: /bulk|wholesale|equipment|kit|craft/i,
+        fallbackTitle: 'B2B Workshop Supplies',
+        fallbackDesc: 'Bulk-ready tooling and consumables shipped from verified suppliers.',
+        fallbackPrice: 9500,
+        fallbackImage: '/images/global-fulfillment.jpg',
+      },
+    ],
+  },
+  {
+    id: 'lifestyle',
+    labelEn: 'Home & Lifestyle',
+    labelAm: 'ቤት እና ኑሮ',
+    labelOm: 'Mana fi Jireenya',
+    image: '/images/hero-living-marketplace.jpg',
+    headline: 'Everything from essentials to artisan craft',
+    subtitle:
+      'Explore modern furniture, leather goods, apparel, groceries, specialty coffee, and home decor alongside global retail categories.',
     hotspots: [
       {
         id: 'living-bag',
@@ -93,90 +177,6 @@ const HERO_SCENES: HeroSceneDef[] = [
       },
     ],
   },
-  {
-    id: 'coffee',
-    labelEn: 'Coffee & Dining',
-    labelAm: 'ቡናና ዕቃ',
-    labelOm: 'Buna fi Meeshaa',
-    image: '/images/hero-coffee-ritual.jpg',
-    headline: 'Slow rituals, delivered to your doorstep',
-    subtitle:
-      'Single-origin roasted beans, sculpted ceramic tableware, and pantry staples sourced straight from independent producers.',
-    hotspots: [
-      {
-        id: 'coffee-server',
-        x: 66,
-        y: 49,
-        hint: /jebena|coffee|pot|ceramic/i,
-        fallbackTitle: 'Minimalist Coffee Server',
-        fallbackDesc: 'Sculptural matte-black pour-over vessel for rich aromatic brewing.',
-        fallbackPrice: 1850,
-        fallbackImage: '/images/ethiopian-coffee.jpg',
-      },
-      {
-        id: 'coffee-cups',
-        x: 54,
-        y: 66,
-        hint: /cup|mug|tableware|craft|kitchen/i,
-        fallbackTitle: 'Speckled Ceramic Cups',
-        fallbackDesc: 'Set of handmade glazed cups sized for espresso and macchiato.',
-        fallbackPrice: 950,
-        fallbackImage: '/images/editorial-ceramics.jpg',
-      },
-      {
-        id: 'coffee-beans',
-        x: 78,
-        y: 72,
-        hint: /bean|roast|yirgacheffe|sidamo|jimma|coffee/i,
-        fallbackTitle: 'Single-Origin Coffee Beans',
-        fallbackDesc: 'Small-batch medium roast with bright floral and cocoa notes.',
-        fallbackPrice: 649,
-        fallbackImage: '/images/ethiopian-coffee.jpg',
-      },
-    ],
-  },
-  {
-    id: 'decor',
-    labelEn: 'Home & Decor',
-    labelAm: 'የቤት ማስዋቢያ',
-    labelOm: 'Miidhagina Manaa',
-    image: '/images/hero-decor-studio.jpg',
-    headline: 'Spaces shaped by thoughtful design',
-    subtitle:
-      'Blend contemporary comfort with authentic textures — lighting, cushions, art, and everyday goods chosen to last.',
-    hotspots: [
-      {
-        id: 'decor-stool',
-        x: 49,
-        y: 74,
-        hint: /leather|chair|stool|furniture|cushion/i,
-        fallbackTitle: 'Cognac Leather Accent',
-        fallbackDesc: 'Supple stitched leather finish designed to age gracefully.',
-        fallbackPrice: 5400,
-        fallbackImage: '/images/ethiopian-leather-bag.jpg',
-      },
-      {
-        id: 'decor-art',
-        x: 69,
-        y: 44,
-        hint: /art|painting|lamp|light|decor/i,
-        fallbackTitle: 'Curated Studio Accent',
-        fallbackDesc: 'Warm metallic tones that soften modern living rooms.',
-        fallbackPrice: 3200,
-        fallbackImage: '/images/editorial-ceramics.jpg',
-      },
-      {
-        id: 'decor-cushion',
-        x: 82,
-        y: 66,
-        hint: /cushion|fabric|textile|dress|cloth/i,
-        fallbackTitle: 'Handwoven Home Textile',
-        fallbackDesc: 'Breathable woven cotton crafted in timeless neutral hues.',
-        fallbackPrice: 2800,
-        fallbackImage: '/images/hero-living-marketplace.jpg',
-      },
-    ],
-  },
 ]
 
 interface MakerProfile {
@@ -192,27 +192,27 @@ const MAKER_PROFILES: MakerProfile[] = [
   {
     id: 'maker-1',
     name: 'Daniel Bekele',
-    role: 'Leather Craftsman & Seller Partner',
+    role: 'Industrial Tools & B2B Supplier',
     quote:
-      'Every piece begins with durable, responsibly sourced materials and honest hand-stitching built to outlast trends.',
+      'From power tools to workshop hardware, we stock durable industrial supplies for manufacturers and growing businesses.',
     image: '/images/maker-1.jpg',
-    query: 'Leather',
+    query: '',
   },
   {
     id: 'maker-2',
     name: 'Hannah Lindholm',
-    role: 'Marketplace Curator & Quality Lead',
+    role: 'Electronics & Global Sourcing Lead',
     quote:
-      'We vet sellers globally so shoppers discover everyday essentials and signature objects with consistent quality.',
+      'We verify global merchants across tech, consumer electronics, and office gear for consistent specs and dependable delivery.',
     image: '/images/maker-2.jpg',
     query: '',
   },
   {
     id: 'maker-3',
     name: 'Selam Tadesse',
-    role: 'Ceramic Artist & Home Stylist',
+    role: 'Home, Lifestyle & Craft Partner',
     quote:
-      'Warm form meets modern function — each small-batch release connects studio makers straight to homes worldwide.',
+      'Every product line — from daily essentials to studio ceramics and leather goods — reaches buyers directly and transparently.',
     image: '/images/maker-3.jpg',
     query: 'Handicrafts',
   },
@@ -228,31 +228,31 @@ interface SpotlightStyle {
 
 const SPOTLIGHT_STYLES: SpotlightStyle[] = [
   {
-    id: 'living',
-    label: 'LIVING',
-    image: '/images/hero-living-marketplace.jpg',
-    hint: /leather|bag|backpack|messenger/i,
-    leadTime: '2–4 DAYS',
-  },
-  {
-    id: 'coffee',
-    label: 'COFFEE',
-    image: '/images/hero-coffee-ritual.jpg',
-    hint: /coffee|bean|yirgacheffe|sidamo|jimma/i,
+    id: 'electronics',
+    label: 'ELECTRONICS',
+    image: '/images/hero-electronics.jpg',
+    hint: /electron|laptop|phone|audio|tech/i,
     leadTime: '1–3 DAYS',
   },
   {
-    id: 'decor',
-    label: 'INTERIOR',
-    image: '/images/hero-decor-studio.jpg',
-    hint: /decor|cushion|art|furniture/i,
-    leadTime: '3–5 DAYS',
+    id: 'tools',
+    label: 'INDUSTRIAL',
+    image: '/images/hero-industrial-tools.jpg',
+    hint: /tool|industrial|hardware|manufactur/i,
+    leadTime: '2–5 DAYS',
   },
   {
-    id: 'minimal',
-    label: 'CERAMICS',
-    image: '/images/editorial-ceramics.jpg',
-    hint: /craft|mesob|clay|pot|basket/i,
+    id: 'hardware',
+    label: 'COMPONENTS',
+    image: '/images/hero-circuit-tech.jpg',
+    hint: /component|circuit|supply|leather/i,
+    leadTime: '2–4 DAYS',
+  },
+  {
+    id: 'living',
+    label: 'HOME & LIVING',
+    image: '/images/hero-living-marketplace.jpg',
+    hint: /decor|cushion|craft|coffee/i,
     leadTime: '2–4 DAYS',
   },
 ]
@@ -491,8 +491,8 @@ export default function Home() {
   const activeHotspotDef = activeHeroScene.hotspots[activeHotspotIdx] || activeHeroScene.hotspots[0]
 
   const heroHotspotProduct = useMemo(() => {
-    return findProductByHint(activeHotspotDef.hint) || diverseProducts[activeHotspotIdx] || null
-  }, [activeHotspotDef, activeHotspotIdx, diverseProducts, findProductByHint])
+    return findProductByHint(activeHotspotDef.hint)
+  }, [activeHotspotDef, findProductByHint])
 
   const floatCardData = heroHotspotProduct
     ? {
@@ -540,12 +540,36 @@ export default function Home() {
     return [...matched, ...diverseProducts.filter(p => !seen.has(p.id))].slice(0, 5)
   }, [activeCategoryId, diverseProducts, getProductsByCategory, getThumb])
 
-  // Interactive Spotlight Product
+  // Interactive Spotlight Product (matches live DB category first, never shows unrelated items)
   const activeSpotlightStyle = SPOTLIGHT_STYLES[spotlightStyleIdx]
   const activeSwatch = FINISH_SWATCHES.find(s => s.id === activeSwatchId) || FINISH_SWATCHES[0]
   const spotlightProduct = useMemo(() => {
-    return findProductByHint(activeSpotlightStyle.hint) || diverseProducts[0] || null
-  }, [activeSpotlightStyle, diverseProducts, findProductByHint])
+    return findProductByHint(activeSpotlightStyle.hint)
+  }, [activeSpotlightStyle, findProductByHint])
+
+  const spotlightFallbackCopy: Record<string, { title: string; desc: string; price: number }> = {
+    electronics: {
+      title: 'Electronics & Smart Devices',
+      desc: 'Laptops, audio gear, phones, and smart accessories from verified global tech sellers.',
+      price: 6500,
+    },
+    tools: {
+      title: 'Industrial Tools & Workshop Gear',
+      desc: 'Heavy-duty hand tools, power drills, safety gear, and wholesale manufacturing supplies.',
+      price: 4200,
+    },
+    hardware: {
+      title: 'Electrical & Precision Components',
+      desc: 'Circuit hardware, spare parts, and B2B maintenance essentials ready for dispatch.',
+      price: 3100,
+    },
+    living: {
+      title: 'Home, Living & Artisan Goods',
+      desc: 'Modern decor, leather goods, specialty groceries, and crafted homeware delivered direct.',
+      price: 2800,
+    },
+  }
+  const activeSpotlightFallback = spotlightFallbackCopy[activeSpotlightStyle.id] || spotlightFallbackCopy.electronics
 
   const handleSpotlightAdd = async () => {
     if (!spotlightProduct || addingSpotlight || spotlightProduct.stock <= 0) {
@@ -575,8 +599,8 @@ export default function Home() {
   return (
     <div className="ns-home">
       <SEO
-        title="MudayHub — Curated Modern Marketplace | ሙዳይ ሀብ"
-        description="Shop curated everyday goods, handcrafted leather, specialty coffee, home decor, fashion, and tech from verified local and global sellers."
+        title="MudayHub — Global Multi-Category Marketplace | Electronics, Tools, Home & More"
+        description="Shop electronics, industrial and manufacturing tools, home goods, fashion, groceries, and artisan products from verified retail and wholesale sellers on MudayHub."
         canonical="/"
       />
 
@@ -906,7 +930,7 @@ export default function Home() {
               <div className="ns-config-top">
                 <div className="ns-config-price-row">
                   <span className="ns-config-price">
-                    {formatPrice(spotlightProduct?.price ?? 4800)}
+                    {formatPrice(spotlightProduct?.price ?? activeSpotlightFallback.price)}
                   </span>
                   {spotlightProduct?.compare_at_price != null &&
                     spotlightProduct.compare_at_price > spotlightProduct.price && (
@@ -919,11 +943,10 @@ export default function Home() {
               </div>
 
               <h2 className="ns-config-title">
-                {spotlightProduct?.name || 'Handcrafted Marketplace Essential'}
+                {spotlightProduct?.name || activeSpotlightFallback.title}
               </h2>
               <p className="ns-config-desc">
-                {spotlightProduct?.description ||
-                  'Carefully selected goods balancing timeless design, durable materials, and reliable doorstep delivery.'}
+                {spotlightProduct?.description || activeSpotlightFallback.desc}
               </p>
 
               {/* Interactive Tone / Finish Swatches */}
@@ -1056,11 +1079,11 @@ export default function Home() {
       <section className="ns-section ns-section--story">
         <div className="container">
           <Reveal>
-            <p className="ns-eyebrow">Our Marketplace</p>
+            <p className="ns-eyebrow">Global Multi-Category Marketplace</p>
             <p className="ns-story-lead">
-              MudayHub connects everyday shoppers with trusted makers and brands — from daily
-              essentials and specialty food to fashion, electronics, and handcrafted objects.
-              Designed for warmth, transparency, and effortless delivery locally and worldwide.
+              MudayHub is built for retail and wholesale alike — connecting buyers and businesses
+              with electronics, manufacturing tools, industrial hardware, home essentials, fashion,
+              groceries, and handcrafted goods from verified suppliers worldwide.
             </p>
           </Reveal>
 
@@ -1068,15 +1091,15 @@ export default function Home() {
             <div className="ns-story-gallery">
               <div className="ns-story-photo-card">
                 <img
-                  src="/mudayhub-street-hero.jpeg"
-                  alt="MudayHub doorstep delivery service"
+                  src="/images/global-fulfillment.jpg"
+                  alt="Multi-category fulfillment and wholesale logistics warehouse"
                   className="ns-story-img"
                 />
               </div>
               <div className="ns-story-photo-card ns-story-photo-card--alt">
                 <img
-                  src="/images/editorial-ceramics.jpg"
-                  alt="Minimalist ceramic goods curated on MudayHub"
+                  src="/mudayhub-street-hero.jpeg"
+                  alt="MudayHub doorstep delivery courier"
                   className="ns-story-img"
                 />
               </div>
