@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
 import { getCategoryPath, translateCategoryName } from '../lib/i18n'
-import { getSiteOrigin } from '../lib/appUrl'
 import { supabase } from '../lib/supabase'
 import logoImg from '../images/logo-emblem.png'
 
@@ -167,9 +166,9 @@ export default function Footer() {
           <p>{t('footerCopyright', { year: new Date().getFullYear() })}</p>
           <p className="footer-powered">
             Powered by{' '}
-            <a href={getSiteOrigin()} className="footer-powered-link">
+            <Link to="/" className="footer-powered-link">
               C²SA INTEL Commerce Engine
-            </a>
+            </Link>
             {' '}&bull; Sovereign Cloud &amp; AI Security
           </p>
         </div>

@@ -2083,7 +2083,7 @@ export default function Admin() {
                           </td>
                           <td>
                             <div style={{ display: 'flex', gap: '0.375rem', alignItems: 'center' }}>
-                              <Link to={`/product/${product.id}`} target="_blank" rel="noopener noreferrer">
+                              <Link to={`/product/${product.id}`}>
                                 <IconBtn title="View on store"><Eye size={15} /></IconBtn>
                               </Link>
                               <IconBtn onClick={() => handleOpenEditProduct(product)} title="Edit product">

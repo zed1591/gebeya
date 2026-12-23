@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, Link } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { CartProvider } from './hooks/useCart'
 import { WishlistProvider } from './hooks/useWishlist'
@@ -11,34 +11,34 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import MobileBottomNav from './components/MobileBottomNav'
 import BackToTop from './components/BackToTop'
-import { Link } from 'react-router-dom'
+// Primary public navigation tabs are eagerly imported so switching tabs is instant (no full-page loading flash)
+import Home from './pages/Home'
+import Products from './pages/Products'
+import Categories from './pages/Categories'
+import Bundles from './pages/Bundles'
+import Bestsellers from './pages/Bestsellers'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import Cart from './pages/Cart'
 
-const Home = lazy(() => import('./pages/Home'))
-const Products = lazy(() => import('./pages/Products'))
-const Categories = lazy(() => import('./pages/Categories'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
-const Cart = lazy(() => import('./pages/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const Auth = lazy(() => import('./pages/Auth'))
 const Account = lazy(() => import('./pages/Account'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
 const Admin = lazy(() => import('./pages/Admin'))
-const Contact = lazy(() => import('./pages/Contact'))
-const About = lazy(() => import('./pages/About'))
 const BecomeVendor = lazy(() => import('./pages/BecomeVendor'))
 const VendorDashboard = lazy(() => import('./pages/VendorDashboard'))
 const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
 const OrderTracking = lazy(() => import('./pages/OrderTracking'))
 const VendorShop = lazy(() => import('./pages/VendorShop'))
 const Invoice = lazy(() => import('./pages/Invoice'))
-const Bundles = lazy(() => import('./pages/Bundles'))
-const Bestsellers = lazy(() => import('./pages/Bestsellers'))
 
 function PageFallback() {
   return (
-    <div style={{ padding: '4rem 0', textAlign: 'center' }}>
-      <div style={{ width: '40px', height: '40px', border: '3px solid var(--gray-200)', borderTopColor: 'var(--brand-primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-      <p style={{ color: 'var(--gray-500)' }}>Loading...</p>
+    <div style={{ minHeight: '45vh', padding: '3rem 1.5rem', maxWidth: '1280px', margin: '0 auto' }} aria-busy="true" aria-label="Loading page">
+      <div className="skeleton" style={{ height: '28px', width: '220px', borderRadius: '8px', marginBottom: '1rem' }} />
+      <div className="skeleton" style={{ height: '180px', width: '100%', borderRadius: '14px' }} />
     </div>
   )
 }

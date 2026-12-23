@@ -190,7 +190,10 @@ export default function Header() {
 
           <nav className="primary-nav" aria-label="Primary navigation">
             {navLinks.map(link => {
-              const isActive = location.pathname === link.to
+              const isActive =
+                link.to === '/'
+                  ? location.pathname === '/'
+                  : location.pathname === link.to || location.pathname.startsWith(`${link.to}/`)
               return (
                 <Link
                   key={link.to}
