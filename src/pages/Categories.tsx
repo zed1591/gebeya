@@ -211,43 +211,25 @@ export default function Categories() {
         canonical="/categories"
       />
       {/* Category Directory Hero Banner */}
-      <div style={{
-        background: "linear-gradient(120deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.5) 100%), url('/images/hero-electronics.jpg') center / cover no-repeat",
-        color: '#FAF7F2',
-        padding: '4.25rem 0 3.75rem',
-        marginBottom: '2.75rem'
-      }}>
+      <div className="categories-hero-banner">
         <div className="container" style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            background: 'rgba(255,255,255,0.14)',
-            backdropFilter: 'blur(12px)',
-            border: '1px solid rgba(255,255,255,0.22)',
-            padding: '0.35rem 0.9rem',
-            borderRadius: '999px',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            marginBottom: '1.1rem',
-            letterSpacing: '0.06em'
-          }}>
+          <div className="categories-hero-badge">
             <Layers size={15} />
             <span>MUDAYHUB MARKETPLACE</span>
           </div>
-          <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.1rem)', fontWeight: 500, letterSpacing: '-0.03em', color: '#FAF7F2', marginBottom: '0.75rem', lineHeight: 1.1 }}>
+          <h1 className="categories-hero-title">
             {t('browseCategories')}
           </h1>
-          <p style={{ fontSize: '1.05rem', opacity: 0.9, lineHeight: 1.55, color: 'rgba(250, 247, 242, 0.88)' }}>
+          <p className="categories-hero-subtitle">
             {t('categorySubtitle')}
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
+          <div className="categories-hero-trust">
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <ShieldCheck size={18} color="var(--brand-sand, #D4D4D8)" /> {t('verifiedVendors')}
+              <ShieldCheck size={18} className="categories-hero-icon" /> {t('verifiedVendors')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem' }}>
-              <Truck size={18} color="var(--brand-sand, #D4D4D8)" /> {t('fastDelivery')}
+              <Truck size={18} className="categories-hero-icon" /> {t('fastDelivery')}
             </span>
           </div>
         </div>

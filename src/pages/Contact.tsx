@@ -294,36 +294,14 @@ export default function Contact() {
             ))}
 
             {/* Community Support Card */}
-            <div style={{
-              background: '#111111',
-              borderRadius: '14px',
-              padding: '1.5rem',
-              color: '#FFFFFF',
-              textAlign: 'center',
-              border: '1px solid rgba(255, 255, 255, 0.1)'
-            }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.5rem', fontSize: '1.05rem', color: '#FFFFFF' }}>
-                {t('telegramCommunityTitle')}
-              </h3>
-              <p style={{ opacity: 0.85, fontSize: '0.85rem', marginBottom: '1rem', color: '#E4E4E7', lineHeight: 1.5 }}>
-                {t('telegramCommunityDesc')}
-              </p>
+            <div className="contact-community-card">
+              <h3>{t('telegramCommunityTitle')}</h3>
+              <p>{t('telegramCommunityDesc')}</p>
               <a
                 href={import.meta.env.VITE_TELEGRAM_LINK?.trim() || 'https://t.me/mudayhub'}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  background: '#FFFFFF',
-                  color: '#111111',
-                  padding: '0.6rem 1.25rem',
-                  borderRadius: '999px',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  textDecoration: 'none'
-                }}
+                className="contact-community-btn"
               >
                 <MessageCircle size={16} />
                 <span>{t('joinMudayHubTelegram')}</span>

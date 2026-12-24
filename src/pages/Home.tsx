@@ -19,7 +19,7 @@ import { useCart } from '../hooks/useCart'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
-import { getCategoryPath, translateCategoryName } from '../lib/i18n'
+import { translateCategoryName } from '../lib/i18n'
 import { getFallbackForHint, resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
@@ -176,45 +176,6 @@ const HERO_SCENES: HeroSceneDef[] = [
         fallbackImage: '/images/hero-decor-studio.jpg',
       },
     ],
-  },
-]
-
-interface MakerProfile {
-  id: string
-  name: string
-  role: string
-  quote: string
-  image: string
-  query: string
-}
-
-const MAKER_PROFILES: MakerProfile[] = [
-  {
-    id: 'maker-1',
-    name: 'Daniel Bekele',
-    role: 'Industrial Tools & B2B Supplier',
-    quote:
-      'From power tools to workshop hardware, we stock durable industrial supplies for manufacturers and growing businesses.',
-    image: '/images/maker-1.jpg',
-    query: '',
-  },
-  {
-    id: 'maker-2',
-    name: 'Hannah Lindholm',
-    role: 'Electronics & Global Sourcing Lead',
-    quote:
-      'We verify global merchants across tech, consumer electronics, and office gear for consistent specs and dependable delivery.',
-    image: '/images/maker-2.jpg',
-    query: '',
-  },
-  {
-    id: 'maker-3',
-    name: 'Selam Tadesse',
-    role: 'Home, Lifestyle & Craft Partner',
-    quote:
-      'Every product line — from daily essentials to studio ceramics and leather goods — reaches buyers directly and transparently.',
-    image: '/images/maker-3.jpg',
-    query: 'Handicrafts',
   },
 ]
 
@@ -708,7 +669,7 @@ export default function Home() {
                 </p>
 
                 <div className="ns-hero-actions">
-                  <Link to="/products" className="ns-pill-btn ns-pill-btn--light">
+                  <Link to="/products" className="ns-pill-btn ns-pill-btn--hero">
                     <span>{t('startShopping')}</span>
                     <ArrowRight size={15} />
                   </Link>
@@ -855,38 +816,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. MAKER & CURATOR PORTRAITS ROW (00:03–00:05) */}
-      <section className="ns-section ns-section--makers">
-        <div className="container">
-          <Reveal>
-            <div className="ns-makers-grid">
-              {MAKER_PROFILES.map(maker => (
-                <Link
-                  key={maker.id}
-                  to={maker.query ? getCategoryPath(maker.query) : '/products'}
-                  className="ns-maker-card"
-                >
-                  <div className="ns-maker-photo-wrap">
-                    <img
-                      src={maker.image}
-                      alt={maker.name}
-                      className="ns-maker-photo"
-                    />
-                    <div className="ns-maker-scrim" aria-hidden="true" />
-                    <p className="ns-maker-quote">{maker.quote}</p>
-                  </div>
-                  <div className="ns-maker-meta">
-                    <h3 className="ns-maker-name">{maker.name}</h3>
-                    <p className="ns-maker-role">{maker.role}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 4. INTERACTIVE STUDIO SPOTLIGHT + FROSTED CONFIGURATOR CARD (00:06–00:14) */}
+      {/* 3. INTERACTIVE STUDIO SPOTLIGHT + FROSTED CONFIGURATOR CARD */}
       <section className="ns-spotlight-section" aria-label="Featured product spotlight">
         <div className="ns-spotlight-stage">
           {SPOTLIGHT_STYLES.map((style, idx) => (

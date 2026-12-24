@@ -137,8 +137,7 @@ export default function About() {
         <div className="container">
            <h2>{t('joinOurJourney')}</h2>
            <p>{t('discoverEthiopian')}</p>
-           <Button href="/products" variant="primary" size="lg" icon={ShoppingBag}
-             style={{ background: '#FAF7F2', color: '#171411', borderRadius: '999px' }}>
+           <Button href="/products" variant="primary" size="lg" icon={ShoppingBag} className="about-cta-btn">
              {t('exploreProducts')}
            </Button>
         </div>

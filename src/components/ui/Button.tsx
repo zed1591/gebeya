@@ -10,6 +10,7 @@ interface ButtonProps {
   disabled?: boolean
   icon?: ElementType
   type?: 'button' | 'submit' | 'reset'
+  className?: string
   style?: React.CSSProperties
 }
 
@@ -35,9 +36,10 @@ export default function Button({
   disabled,
   icon: Icon,
   type = 'button',
+  className,
   style,
 }: ButtonProps) {
-  const cls = variantClass[variant]
+  const cls = [variantClass[variant], className].filter(Boolean).join(' ')
   const sz = sizeMap[size]
 
   const inner = (
