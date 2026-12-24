@@ -5816,6 +5816,51 @@ main:has(.ns-home) + .site-footer {
   }
 }
 
+@keyframes nsKenBurns {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-1%, -0.7%, 0);
+  }
+}
+
+@keyframes nsKenBurnsAlt {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(1%, -0.6%, 0);
+  }
+}
+
+@keyframes nsFloatGentle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes nsStoryDrift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-0.6%, -0.5%, 0);
+  }
+}
+
+@keyframes nsStoryDriftAlt {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(0.6%, 0.4%, 0);
+  }
+}
+
 .ns-fade-up {
   animation: nsFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -5976,6 +6021,12 @@ main:has(.ns-home) + .site-footer {
   object-fit: cover;
   object-position: center;
   display: block;
+  transform: scale(1.03);
+  will-change: transform;
+}
+
+.ns-hero-slide--active .ns-hero-bg-img {
+  animation: nsKenBurns 18s ease-in-out infinite alternate;
 }
 
 .ns-hero-scrim {
@@ -6215,9 +6266,17 @@ main:has(.ns-home) + .site-footer {
               box-shadow 0.28s ease;
 }
 
+.ns-float-card.ns-float-enter {
+  animation:
+    nsFloatEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both,
+    nsFloatGentle 5.5s ease-in-out 0.55s infinite;
+  will-change: transform;
+}
+
 .ns-float-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.26);
+  animation-play-state: paused;
 }
 
 [data-theme="dark"] .ns-float-card {
@@ -6649,7 +6708,9 @@ main:has(.ns-home) + .site-footer {
 
 .ns-spotlight-bg--active {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1.03);
+  animation: nsKenBurnsAlt 22s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .ns-spotlight-scrim {
@@ -7070,11 +7131,34 @@ main:has(.ns-home) + .site-footer {
   height: 100%;
   object-fit: cover;
   display: block;
+  transform: scale(1.02);
+  will-change: transform;
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.ns-reveal--visible .ns-story-photo-card .ns-story-img {
+  animation: nsStoryDrift 16s ease-in-out infinite alternate;
+}
+
+.ns-reveal--visible .ns-story-photo-card--alt .ns-story-img {
+  animation: nsStoryDriftAlt 18s ease-in-out infinite alternate;
+}
+
 .ns-story-photo-card:hover .ns-story-img {
-  transform: scale(1.04);
+  animation-play-state: paused;
+  transform: scale(1.08);
+}
+
+/* Smooth hover zoom on catalog & product card images */
+.product-card-img,
+.product-card img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.product-card:hover .product-card-img,
+.product-card:hover img {
+  transform: scale(1.055);
 }
 
 /* 6. MINIMAL SPLIT FAQ */
@@ -7372,10 +7456,14 @@ main:has(.ns-home) + .site-footer {
   .ns-reveal,
   .ns-fade-up,
   .ns-float-enter,
+  .ns-float-card,
   .ns-stagger-item,
   .ns-hotspot-ring,
   .ns-hero-slide,
-  .ns-spotlight-bg {
+  .ns-hero-bg-img,
+  .ns-spotlight-bg,
+  .ns-story-img,
+  .product-card img {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
