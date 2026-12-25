@@ -28,6 +28,44 @@ export default function OrderTrackingPage() {
   const [submittingRefund, setSubmittingRefund] = useState(false)
   const [retryingPayment, setRetryingPayment] = useState(false)
   const [cancellingOrder, setCancellingOrder] = useState(false)
+  const [guestRef, setGuestRef] = useState('')
+  const [guestContact, setGuestContact] = useState('')
+  const [guestLookupLoading, setGuestLookupLoading] = useState(false)
+  const [guestResult, setGuestResult] = useState<{
+    id: string
+    status: string
+    payment_status: string
+    payment_method: string
+    total: number
+    created_at: string
+    events: { id: string; status: string; note?: string; created_at: string }[]
+  } | null>(null)
+  const [guestError, setGuestError] = useState('')
+
+  const handleGuestLookup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!guestRef.trim() || !guestContact.trim()) return
+    setGuestLookupLoading(true)
+    setGuestError('')
+    setGuestResult(null)
+    try {
+      const { data, error } = await supabase.rpc('track_order_public', {
+        p_order_ref: guestRef.trim(),
+        p_contact: guestContact.trim(),
+      })
+      if (error) {
+        setGuestError('Public order lookup is being activated. Please sign in to track your order right now.')
+        return
+      }
+      if (!data) {
+        setGuestError('No matching order found. Check your order reference and phone number.')
+        return
+      }
+      setGuestResult(data as typeof guestResult)
+    } finally {
+      setGuestLookupLoading(false)
+    }
+  }
 
   const handleBuyAgain = async (item: { quantity: number; variant_label?: string | null; product?: { id?: string } | null }) => {
     if (!item.product?.id) {
@@ -135,10 +173,61 @@ export default function OrderTrackingPage() {
 
   if (!user) {
     return (
-      <div style={{ background: 'white', minHeight: '60vh', padding: '4rem 0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', border: '1px solid var(--gray-300)', padding: '3rem', borderRadius: '8px', maxWidth: '400px', width: '100%' }}>
-         <h1 style={{ fontSize: '1.75rem', fontWeight: 400, marginBottom: '1.5rem' }}>{t('signIn')}</h1>
-         <Link to="/auth"><button className="btn-accent" style={{ width: '100%' }}>{t('signInSecurely')}</button></Link>
+      <div className="container" style={{ paddingBlock: '3.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.5rem', maxWidth: '860px' }}>
+        <SEO title="Order Tracking | MudayHub" canonical="/order-tracking" />
+        <div className="tracking-card">
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 0.35rem' }}>Track Without Signing In</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>
+            Enter your Order ID (or first 8 characters) and the phone number used at checkout.
+          </p>
+          <form onSubmit={handleGuestLookup} className="b2b-rfq-form">
+            <label>
+              <span>Order Reference</span>
+              <input required value={guestRef} onChange={e => setGuestRef(e.target.value)} placeholder="e.g. A1B2C3D4" />
+            </label>
+            <label>
+              <span>Checkout Phone Number</span>
+              <input required value={guestContact} onChange={e => setGuestContact(e.target.value)} placeholder="+251 9..." />
+            </label>
+            {guestError && (
+              <div style={{ fontSize: '0.84rem', color: 'var(--error-600)' }}>{guestError}</div>
+            )}
+            <button type="submit" className="btn-primary" disabled={guestLookupLoading} style={{ width: '100%', justifyContent: 'center', borderRadius: '999px', padding: '0.75rem 1.25rem' }}>
+              {guestLookupLoading ? 'Searching...' : 'Track Order'}
+            </button>
+          </form>
+
+          {guestResult && (
+            <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', fontWeight: 700 }}>
+                <span>Order #{guestResult.id.slice(0, 8).toUpperCase()}</span>
+                <span style={{ color: 'var(--success-600)', textTransform: 'capitalize' }}>{guestResult.status}</span>
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+                Payment: {guestResult.payment_status} · Total: {Number(guestResult.total).toLocaleString()} ETB
+              </div>
+              {guestResult.events?.length > 0 && (
+                <div style={{ display: 'grid', gap: '0.45rem' }}>
+                  {guestResult.events.map(ev => (
+                    <div key={ev.id} style={{ fontSize: '0.82rem', display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <strong style={{ textTransform: 'capitalize' }}>{ev.status}</strong>
+                      <span style={{ color: 'var(--text-muted)' }}>{new Date(ev.created_at).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="tracking-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 700, margin: '0 0 0.5rem' }}>{t('signIn')}</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>
+            View full order history, download invoices, reorder in one click, and request refunds.
+          </p>
+          <Link to="/auth?redirect=/order-tracking">
+            <button type="button" style={{ width: '100%', padding: '0.75rem 1.25rem', borderRadius: '999px', border: '1px solid var(--border-light)', background: 'var(--surface-secondary)', color: 'var(--text-main)', fontWeight: 600, fontSize: '0.92rem', cursor: 'pointer' }}>{t('signInSecurely')}</button>
+          </Link>
         </div>
       </div>
     )

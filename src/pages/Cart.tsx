@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShoppingBag, ShieldCheck, Info } from 'lucide-react'
+import { ShoppingBag, ShieldCheck, Info, Truck } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
+import { SHIPPING_ZONES, estimateShippingFee } from '../lib/b2b'
 import ImageWithFallback from '../components/ImageWithFallback'
 import SEO from '../components/SEO'
 
@@ -16,6 +18,8 @@ export default function Cart() {
   const { showToast } = useToast()
   const { t } = useLanguage()
   const { formatPrice } = useCurrency()
+  const [zoneId, setZoneId] = useState(SHIPPING_ZONES[0].id)
+  const shippingEst = estimateShippingFee(zoneId, total)
 
   if (authLoading || loading) {
     return (
@@ -163,8 +167,36 @@ export default function Cart() {
                   </div>
                )}
 
-                <div style={{ fontSize: '1.125rem', marginBottom: '1.25rem' }}>
+                <div style={{ fontSize: '1.125rem', marginBottom: '0.85rem' }}>
                   {t('subtotalXItems', { count: itemCount, itemsLabel: t('items') })}: <span style={{ fontWeight: 700 }}>{formatPrice(total)}</span>
+                </div>
+
+                {/* Live Delivery Fee & ETA Estimator */}
+                <div className="cart-shipping-est">
+                  <div className="cart-shipping-est__head">
+                    <Truck size={15} />
+                    <span>Estimate Delivery</span>
+                  </div>
+                  <select
+                    value={zoneId}
+                    onChange={e => setZoneId(e.target.value)}
+                    aria-label="Select delivery zone"
+                    className="cart-shipping-est__select"
+                  >
+                    {SHIPPING_ZONES.map(z => (
+                      <option key={z.id} value={z.id}>{z.label}</option>
+                    ))}
+                  </select>
+                  <div className="cart-shipping-est__meta">
+                    <span>ETA: {shippingEst.zone.eta}</span>
+                    <strong style={{ color: shippingEst.isFree ? 'var(--success-600)' : 'var(--text-main)' }}>
+                      {shippingEst.isFree ? 'FREE' : formatPrice(shippingEst.fee)}
+                    </strong>
+                  </div>
+                  <div className="cart-shipping-est__total">
+                    <span>Estimated Total</span>
+                    <span>{formatPrice(total + shippingEst.fee)}</span>
+                  </div>
                 </div>
 
                 <Link to={user ? '/checkout' : '/auth?redirect=/checkout'} style={{ display: 'block' }}>

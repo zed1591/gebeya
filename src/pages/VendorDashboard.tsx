@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import ImageWithFallback from '../components/ImageWithFallback'
+import CsvImportModal from '../components/CsvImportModal'
 import { getVendorBalance, requestPayout, listPayouts, listVendorLedger, saveBankDetails, getBankDetails } from '../lib/payouts'
 import { formatPrice, getYoutubeEmbedUrl } from '../lib/utils'
 import { getProductImages, isProductImageUrl, MAX_PRODUCT_IMAGES } from '../lib/productImages'
@@ -50,6 +51,7 @@ export default function VendorDashboard() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
   const [showProductModal, setShowProductModal] = useState(false)
+  const [showCsvImport, setShowCsvImport] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [uploading, setUploading] = useState(false)
   const [productForm, setProductForm] = useState(createEmptyProductForm)
@@ -616,7 +618,26 @@ export default function VendorDashboard() {
               <h1 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>{t('vendorDashboard')}</h1>
             <p style={{ color: 'var(--gray-500)' }}>{vendor.shop_name}</p>
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setShowCsvImport(true)}
+              style={{
+                padding: '0.75rem 1.1rem',
+                background: 'var(--bg-card)',
+                color: 'var(--text-main)',
+                border: '1px solid var(--border-light)',
+                borderRadius: '8px',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                cursor: 'pointer'
+              }}
+            >
+              <Upload size={16} />
+              <span>Bulk CSV</span>
+            </button>
             <button
               onClick={openAddProduct}
               style={{
@@ -1739,6 +1760,22 @@ export default function VendorDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {showCsvImport && (
+        <CsvImportModal
+          vendorId={vendor.id}
+          categories={categories as any}
+          onClose={() => setShowCsvImport(false)}
+          onImported={async () => {
+            const { data } = await supabase
+              .from('products')
+              .select('*, category:categories(*)')
+              .eq('vendor_id', vendor.id)
+              .order('created_at', { ascending: false })
+            if (data) setProducts(data as Product[])
+          }}
+        />
       )}
     </div>
   )

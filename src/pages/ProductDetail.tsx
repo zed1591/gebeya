@@ -15,6 +15,8 @@ import { getProductImages } from '../lib/productImages'
 import { validators } from '../lib/validation'
 import ImageWithFallback from '../components/ImageWithFallback'
 import StarRating from '../components/StarRating'
+import ProductB2BPanel from '../components/ProductB2BPanel'
+import ProductQA from '../components/ProductQA'
 import SEO from '../components/SEO'
 import type { Product, Review } from '../types/database'
 
@@ -1090,6 +1092,18 @@ export default function ProductDetail() {
               </button>
             </div>
 
+            {effectiveStock > 0 && (
+              <ProductB2BPanel
+                productId={product.id}
+                productName={product.name}
+                basePrice={effectivePrice}
+                vendorId={product.vendor_id}
+                currentQty={quantity}
+                onSelectQty={q => setQuantity(q)}
+                maxStock={effectiveStock}
+              />
+            )}
+
              <div style={{ fontSize: '0.75rem', color: 'var(--gray-600)', display: 'grid', gridTemplateColumns: '70px 1fr', gap: '0.25rem', marginBottom: '1rem' }}>
                <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>{product.vendor?.city || product.vendor?.location || t('sellerLocationNotProvided')}</span>
                <span>{t('soldBy')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.vendor?.shop_name || t('gebeya')}</span>
@@ -1140,8 +1154,6 @@ export default function ProductDetail() {
                      style={{
                        width: '100%',
                        padding: '0.625rem 1rem',
-                       background: 'var(--brand-primary)',
-                       color: 'white',
                        borderRadius: '100px',
                        fontSize: '0.9375rem',
                        fontWeight: 700,
@@ -1151,8 +1163,6 @@ export default function ProductDetail() {
                        alignItems: 'center',
                        justifyContent: 'center',
                        gap: '0.5rem',
-                       boxShadow: '0 4px 12px rgba(17, 17, 17, 0.16)',
-                       border: 'none',
                        cursor: 'pointer'
                      }}
                    >
@@ -1215,6 +1225,8 @@ export default function ProductDetail() {
           </div>
         </div>
 
+        <ProductQA productId={product.id} />
+
         {(relatedProducts.length > 0 || recentProducts.length > 0) && (
           <div style={{ marginTop: '3rem', display: 'grid', gap: '2.5rem' }}>
             {relatedProducts.length > 0 && (
@@ -1222,7 +1234,7 @@ export default function ProductDetail() {
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1rem' }}>You may also like</h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem' }}>
                   {relatedProducts.map(related => (
-                    <Link key={related.id} to={`/product/${related.id}`} style={{ color: 'inherit', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', overflow: 'hidden', textDecoration: 'none', background: 'white' }}>
+                    <Link key={related.id} to={`/product/${related.id}`} style={{ color: 'inherit', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', overflow: 'hidden', textDecoration: 'none', background: 'var(--bg-card)' }}>
                       <ImageWithFallback src={related.image_url} alt={related.name} style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }} width={320} />
                       <div style={{ padding: '0.75rem' }}>
                         <div className="line-clamp-2" style={{ fontWeight: 600, fontSize: '0.875rem', minHeight: '2.5rem' }}>{related.name}</div>
@@ -1238,7 +1250,7 @@ export default function ProductDetail() {
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1rem' }}>Recently viewed</h2>
                 <div style={{ display: 'flex', gap: '0.75rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
                   {recentProducts.map(recent => (
-                    <Link key={recent.id} to={`/product/${recent.id}`} style={{ flex: '0 0 150px', color: 'inherit', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', overflow: 'hidden', textDecoration: 'none', background: 'white' }}>
+                    <Link key={recent.id} to={`/product/${recent.id}`} style={{ flex: '0 0 150px', color: 'inherit', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', overflow: 'hidden', textDecoration: 'none', background: 'var(--bg-card)' }}>
                       <ImageWithFallback src={recent.image_url} alt={recent.name} style={{ display: 'block', width: '100%', height: '120px', objectFit: 'cover' }} width={240} />
                       <div className="line-clamp-2" style={{ padding: '0.625rem', fontSize: '0.8125rem', fontWeight: 600 }}>{recent.name}</div>
                     </Link>
@@ -1252,8 +1264,8 @@ export default function ProductDetail() {
       
       {/* Buyer-Seller Inquiry Modal */}
       {showChatModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'white', borderRadius: '16px', maxWidth: '480px', width: '100%', padding: '1.75rem', position: 'relative', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-light)', borderRadius: '16px', maxWidth: '480px', width: '100%', padding: '1.75rem', position: 'relative', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
             <button
               onClick={() => setShowChatModal(false)}
               style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)' }}

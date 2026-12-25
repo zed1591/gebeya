@@ -6,11 +6,13 @@ import { WishlistProvider } from './hooks/useWishlist'
 import { LanguageProvider } from './hooks/useLanguage'
 import { ToastProvider } from './hooks/useToast'
 import { CurrencyProvider } from './lib/currency'
+import { CompareProvider } from './lib/compare'
 import ErrorBoundary from './components/ErrorBoundary'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import MobileBottomNav from './components/MobileBottomNav'
 import BackToTop from './components/BackToTop'
+import CompareBar from './components/CompareBar'
 // Primary public navigation tabs are eagerly imported so switching tabs is instant (no full-page loading flash)
 import Home from './pages/Home'
 import Products from './pages/Products'
@@ -70,6 +72,7 @@ export default function App() {
             <WishlistProvider>
                <ToastProvider>
                  <CurrencyProvider>
+                  <CompareProvider>
                   <ScrollToTop />
                   <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                    <Header />
@@ -102,9 +105,11 @@ export default function App() {
                      </Suspense>
                    </main>
                     <Footer />
+                    <CompareBar />
                     <MobileBottomNav />
                     <BackToTop />
                   </div>
+                  </CompareProvider>
                  </CurrencyProvider>
                </ToastProvider>
              </WishlistProvider>

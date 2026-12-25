@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Heart, ShoppingCart, Check } from 'lucide-react'
+import { Heart, ShoppingCart, Check, Scale } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useWishlist } from '../hooks/useWishlist'
+import { useCompare } from '../lib/compare'
 import { useToast } from '../hooks/useToast'
 import { useLanguage } from '../hooks/useLanguage'
 import { useCurrency } from '../lib/currency'
@@ -30,6 +31,7 @@ export default function ProductCard({
   const { addToCart } = useCart()
   const { user } = useAuth()
   const { isInWishlist, addToWishlist, removeFromWishlist, items: wishlistItems } = useWishlist()
+  const { isCompared, toggleItem: toggleCompare } = useCompare()
   const { showToast } = useToast()
   const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
@@ -42,6 +44,13 @@ export default function ProductCard({
     ? Math.max(1, Math.round((1 - product.price / product.compare_at_price) * 100))
     : 0
   const inWishlist = isInWishlist(product.id)
+  const compared = isCompared(product.id)
+
+  const handleToggleCompare = () => {
+    const res = toggleCompare(product, rating)
+    if (res === 'full') showToast('info', 'You can compare up to 4 products at once.')
+    else if (res === 'added') showToast('success', `${product.name} added to compare`)
+  }
 
   const handleQuickAdd = async () => {
     if (product.stock <= 0 || adding) return
@@ -109,6 +118,16 @@ export default function ProductCard({
             fill={inWishlist ? 'var(--error-500)' : 'none'}
             color={inWishlist ? 'var(--error-500)' : 'currentColor'}
           />
+        </button>
+        <button
+          type="button"
+          className={`compare-card-btn ${compared ? 'compare-card-btn--active' : ''}`}
+          onClick={handleToggleCompare}
+          aria-label={compared ? `Remove ${product.name} from compare` : `Compare ${product.name}`}
+          aria-pressed={compared}
+          title={compared ? 'Remove from compare' : 'Add to compare'}
+        >
+          <Scale size={14} />
         </button>
       </div>
 

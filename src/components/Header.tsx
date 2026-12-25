@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search } from 'lucide-react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search, Clock } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
@@ -7,21 +7,36 @@ import type { Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
+import { supabase } from '../lib/supabase'
+import { resolveMarketplaceImageUrl } from '../lib/imageFallbacks'
+import { getRecentSearches, saveRecentSearch, removeRecentSearch, clearRecentSearches } from '../lib/searchHistory'
 import LogoMark from './LogoMark'
+
+interface SearchSuggestion {
+  id: string
+  name: string
+  price: number
+  image_url?: string | null
+}
 
 const PORTAL_URL = import.meta.env.VITE_PORTAL_URL?.trim()
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([])
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches())
+  const [activeSugIdx, setActiveSugIdx] = useState(-1)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
+  const searchWrapRef = useRef<HTMLFormElement>(null)
   const { itemCount } = useCart()
   const { language, setLanguage, t } = useLanguage()
   const { user, isAdmin, signOut, loading } = useAuth()
   const isAuthenticated = Boolean(!loading && user)
-  const { currency, setCurrencyCode } = useCurrency()
+  const { currency, setCurrencyCode, formatPrice } = useCurrency()
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
@@ -69,14 +84,75 @@ export default function Header() {
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     setSearchQuery(params.get('search') || '')
+    setSearchOpen(false)
+    setActiveSugIdx(-1)
   }, [location.pathname, location.search])
+
+  // Debounced live search autocomplete from Supabase
+  useEffect(() => {
+    const q = searchQuery.trim()
+    if (q.length < 2) {
+      setSuggestions([])
+      setActiveSugIdx(-1)
+      return
+    }
+    const timer = window.setTimeout(async () => {
+      const { data } = await supabase
+        .from('products')
+        .select('id, name, price, image_url')
+        .ilike('name', `%${q}%`)
+        .gt('stock', 0)
+        .limit(6)
+      setSuggestions((data as SearchSuggestion[]) || [])
+      setActiveSugIdx(-1)
+    }, 220)
+    return () => window.clearTimeout(timer)
+  }, [searchQuery])
+
+  // Close search dropdown when clicking outside
+  useEffect(() => {
+    const onDocDown = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setSearchOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocDown)
+    return () => document.removeEventListener('mousedown', onDocDown)
+  }, [])
+
+  const runSearch = (rawQuery: string) => {
+    const query = rawQuery.trim()
+    if (!query) return
+    setRecentSearches(saveRecentSearch(query))
+    setSearchOpen(false)
+    setMobileMenuOpen(false)
+    navigate(`/products?search=${encodeURIComponent(query)}`)
+  }
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const query = searchQuery.trim()
-    if (!query) return
-    setMobileMenuOpen(false)
-    navigate(`/products?search=${encodeURIComponent(query)}`)
+    if (activeSugIdx >= 0 && suggestions[activeSugIdx]) {
+      const picked = suggestions[activeSugIdx]
+      setRecentSearches(saveRecentSearch(picked.name))
+      setSearchOpen(false)
+      navigate(`/product/${picked.id}`)
+      return
+    }
+    runSearch(searchQuery)
+  }
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!searchOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) setSearchOpen(true)
+    if (e.key === 'Escape') {
+      setSearchOpen(false)
+      setActiveSugIdx(-1)
+    } else if (e.key === 'ArrowDown' && suggestions.length > 0) {
+      e.preventDefault()
+      setActiveSugIdx(prev => (prev + 1) % suggestions.length)
+    } else if (e.key === 'ArrowUp' && suggestions.length > 0) {
+      e.preventDefault()
+      setActiveSugIdx(prev => (prev <= 0 ? suggestions.length - 1 : prev - 1))
+    }
   }
 
   const navLinks = [
@@ -159,20 +235,24 @@ export default function Header() {
             </div>
           </Link>
 
-          <form onSubmit={submitSearch} role="search" className="header-desktop-search">
+          <form ref={searchWrapRef} onSubmit={submitSearch} role="search" className="header-desktop-search">
             <Search size={16} className="header-search-icon" aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={handleSearchKeyDown}
+              onChange={e => { setSearchQuery(e.target.value); setSearchOpen(true) }}
               placeholder={t('searchProductsPlaceholder')}
               aria-label={t('searchProductsPlaceholder')}
+              aria-expanded={searchOpen && (suggestions.length > 0 || recentSearches.length > 0)}
+              aria-autocomplete="list"
               className="header-search-input"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => { setSearchQuery(''); setSuggestions([]) }}
                 className="header-search-clear"
                 aria-label="Clear search"
               >
@@ -182,6 +262,79 @@ export default function Header() {
             <button type="submit" className="header-search-submit" aria-label="Search">
               <Search size={15} />
             </button>
+
+            {searchOpen && (suggestions.length > 0 || (searchQuery.trim().length < 2 && recentSearches.length > 0)) && (
+              <div className="header-search-dropdown" role="listbox" aria-label="Search suggestions">
+                {searchQuery.trim().length >= 2 && suggestions.length > 0 ? (
+                  <>
+                    <div className="header-search-dropdown__label">Products</div>
+                    {suggestions.map((s, idx) => (
+                      <Link
+                        key={s.id}
+                        to={`/product/${s.id}`}
+                        role="option"
+                        aria-selected={idx === activeSugIdx}
+                        className={`header-search-sug ${idx === activeSugIdx ? 'header-search-sug--active' : ''}`}
+                        onClick={() => {
+                          setRecentSearches(saveRecentSearch(s.name))
+                          setSearchOpen(false)
+                        }}
+                      >
+                        <img
+                          src={resolveMarketplaceImageUrl(s.image_url, s.name)}
+                          alt={s.name}
+                          className="header-search-sug__img"
+                        />
+                        <div className="header-search-sug__body">
+                          <span className="header-search-sug__name">{s.name}</span>
+                          <span className="header-search-sug__price">{formatPrice(s.price)}</span>
+                        </div>
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      className="header-search-dropdown__all"
+                      onClick={() => runSearch(searchQuery)}
+                    >
+                      Search all results for “{searchQuery.trim()}”
+                    </button>
+                  </>
+                ) : recentSearches.length > 0 ? (
+                  <>
+                    <div className="header-search-dropdown__head">
+                      <span className="header-search-dropdown__label">Recent searches</span>
+                      <button
+                        type="button"
+                        className="header-search-dropdown__clear"
+                        onClick={() => { clearRecentSearches(); setRecentSearches([]) }}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    {recentSearches.map(term => (
+                      <div key={term} className="header-search-recent">
+                        <button
+                          type="button"
+                          className="header-search-recent__btn"
+                          onClick={() => { setSearchQuery(term); runSearch(term) }}
+                        >
+                          <Clock size={14} />
+                          <span>{term}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="header-search-recent__rm"
+                          aria-label={`Remove ${term}`}
+                          onClick={() => setRecentSearches(removeRecentSearch(term))}
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+              </div>
+            )}
           </form>
 
           <nav className="primary-nav" aria-label="Primary navigation">
