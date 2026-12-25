@@ -19,7 +19,7 @@ export default function Cart() {
 
   if (authLoading || loading) {
     return (
-      <div className="container" style={{ padding: '2rem 0' }}>
+      <div className="container" style={{ paddingBlock: '2rem' }}>
         <div className="cart-layout">
           <div><div className="skeleton" style={{ height: '400px', borderRadius: 'var(--radius-lg)' }} /></div>
           <div><div className="skeleton" style={{ height: '200px', borderRadius: 'var(--radius-lg)' }} /></div>

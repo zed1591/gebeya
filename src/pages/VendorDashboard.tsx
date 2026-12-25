@@ -602,7 +602,7 @@ export default function VendorDashboard() {
   return (
     <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)' }}>
       <SEO title={`${vendor.shop_name} — Vendor Dashboard | MudayHub`} noindex={true} />
-      <div className="container" style={{ padding: '2rem 0' }}>
+      <div className="container" style={{ paddingBlock: '2rem' }}>
         {/* Header */}
         <div style={{
           display: 'flex',

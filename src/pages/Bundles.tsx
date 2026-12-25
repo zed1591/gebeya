@@ -39,7 +39,7 @@ export default function Bundles() {
   }
 
   if (loading) {
-    return <div className="container" style={{ padding: '3rem 0', textAlign: 'center' }}><div className="skeleton" style={{ height: '200px' }} /></div>
+    return <div className="container" style={{ paddingBlock: '3rem', textAlign: 'center' }}><div className="skeleton" style={{ height: '200px' }} /></div>
   }
 
   return (
@@ -49,7 +49,7 @@ export default function Bundles() {
         description="Save more with curated product bundles and value sets across everyday goods, home essentials, coffee, and crafts on MudayHub."
         canonical="/bundles"
       />
-      <div className="container" style={{ padding: '3rem 0' }}>
+      <div className="container" style={{ paddingBlock: '3rem' }}>
          <h1 style={{ fontSize: 'clamp(1.9rem, 3vw, 2.5rem)', fontWeight: 500, letterSpacing: '-0.03em', marginBottom: '0.5rem', color: 'var(--text-main)' }}>{t('bundleDeals')}</h1>
          <p style={{ color: 'var(--text-muted)', marginBottom: '2.25rem', maxWidth: '560px' }}>{t('saveMoreTogether')}</p>
 

@@ -402,16 +402,16 @@ export default function Checkout() {
       <SEO title="Secure Checkout | MudayHub" noindex={true} />
       
       {/* Checkout Header */}
-      <div style={{ background: 'linear-gradient(to bottom, #fafafa, #f1f1f1)', borderBottom: '1px solid #dcdcdc', padding: '1rem 0' }}>
-        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 400, color: '#333' }}>{t('checkout')}</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#555' }}>
-            <Lock size={20} /> <span style={{ fontSize: '1.25rem', fontWeight: 600 }}>{t('secureCheckout')}</span>
+      <div style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-light)', padding: '1rem 0' }}>
+        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 500, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>{t('checkout')}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)' }}>
+            <Lock size={20} /> <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>{t('secureCheckout')}</span>
           </div>
         </div>
       </div>
 
-      <div className="container" style={{ padding: '2rem 0' }}>
+      <div className="container" style={{ paddingBlock: '2rem' }}>
         <div className="checkout-layout">
           
           {/* Left Column: Accordion Steps */}

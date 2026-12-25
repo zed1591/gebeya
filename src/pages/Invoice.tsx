@@ -33,9 +33,9 @@ export default function Invoice() {
     return () => clearTimeout(t)
   }, [loading, order])
 
-  if (loading) return <div className="container" style={{ padding: '3rem 0', textAlign: 'center' }}>Loading invoice…</div>
+  if (loading) return <div className="container" style={{ paddingBlock: '3rem', textAlign: 'center' }}>Loading invoice…</div>
   if (!order) return (
-    <div className="container" style={{ padding: '3rem 0', textAlign: 'center' }}>
+    <div className="container" style={{ paddingBlock: '3rem', textAlign: 'center' }}>
       <SEO title="Invoice Not Found | MudayHub" noindex={true} />
       <h1>Invoice not found</h1>
       <Link to="/account" className="btn-primary">Back to account</Link>
@@ -47,7 +47,7 @@ export default function Invoice() {
   const delivery = Math.max(0, (order.total || 0) - subtotal + discount)
 
   return (
-    <div className="container" style={{ padding: '2rem 0', maxWidth: '820px' }}>
+    <div className="container" style={{ paddingBlock: '2rem', maxWidth: '820px' }}>
       <SEO title={`Invoice #${order.id.slice(0, 8).toUpperCase()} | MudayHub`} noindex={true} />
       <style>{`
         @media print {

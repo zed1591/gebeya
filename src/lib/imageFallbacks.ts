@@ -17,7 +17,7 @@ export const ETHIOPIAN_DECOR_IMAGE = 'https://images.unsplash.com/photo-15135192
 export const ETHIOPIAN_MUSIC_IMAGE = 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600'
 export const ELECTRONICS_IMAGE = '/images/hero-electronics.jpg'
 export const INDUSTRIAL_TOOLS_IMAGE = '/images/hero-industrial-tools.jpg'
-export const HARDWARE_TECH_IMAGE = '/images/hero-circuit-tech.jpg'
+export const HARDWARE_TECH_IMAGE = '/images/hero-circuit-tech.webp'
 
 export const BRANDED_SVG_FALLBACK =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0%25" y1="0%25" x2="100%25" y2="100%25"%3E%3Cstop offset="0%25" stop-color="%23111111"/%3E%3Cstop offset="100%25" stop-color="%230F766E"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="600" height="600" fill="%23F4F4F5"/%3E%3Ccircle cx="300" cy="270" r="70" fill="url(%23g)" opacity="0.15"/%3E%3Cpath d="M260 250h80v70c0 10-8 18-18 18h-44c-10 0-18-8-18-18v-70z" fill="none" stroke="%23111111" stroke-width="8" stroke-linecap="round"/%3E%3Cpath d="M280 250v-20c0-11 9-20 20-20s20 9 20 20v20" fill="none" stroke="%23111111" stroke-width="8" stroke-linecap="round"/%3E%3Ctext x="300" y="390" text-anchor="middle" fill="%23111111" font-family="system-ui, sans-serif" font-weight="700" font-size="24"%3EMudayHub Marketplace%3C/text%3E%3C/svg%3E'

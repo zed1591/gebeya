@@ -383,7 +383,7 @@ export default function ProductDetail() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '2rem 0' }}>
+      <div className="container" style={{ paddingBlock: '2rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 400px) 1fr 300px', gap: '2rem' }}>
           <div className="skeleton" style={{ height: '400px' }} />
           <div><div className="skeleton" style={{ height: '40px', marginBottom: '1rem' }} /><div className="skeleton" style={{ height: '200px' }} /></div>
@@ -395,7 +395,7 @@ export default function ProductDetail() {
 
   if (!product) {
     return (
-      <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+      <div className="container" style={{ paddingBlock: '4rem', textAlign: 'center' }}>
         <SEO
           title="Product Not Found | MudayHub Marketplace"
           description="The requested product does not exist, has been removed, or is currently unavailable."

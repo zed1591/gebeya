@@ -79,7 +79,7 @@ const HERO_SCENES: HeroSceneDef[] = [
         fallbackTitle: 'Pro Workstation Electronics',
         fallbackDesc: 'Laptops, smart devices, and office gear sourced from vetted vendors.',
         fallbackPrice: 48000,
-        fallbackImage: '/images/hero-circuit-tech.jpg',
+        fallbackImage: '/images/hero-circuit-tech.webp',
       },
       {
         id: 'tech-watch',
@@ -121,7 +121,7 @@ const HERO_SCENES: HeroSceneDef[] = [
         fallbackTitle: 'Precision Hardware & Parts',
         fallbackDesc: 'Reliable industrial components for assembly, service, and maintenance.',
         fallbackPrice: 3100,
-        fallbackImage: '/images/hero-circuit-tech.jpg',
+        fallbackImage: '/images/hero-circuit-tech.webp',
       },
       {
         id: 'tools-bulk',
@@ -140,7 +140,7 @@ const HERO_SCENES: HeroSceneDef[] = [
     labelEn: 'Home & Lifestyle',
     labelAm: 'ቤት እና ኑሮ',
     labelOm: 'Mana fi Jireenya',
-    image: '/images/hero-living-marketplace.jpg',
+    image: '/images/hero-living-marketplace.webp',
     headline: 'Everything from essentials to artisan craft',
     subtitle:
       'Explore modern furniture, leather goods, apparel, groceries, specialty coffee, and home decor alongside global retail categories.',
@@ -173,7 +173,7 @@ const HERO_SCENES: HeroSceneDef[] = [
         fallbackTitle: 'Woven Living Basket',
         fallbackDesc: 'Natural fiber basket woven for effortless home organization.',
         fallbackPrice: 1450,
-        fallbackImage: '/images/hero-decor-studio.jpg',
+        fallbackImage: '/images/hero-decor-studio.webp',
       },
     ],
   },
@@ -205,14 +205,14 @@ const SPOTLIGHT_STYLES: SpotlightStyle[] = [
   {
     id: 'hardware',
     label: 'COMPONENTS',
-    image: '/images/hero-circuit-tech.jpg',
+    image: '/images/hero-circuit-tech.webp',
     hint: /component|circuit|supply|leather/i,
     leadTime: '2–4 DAYS',
   },
   {
     id: 'living',
     label: 'HOME & LIVING',
-    image: '/images/hero-decor-studio.jpg',
+    image: '/images/hero-decor-studio.webp',
     hint: /decor|cushion|craft|coffee/i,
     leadTime: '2–4 DAYS',
   },
@@ -1021,16 +1021,20 @@ export default function Home() {
             <div className="ns-story-gallery">
               <div className="ns-story-photo-card">
                 <img
-                  src="/images/global-fulfillment.jpg"
+                  src="/images/global-fulfillment.webp"
                   alt="Multi-category fulfillment and wholesale logistics warehouse"
                   className="ns-story-img"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
               <div className="ns-story-photo-card ns-story-photo-card--alt">
                 <img
-                  src="/mudayhub-street-hero.jpeg"
+                  src="/mudayhub-street-hero.webp"
                   alt="MudayHub doorstep delivery courier"
                   className="ns-story-img"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>

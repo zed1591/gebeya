@@ -75,7 +75,7 @@ export default function VendorShop() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '4rem 0' }}>
+      <div className="container" style={{ paddingBlock: '4rem' }}>
         <div className="pulse" style={{ height: '300px', background: 'var(--gray-200)', borderRadius: '12px', marginBottom: '2rem' }} />
       </div>
     )
@@ -83,7 +83,7 @@ export default function VendorShop() {
 
   if (!vendor) {
     return (
-      <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+      <div className="container" style={{ paddingBlock: '4rem', textAlign: 'center' }}>
         <SEO title="Vendor Not Found | MudayHub" noindex={true} />
         <h1>Vendor Not Found</h1>
         <Link to="/products">

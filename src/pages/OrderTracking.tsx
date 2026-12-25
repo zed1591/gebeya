@@ -146,7 +146,7 @@ export default function OrderTrackingPage() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '4rem 0' }}>
+      <div className="container" style={{ paddingBlock: '4rem' }}>
         <div className="skeleton" style={{ height: '400px', borderRadius: '8px' }} />
       </div>
     )
@@ -154,7 +154,7 @@ export default function OrderTrackingPage() {
 
   if (orders.length === 0) {
     return (
-      <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+      <div className="container" style={{ paddingBlock: '4rem', textAlign: 'center' }}>
         <SEO title="Order Tracking | MudayHub" noindex={true} />
         <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem' }}>{t('noOrdersFoundTracking')}</h1>
          <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem' }}>{t('noActiveOrders')}</p>

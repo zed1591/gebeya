@@ -60,7 +60,7 @@ export default function OrderConfirmation() {
 
   if (loading) {
     return (
-        <div className="container" style={{ padding: '4rem 0', textAlign: 'center' }}>
+        <div className="container" style={{ paddingBlock: '4rem', textAlign: 'center' }}>
          <div className="pulse" style={{ height: '100px', background: 'var(--gray-200)', borderRadius: '50%', margin: '0 auto 2rem' }} />
         <div style={{ height: '24px', background: 'var(--gray-200)', width: '200px', margin: '0 auto', borderRadius: '4px' }} />
       </div>

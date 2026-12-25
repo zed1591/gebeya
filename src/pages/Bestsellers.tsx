@@ -83,7 +83,7 @@ export default function Bestsellers() {
         canonical="/bestsellers"
       />
       <div className="topbar">
-        <div className="container topbar">
+        <div className="container">
           <div>
              <h1 style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2rem)', fontWeight: 500, letterSpacing: '-0.025em', margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--text-main)' }}>
                <TrendingUp size={24} color="var(--brand-primary)" />
