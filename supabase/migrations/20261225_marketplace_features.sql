@@ -31,16 +31,14 @@ CREATE POLICY "Anyone can submit RFQ"
 DROP POLICY IF EXISTS "Buyers and admins read RFQs" ON public.rfq_requests;
 CREATE POLICY "Buyers and admins read RFQs"
   ON public.rfq_requests FOR SELECT
+  TO authenticated
   USING (
     auth.uid() = user_id
     OR EXISTS (
       SELECT 1 FROM public.vendors v
       WHERE v.id = rfq_requests.vendor_id AND v.user_id = auth.uid()
     )
-    OR EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND p.role = 'admin'
-    )
+    OR public.is_admin()
   );
 
 -- 2. Public Product Q&A
@@ -68,24 +66,31 @@ CREATE POLICY "Public read product questions"
 DROP POLICY IF EXISTS "Authenticated users ask product questions" ON public.product_questions;
 CREATE POLICY "Authenticated users ask product questions"
   ON public.product_questions FOR INSERT
-  WITH CHECK (auth.uid() IS NOT NULL);
+  TO authenticated
+  WITH CHECK (auth.uid() IS NOT NULL AND user_id = auth.uid());
 
 DROP POLICY IF EXISTS "Vendors and admins answer product questions" ON public.product_questions;
 CREATE POLICY "Vendors and admins answer product questions"
   ON public.product_questions FOR UPDATE
+  TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM public.products pr
       JOIN public.vendors v ON v.id = pr.vendor_id
       WHERE pr.id = product_questions.product_id AND v.user_id = auth.uid()
     )
-    OR EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND p.role = 'admin'
+    OR public.is_admin()
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.products pr
+      JOIN public.vendors v ON v.id = pr.vendor_id
+      WHERE pr.id = product_questions.product_id AND v.user_id = auth.uid()
     )
+    OR public.is_admin()
   );
 
--- 3. Public Order Lookup RPC (matches order ID + exact phone OR email without exposing other orders)
+-- 3. Public Order Lookup RPC (matches order ID + exact phone without exposing other orders)
 CREATE OR REPLACE FUNCTION public.track_order_public(
   p_order_ref text,
   p_contact text
@@ -99,7 +104,11 @@ DECLARE
   v_order record;
   v_events jsonb;
 BEGIN
-  SELECT id, status, payment_status, payment_method, total, shipping_address, phone, created_at
+  IF nullif(trim(p_order_ref), '') IS NULL OR nullif(trim(p_contact), '') IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT id, status, payment_status, payment_method, total, phone, created_at
     INTO v_order
   FROM public.orders
   WHERE (
@@ -140,4 +149,5 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.track_order_public(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.track_order_public(text, text) TO anon, authenticated;
