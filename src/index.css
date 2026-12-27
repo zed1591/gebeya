@@ -5,15 +5,15 @@
 
 /* --- 1. Design Tokens & CSS Variables --- */
 :root {
-  /* Core Palette (Unified MudayHub Brand: Terracotta Sienna + Honey + Espresso Obsidian) */
-  --bg-main: #F7F7F5;           /* Warm Alabaster Linen Canvas */
+  /* Core Palette (Crisp True Black + Clean Alabaster + Deep Emerald Accent) */
+  --bg-main: #FAFAFA;           /* Clean Bright Canvas */
   --bg-card: #FFFFFF;           /* Crisp Pure White Elevated Surface */
-  --text-main: #111111;         /* Warm Espresso Obsidian */
-  --text-primary: #111111;      /* Primary Headings & Titles */
-  --text-secondary: #3F3F46;    /* Refined Warm Body Text */
-  --text-muted: #71717A;        /* Muted Stone Meta & Labels */
-  --border-light: rgba(17, 17, 17, 0.1); /* Hairline Warm Border */
-  --border-focus: #111111;      /* Signature Terracotta Focus */
+  --text-main: #0A0A0A;         /* True Crisp Black Headings & UI */
+  --text-primary: #0A0A0A;      /* Primary Headings & Titles */
+  --text-secondary: #1F2937;    /* Crisp Dark Slate Body Text */
+  --text-muted: #4B5563;        /* High-Readability Neutral Meta */
+  --border-light: rgba(10, 10, 10, 0.1); /* Hairline Neutral Border */
+  --border-focus: #047857;      /* Emerald Focus Ring */
 
   /* Unified MudayHub Logo-Anchored Brand Palette */
   /* 1. Signature Brand Accent: Terracotta Sienna (deep, WCAG-AA readable) */
@@ -59,10 +59,10 @@
   --brand-primary-200: #D4D4D8;
   --brand-primary-10: rgba(17, 17, 17, 0.08);
 
-  --brand-accent: #111111;
-  --brand-accent-dark: #27272A;
-  --brand-accent-light: #D4D4D8;
-  --brand-accent-50: #F4F4F5;
+  --brand-accent: #047857;
+  --brand-accent-dark: #065F46;
+  --brand-accent-light: #D1FAE5;
+  --brand-accent-50: #ECFDF5;
 
   --brand-secondary: #111111;
   --brand-secondary-hover: #27272A;
@@ -931,9 +931,13 @@ body {
 .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.18em;
-  color: var(--brand-accent);
+  color: #047857;
   font-weight: 700;
   margin-bottom: 0.75rem;
+}
+
+[data-theme="dark"] .eyebrow {
+  color: #34D399;
 }
 
 .link-secondary {
@@ -2057,7 +2061,11 @@ body {
 .product-price {
   font-size: 1.08rem;
   font-weight: 800;
-  color: var(--text-main);
+  color: #065F46;
+}
+
+[data-theme="dark"] .product-price {
+  color: #34D399;
 }
 
 .product-compare-price {
@@ -3657,36 +3665,11 @@ body {
   gap: 1.5rem;
 }
 
-/* --- Team Card --- */
-.team-card {
-  padding: 1.5rem 1rem;
-  border-radius: var(--radius-lg);
-  transition: var(--transition-smooth);
-}
-
-.team-card:hover {
-  transform: translateY(-4px);
-}
-
-.team-card:hover .team-avatar {
-  border-color: var(--brand-primary);
-  box-shadow: 0 0 0 4px var(--brand-primary-50);
-}
-
 /* --- Value Grid --- */
 .value-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.5rem;
-}
-
-/* --- Team Grid --- */
-.team-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 2rem;
-  max-width: 900px;
-  margin: 0 auto;
 }
 
 /* --- About Page Hero --- */
@@ -4456,7 +4439,11 @@ main:has(.ns-home) + .site-footer {
   letter-spacing: 0.06em;
   margin: 0 0 0.75rem;
   font-size: 0.72rem;
-  color: var(--footer-heading);
+  color: #047857;
+}
+
+[data-theme="dark"] .footer-col-title {
+  color: #34D399;
 }
 
 .footer-nav {
@@ -5903,13 +5890,13 @@ main:has(.ns-home) + .site-footer {
 }
 
 .ns-pill-btn--hero {
-  background: #0F766E;
+  background: #047857;
   color: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.24);
+  box-shadow: 0 8px 24px rgba(4, 120, 87, 0.25);
 }
 
 .ns-pill-btn--hero:hover {
-  background: #115E59;
+  background: #065F46;
   color: #FFFFFF;
 }
 
@@ -5971,12 +5958,12 @@ main:has(.ns-home) + .site-footer {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #71717A;
+  color: #047857;
   margin: 0 0 0.85rem;
 }
 
 [data-theme="dark"] .ns-eyebrow {
-  color: #B4A89B;
+  color: #34D399;
 }
 
 /* 1. FULL-BLEED INTERACTIVE HOTSPOT HERO */
@@ -6361,7 +6348,11 @@ main:has(.ns-home) + .site-footer {
 .ns-float-price {
   font-size: 1rem;
   font-weight: 800;
-  color: inherit;
+  color: #065F46;
+}
+
+[data-theme="dark"] .ns-float-price {
+  color: #34D399;
 }
 
 .ns-float-compare {
@@ -6460,7 +6451,7 @@ main:has(.ns-home) + .site-footer {
 .ns-cat-sup {
   font-size: 0.62rem;
   font-weight: 700;
-  color: #111111;
+  color: #047857;
   margin-left: 0.22rem;
   vertical-align: super;
 }
@@ -6578,7 +6569,11 @@ main:has(.ns-home) + .site-footer {
 .ns-showcase-price {
   font-size: 0.9rem;
   font-weight: 800;
-  color: inherit;
+  color: #065F46;
+}
+
+[data-theme="dark"] .ns-showcase-price {
+  color: #34D399;
 }
 
 .ns-showcase-compare {
@@ -7137,11 +7132,11 @@ main:has(.ns-home) + .site-footer {
 }
 
 .ns-faq-trigger:hover {
-  color: #111111;
+  color: #047857;
 }
 
 [data-theme="dark"] .ns-faq-trigger:hover {
-  color: #111111;
+  color: #34D399;
 }
 
 .ns-faq-answer {

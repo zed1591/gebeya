@@ -558,8 +558,6 @@ export const translations = {
     ourVision: 'Our Vision',
     ourValues: 'Our Values',
     whatDrivesUs: 'What drives us',
-    meetOurTeam: 'Meet Our Team',
-    peopleBehindGebeya: 'The people behind MudayHub',
     joinOurJourney: 'Join Our Journey',
     discoverEthiopian: 'Discover everyday essentials, specialty goods, and curated collections across every category.',
     exploreProducts: 'Explore Products',
