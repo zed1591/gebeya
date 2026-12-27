@@ -58,7 +58,19 @@ export default function Bestsellers() {
           .slice(0, 20)
           .map(item => ({ ...item.product, total_sold: item.total_sold }))
 
-        setProducts(sortedProducts as BestsellerProduct[])
+        if (sortedProducts.length > 0) {
+          setProducts(sortedProducts as BestsellerProduct[])
+        } else {
+          // Graceful merchandising fallback when no completed orders exist yet (never fabricates sold counts)
+          const { data: featuredData } = await supabase
+            .from('products')
+            .select('*, category:categories(*), vendor:vendors(shop_name, shop_slug)')
+            .gt('stock', 0)
+            .order('compare_at_price', { ascending: false, nullsFirst: false })
+            .order('created_at', { ascending: false })
+            .limit(12)
+          setProducts(((featuredData as Product[]) || []).map(p => ({ ...p, total_sold: 0 })))
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
@@ -151,7 +163,7 @@ export default function Bestsellers() {
                   key={product.id}
                   product={product}
                   rating={getRating(product.id)}
-                  badgeText={`#${index + 1} · ${product.total_sold} sold`}
+                  badgeText={product.total_sold > 0 ? `#${index + 1} · ${product.total_sold} sold` : 'Featured Pick'}
                 />
               ))}
             </div>

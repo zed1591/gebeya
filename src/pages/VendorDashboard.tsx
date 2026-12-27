@@ -602,7 +602,7 @@ export default function VendorDashboard() {
   ]
 
   return (
-    <div style={{ background: 'var(--gray-50)', minHeight: 'calc(100vh - 64px)' }}>
+    <div style={{ background: 'var(--bg-main)', minHeight: 'calc(100vh - 64px)' }}>
       <SEO title={`${vendor.shop_name} — Vendor Dashboard | MudayHub`} noindex={true} />
       <div className="container" style={{ paddingBlock: '2rem' }}>
         {/* Header */}
@@ -615,19 +615,19 @@ export default function VendorDashboard() {
           gap: '1rem'
         }}>
           <div>
-              <h1 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>{t('vendorDashboard')}</h1>
-            <p style={{ color: 'var(--gray-500)' }}>{vendor.shop_name}</p>
+              <h1 style={{ fontSize: '1.6rem', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: '0.25rem', color: 'var(--text-main)' }}>{t('vendorDashboard')}</h1>
+            <p style={{ color: 'var(--text-muted)' }}>{vendor.shop_name}</p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setShowCsvImport(true)}
               style={{
-                padding: '0.75rem 1.1rem',
+                padding: '0.7rem 1.1rem',
                 background: 'var(--bg-card)',
                 color: 'var(--text-main)',
                 border: '1px solid var(--border-light)',
-                borderRadius: '8px',
+                borderRadius: '999px',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -641,14 +641,16 @@ export default function VendorDashboard() {
             <button
               onClick={openAddProduct}
               style={{
-                padding: '0.75rem 1.25rem',
-                background: 'var(--primary-600)',
-                color: 'white',
-                borderRadius: '8px',
+                padding: '0.7rem 1.25rem',
+                background: '#0F766E',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '999px',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem'
+                gap: '0.5rem',
+                cursor: 'pointer'
               }}
             >
                <Plus size={18} />
@@ -656,14 +658,16 @@ export default function VendorDashboard() {
             </button>
             <Link to={`/vendor/${vendor.shop_slug}`}>
               <button style={{
-                padding: '0.75rem 1.25rem',
-                background: 'white',
-                border: '1px solid var(--gray-200)',
-                borderRadius: '8px',
-                fontWeight: 500,
+                padding: '0.7rem 1.2rem',
+                background: 'var(--bg-card)',
+                color: 'var(--text-main)',
+                border: '1px solid var(--border-light)',
+                borderRadius: '999px',
+                fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem'
+                gap: '0.5rem',
+                cursor: 'pointer'
               }}>
                  <Eye size={18} />
                  {t('viewShop')}

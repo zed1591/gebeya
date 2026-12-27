@@ -8211,6 +8211,253 @@ main:has(.ns-home) + .site-footer {
   box-shadow: var(--shadow-sm);
 }
 
+/* ==========================================================================
+   HEADER CATEGORIES MEGA-MENU, POWER FILTERS, 4-COL GRID & TRUST PARITY
+   ========================================================================== */
+:root {
+  --primary-600: #0F766E;
+}
+
+[data-theme="dark"] {
+  --primary-600: #14B8A6;
+}
+
+.nav-mega-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-mega-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nav-mega-chev {
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+}
+
+.nav-mega-chev--open {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+.nav-mega-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 2rem));
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 18px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.16);
+  padding: 1.4rem 1.5rem;
+  z-index: 250;
+}
+
+[data-theme="dark"] .nav-mega-menu {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.nav-mega-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.6rem;
+}
+
+.product-badge--sale {
+  background: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+.nav-mega-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.nav-mega-col-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0F766E;
+  margin-bottom: 0.25rem;
+}
+
+[data-theme="dark"] .nav-mega-col-title {
+  color: #2DD4BF;
+}
+
+.nav-mega-link {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 0.28rem 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.nav-mega-link:hover {
+  color: var(--text-main);
+  transform: translateX(2px);
+}
+
+.nav-mega-footer {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.nav-mega-footer a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.nav-mega-footer a:hover {
+  color: var(--text-main);
+}
+
+.nav-mega-all {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main) !important;
+}
+
+/* Tighter 4-column desktop catalog density */
+@media (min-width: 1200px) {
+  .catalog-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+}
+
+/* Rating filter pills & active filter chips */
+.rating-filter-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.filters-sidebar button.rating-filter-pill {
+  text-align: center;
+  padding: 0.42rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--surface-secondary);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.filters-sidebar button.rating-filter-pill--active {
+  background: #0F766E !important;
+  border-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .filters-sidebar button.rating-filter-pill--active {
+  background: #14B8A6 !important;
+  border-color: #14B8A6 !important;
+  color: #09090B !important;
+}
+
+.filter-chips-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  border-color: var(--text-main);
+}
+
+.filter-chip-reset {
+  background: none;
+  border: none;
+  color: #0F766E;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+}
+
+[data-theme="dark"] .filter-chip-reset {
+  color: #2DD4BF;
+}
+
+/* PDP Buyer Trust & Assurance Row */
+.pdp-trust-badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.6rem;
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-light);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Dashboard Visual Parity (Admin & Vendor) */
+.admin-shell {
+  background: var(--bg-main) !important;
+  color: var(--text-main) !important;
+}
+
+.admin-panel {
+  border-radius: 16px !important;
+  border-color: var(--border-light) !important;
+  background: var(--bg-card) !important;
+}
+
+.admin-panel__title {
+  letter-spacing: -0.02em;
+}
+
+.admin-table th {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .admin-shell input,
+[data-theme="dark"] .admin-shell select,
+[data-theme="dark"] .admin-shell textarea {
+  background: var(--surface-secondary);
+  color: var(--text-main);
+  border-color: var(--border-light);
+}
+
 [data-theme="dark"] .btn-primary {
   background-color: #F4F4F5;
   color: #111111;

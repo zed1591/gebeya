@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search, Clock } from 'lucide-react'
+import { Menu, X, Sun, Moon, Heart, ShoppingCart, LogOut, User, ArrowLeft, Search, Clock, ChevronDown, ArrowRight } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useCart } from '../hooks/useCart'
 import { useLanguage } from '../hooks/useLanguage'
-import type { Language } from '../lib/i18n'
+import { getCategoryPath, translateCategoryName, type Language } from '../lib/i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useCurrency, CURRENCIES } from '../lib/currency'
 import { useTheme } from '../hooks/useTheme'
@@ -25,6 +25,8 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [megaOpen, setMegaOpen] = useState(false)
+  const [megaCategories, setMegaCategories] = useState<{ id: string; name: string }[]>([])
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([])
   const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches())
   const [activeSugIdx, setActiveSugIdx] = useState(-1)
@@ -32,6 +34,7 @@ export default function Header() {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   const searchWrapRef = useRef<HTMLFormElement>(null)
+  const megaWrapRef = useRef<HTMLDivElement>(null)
   const { itemCount } = useCart()
   const { language, setLanguage, t } = useLanguage()
   const { user, isAdmin, signOut, loading } = useAuth()
@@ -41,10 +44,30 @@ export default function Header() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Auto-close mobile drawer on route navigation
+  // Auto-close mobile drawer & mega menu on route navigation
   useEffect(() => {
     setMobileMenuOpen(false)
+    setMegaOpen(false)
   }, [location.pathname])
+
+  // Load categories once for Header Mega-Menu
+  useEffect(() => {
+    const loadCats = async () => {
+      try {
+        const cached = sessionStorage.getItem('gebeya_cached_categories')
+        if (cached) {
+          const parsed = JSON.parse(cached)
+          if (Array.isArray(parsed) && parsed.length) setMegaCategories(parsed)
+        }
+      } catch {}
+      const { data } = await supabase.from('categories').select('id, name').order('name', { ascending: true })
+      if (data && data.length) {
+        setMegaCategories(data)
+        try { sessionStorage.setItem('gebeya_cached_categories', JSON.stringify(data)) } catch {}
+      }
+    }
+    loadCats()
+  }, [])
 
   // Prevent background scroll when mobile menu is open
   useEffect(() => {
@@ -109,11 +132,14 @@ export default function Header() {
     return () => window.clearTimeout(timer)
   }, [searchQuery])
 
-  // Close search dropdown when clicking outside
+  // Close search dropdown & mega menu when clicking outside
   useEffect(() => {
     const onDocDown = (e: MouseEvent) => {
       if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
         setSearchOpen(false)
+      }
+      if (megaWrapRef.current && !megaWrapRef.current.contains(e.target as Node)) {
+        setMegaOpen(false)
       }
     }
     document.addEventListener('mousedown', onDocDown)
@@ -343,6 +369,68 @@ export default function Header() {
                 link.to === '/'
                   ? location.pathname === '/'
                   : location.pathname === link.to || location.pathname.startsWith(`${link.to}/`)
+              if (link.to === '/categories') {
+                const groups: { title: string; match: RegExp }[] = [
+                  { title: 'Tech & Industrial', match: /electron|tool|component|hardware|industrial/i },
+                  { title: 'Home & Living', match: /home|decor|music|furniture|living/i },
+                  { title: 'Fashion & Craft', match: /cloth|textile|leather|jewel|handicraft|art|painting/i },
+                  { title: 'Food & Pantry', match: /coffee|spice|food|honey|grocery/i },
+                ]
+                return (
+                  <div
+                    key={link.to}
+                    ref={megaWrapRef}
+                    className="nav-mega-wrap"
+                    onMouseEnter={() => setMegaOpen(true)}
+                    onMouseLeave={() => setMegaOpen(false)}
+                  >
+                    <Link
+                      to={link.to}
+                      className={`primary-nav-link nav-mega-trigger ${isActive ? 'primary-nav-link--active' : ''}`}
+                      aria-expanded={megaOpen}
+                      aria-haspopup="true"
+                      onFocus={() => setMegaOpen(true)}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronDown size={13} className={`nav-mega-chev ${megaOpen ? 'nav-mega-chev--open' : ''}`} />
+                    </Link>
+
+                    {megaOpen && megaCategories.length > 0 && (
+                      <div className="nav-mega-menu" role="menu" aria-label="Shop by department">
+                        <div className="nav-mega-grid">
+                          {groups.map(group => {
+                            const items = megaCategories.filter(c => group.match.test(c.name))
+                            if (!items.length) return null
+                            return (
+                              <div key={group.title} className="nav-mega-col">
+                                <div className="nav-mega-col-title">{group.title}</div>
+                                {items.map(cat => (
+                                  <Link
+                                    key={cat.id}
+                                    to={getCategoryPath(cat.name)}
+                                    className="nav-mega-link"
+                                    onClick={() => setMegaOpen(false)}
+                                  >
+                                    {translateCategoryName(cat.name, language)}
+                                  </Link>
+                                ))}
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="nav-mega-footer">
+                          <Link to="/bestsellers" onClick={() => setMegaOpen(false)}>Bestsellers</Link>
+                          <Link to="/bundles" onClick={() => setMegaOpen(false)}>Bundle Deals</Link>
+                          <Link to="/categories" className="nav-mega-all" onClick={() => setMegaOpen(false)}>
+                            <span>All {megaCategories.length} categories</span>
+                            <ArrowRight size={13} />
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              }
               return (
                 <Link
                   key={link.to}

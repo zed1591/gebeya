@@ -148,6 +148,43 @@ export function resolveMarketplaceImageUrl(src?: string | null, contextHint = ''
     return getFallbackForHint(contextHint)
   }
 
+  // Spread distinct verified photos across known duplicated/legacy seed URLs BEFORE collapsing
+  // all legacy IDs to a single fallback, so Backpack/Wallet/Belt/Loafers/Journal each look unique.
+  const isLegacyOrDupe =
+    Object.keys(LEGACY_PHOTO_OVERRIDES).some(id => trimmed.includes(id)) ||
+    trimmed.includes('photo-1509042239860-f550ce710b93') ||
+    trimmed.includes('photo-1513519245088-0e12902e5a38') ||
+    trimmed.includes('photo-1558769132-cb1aea458c5e') ||
+    trimmed.includes('photo-1506368249639-73a05d6f6488') ||
+    trimmed.includes('photo-1514432324607-a09d9b4aefdd')
+
+  if (isLegacyOrDupe && contextHint) {
+    const h = contextHint.toLowerCase()
+    if (/wedding band|gold wedding/.test(h)) return 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80'
+    if (/coffee table/.test(h)) return 'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=900&q=80'
+    if (/wooden bowl/.test(h)) return 'https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=900&q=80'
+    if (/large mesob|medium decorative/.test(h)) return 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80'
+    if (/small ethiopian basket/.test(h)) return '/images/editorial-ceramics.jpg'
+    if (/cushion/.test(h)) return 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=900&q=80'
+    if (/table runner/.test(h)) return 'https://images.unsplash.com/photo-1615529328331-f8917597711f?auto=format&fit=crop&w=900&q=80'
+    if (/carpet|rug/.test(h)) return 'https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=900&q=80'
+    if (/curtain/.test(h)) return 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=900&q=80'
+    if (/decorative plate/.test(h)) return 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=900&q=80'
+    if (/village painting/.test(h)) return '/images/hero-decor-studio.webp'
+    if (/washint|flute|negarit|drum/.test(h)) return 'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=900&q=80'
+    if (/green unroasted|harrar coffee|sidamo coffee/.test(h)) return 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80'
+    if (/coffee gift set/.test(h)) return '/images/hero-coffee-ritual.webp'
+    if (/jebena/.test(h)) return '/images/ethiopian-coffee.jpg'
+    if (/limmu/.test(h)) return 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80'
+    if (/white honey/.test(h)) return 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=80'
+    if (/bird pepper|mitmita/.test(h)) return 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=900&q=80'
+    if (/cardamom|spice collection/.test(h)) return 'https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=900&q=80'
+    if (/leather journal|bound leather/.test(h)) return 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=900&q=80'
+    if (/leather backpack|leather belt/.test(h)) return 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80'
+    if (/leather loafers/.test(h)) return 'https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?auto=format&fit=crop&w=900&q=80'
+    if (/bifold wallet|leather wallet/.test(h)) return 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=900&q=80'
+  }
+
   for (const [legacyId, replacement] of Object.entries(LEGACY_PHOTO_OVERRIDES)) {
     if (trimmed.includes(legacyId)) {
       return replacement

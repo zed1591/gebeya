@@ -1104,6 +1104,13 @@ export default function ProductDetail() {
               />
             )}
 
+             <div className="pdp-trust-badges">
+               <span>✓ Verified Seller</span>
+               <span>✓ 7-Day Buyer Protection</span>
+               <span>✓ Fast Dispatch</span>
+               <span>✓ Multi-Currency Checkout</span>
+             </div>
+
              <div style={{ fontSize: '0.75rem', color: 'var(--gray-600)', display: 'grid', gridTemplateColumns: '70px 1fr', gap: '0.25rem', marginBottom: '1rem' }}>
                <span>{t('shipsFrom')}</span> <span style={{ color: 'var(--gray-900)' }}>{product.vendor?.city || product.vendor?.location || t('sellerLocationNotProvided')}</span>
                <span>{t('soldBy')}</span> <span style={{ color: 'var(--brand-primary-700)' }}>{product.vendor?.shop_name || t('gebeya')}</span>

@@ -43,6 +43,7 @@ export default function Products() {
   const [priceMax, setPriceMax] = useState<string>('')
   const [onSaleOnly, setOnSaleOnly] = useState(false)
   const [freeShippingOnly, setFreeShippingOnly] = useState(false)
+  const [minRating, setMinRating] = useState(0)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [showMobileFilters, setShowMobileFilters] = useState(false)
   const [suggestions, setSuggestions] = useState<Product[]>([])
@@ -201,9 +202,26 @@ export default function Products() {
     setPriceMax('')
     setOnSaleOnly(false)
     setFreeShippingOnly(false)
+    setMinRating(0)
     setPriceError(false)
     setSearchParams(new URLSearchParams())
   }
+
+  const displayedProducts = useMemo(() => {
+    if (minRating <= 0) return products
+    return products.filter(p => (getRating(p.id)?.avg || 0) >= minRating)
+  }, [products, minRating, getRating])
+
+  const activeChips = useMemo(() => {
+    const chips: { key: string; label: string; onRemove: () => void }[] = []
+    if (search.trim()) chips.push({ key: 'q', label: `Search: "${search.trim()}"`, onRemove: () => onSearchChange('') })
+    if (selectedCategory) chips.push({ key: 'cat', label: `Dept: ${selectedCategory}`, onRemove: () => setSelectedCategory('') })
+    if (freeShippingOnly) chips.push({ key: 'ship', label: 'Free delivery', onRemove: () => setFreeShippingOnly(false) })
+    if (onSaleOnly) chips.push({ key: 'sale', label: 'On sale', onRemove: () => setOnSaleOnly(false) })
+    if (minRating > 0) chips.push({ key: 'rate', label: `${minRating}★ & up`, onRemove: () => setMinRating(0) })
+    if (priceMin || priceMax) chips.push({ key: 'price', label: `Price: ${priceMin || '0'}–${priceMax || '∞'}`, onRemove: () => { setPriceMin(''); setPriceMax('') } })
+    return chips
+  }, [search, selectedCategory, freeShippingOnly, onSaleOnly, minRating, priceMin, priceMax])
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
@@ -375,6 +393,22 @@ export default function Products() {
               </div>
 
               <div style={{ marginBottom: '1.5rem' }}>
+                <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.6rem' }}>Minimum rating</h3>
+                <div className="rating-filter-pills">
+                  {[0, 4, 3].map(val => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`rating-filter-pill ${minRating === val ? 'rating-filter-pill--active' : ''}`}
+                      onClick={() => setMinRating(val)}
+                    >
+                      {val === 0 ? 'All' : `${val}★+`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '1.5rem' }}>
                 <h3 style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.75rem' }}>{t('priceRange')}</h3>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <input
@@ -424,6 +458,19 @@ export default function Products() {
           </aside>
 
           <main className="product-list">
+            {activeChips.length > 0 && (
+              <div className="filter-chips-bar" aria-label="Active filters">
+                {activeChips.map(chip => (
+                  <button key={chip.key} type="button" className="filter-chip" onClick={chip.onRemove}>
+                    <span>{chip.label}</span>
+                    <X size={13} />
+                  </button>
+                ))}
+                <button type="button" className="filter-chip-reset" onClick={clearFilters}>
+                  Reset all
+                </button>
+              </div>
+            )}
             {loading ? (
               viewMode === 'grid' ? (
                 <div className="product-grid catalog-product-grid">
@@ -434,7 +481,7 @@ export default function Products() {
                   {[...Array(6)].map((_, idx) => <div key={idx} className="product-row skeleton" />)}
                 </div>
               )
-            ) : products.length === 0 ? (
+            ) : displayedProducts.length === 0 ? (
                <div className="empty-state">
                  <h2>{t('noProductsFound')}</h2>
                  <p>{t('tryDifferentKeyword')}</p>
@@ -444,7 +491,7 @@ export default function Products() {
               <>
                 {viewMode === 'grid' ? (
                   <div className="product-grid catalog-product-grid">
-                    {products.map(product => (
+                    {displayedProducts.map(product => (
                       <ProductCard
                         key={product.id}
                         product={product}
@@ -454,7 +501,7 @@ export default function Products() {
                   </div>
                 ) : (
                   <div style={{ display: 'grid', gap: '1rem' }}>
-                    {products.map(product => {
+                    {displayedProducts.map(product => {
                       const rating = getRating(product.id)
                       return (
                         <Link key={product.id} to={`/product/${product.id}`} className="product-row">
