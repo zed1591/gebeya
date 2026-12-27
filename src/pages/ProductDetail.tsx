@@ -540,7 +540,7 @@ export default function ProductDetail() {
       {isAdmin && (
         <div className="container" style={{ marginBottom: '1.25rem' }}>
           <div style={{
-            background: 'linear-gradient(135deg, #272B30 0%, #1e2227 100%)',
+            background: 'linear-gradient(135deg, #18181B 0%, #0A0A0A 100%)',
             color: 'white',
             borderRadius: 'var(--radius-lg)',
             padding: '0.875rem 1.25rem',
@@ -550,12 +550,12 @@ export default function ProductDetail() {
             flexWrap: 'wrap',
             gap: '1rem',
             boxShadow: 'var(--shadow-md)',
-            border: '1px solid rgba(20, 184, 166, 0.3)'
+            border: '1px solid rgba(16, 185, 129, 0.3)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{
-                background: 'rgba(20, 184, 166, 0.18)',
-                color: '#5EEAD4',
+                background: 'rgba(16, 185, 129, 0.18)',
+                color: '#34D399',
                 padding: '0.2rem 0.5rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.75rem',
@@ -1058,7 +1058,8 @@ export default function ProductDetail() {
                   title="Order or inquire on Telegram"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-                    padding: '0.55rem 0.5rem', background: '#229ED9', color: 'white', border: 'none',
+                    padding: '0.55rem 0.5rem', background: 'var(--bg-card)', color: 'var(--text-main)',
+                    border: '1px solid var(--border-light)',
                     borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer'
                   }}
                 >
@@ -1070,7 +1071,7 @@ export default function ProductDetail() {
                   title="Order or inquire on WhatsApp"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-                    padding: '0.55rem 0.5rem', background: '#25D366', color: 'white', border: 'none',
+                    padding: '0.55rem 0.5rem', background: '#047857', color: 'white', border: 'none',
                     borderRadius: '100px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer'
                   }}
                 >
@@ -1190,7 +1191,7 @@ export default function ProductDetail() {
                     <div style={{ display: 'flex', gap: '0.25rem' }}>
                       {[1, 2, 3, 4, 5].map(i => (
                         <button key={i} type="button" onClick={() => setReviewForm({ ...reviewForm, rating: i })} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}>
-                          <Star size={28} fill={i <= reviewForm.rating ? '#0F766E' : 'none'} color={i <= reviewForm.rating ? '#0F766E' : 'var(--gray-300)'} />
+                          <Star size={28} fill={i <= reviewForm.rating ? '#047857' : 'none'} color={i <= reviewForm.rating ? '#047857' : 'var(--gray-300)'} />
                         </button>
                       ))}
                     </div>

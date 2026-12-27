@@ -401,7 +401,7 @@ export default function Auth() {
           alignItems: 'center',
           justifyContent: 'center',
           gap: '1rem',
-          background: 'linear-gradient(180deg, #f0fdf4 0%, #f8fafc 100%)'
+          background: 'linear-gradient(180deg, #f0fdf4 0%, #fafafa 100%)'
         }}
       >
         <Loader2 size={36} color="var(--color-primary)" className="spin" />
@@ -622,13 +622,13 @@ export default function Auth() {
               style={{
                 width: '56px',
                 height: '56px',
-                background: 'linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(15, 118, 110, 0.06))',
+                background: 'linear-gradient(135deg, rgba(4, 120, 87, 0.14), rgba(4, 120, 87, 0.06))',
                 borderRadius: '16px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '1rem',
-                color: '#0F766E'
+                color: '#047857'
               }}
             >
               <Lock size={28} />
@@ -896,7 +896,7 @@ export default function Auth() {
     outline: 'none',
     transition: 'border-color 0.2s, box-shadow 0.2s',
     backgroundColor: 'var(--bg-main, #fafbfc)',
-    color: 'var(--text-main, #0f172a)'
+    color: 'var(--text-main, #0A0A0A)'
   }
 
   const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -944,7 +944,7 @@ export default function Auth() {
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '1rem',
-              boxShadow: '0 8px 18px rgba(15, 118, 110, 0.22)',
+              boxShadow: '0 8px 18px rgba(4, 120, 87, 0.22)',
               color: 'white'
             }}
           >

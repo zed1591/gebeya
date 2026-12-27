@@ -25,11 +25,11 @@ export default function LogoMark({ size = 34, className }: LogoMarkProps) {
       />
       <path
         d="M14 11.5H26"
-        stroke="var(--brand-accent, #14B8A6)"
+        stroke="var(--brand-accent, #047857)"
         strokeWidth="2.4"
         strokeLinecap="round"
       />
-      <circle cx="20" cy="27.5" r="2.1" fill="var(--brand-accent, #14B8A6)" />
+      <circle cx="20" cy="27.5" r="2.1" fill="var(--brand-accent, #047857)" />
     </svg>
   )
 }

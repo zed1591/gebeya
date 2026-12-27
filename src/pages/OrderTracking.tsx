@@ -356,8 +356,8 @@ export default function OrderTrackingPage() {
 
               {/* Live Courier & Delivery Address Card */}
               <div style={{
-                background: '#f8fafc',
-                border: '1.5px solid #e2e8f0',
+                background: 'var(--bg-muted, #f4f4f5)',
+                border: '1.5px solid var(--border-light, #e4e4e7)',
                 borderRadius: '12px',
                 padding: '1.25rem 1.5rem',
                 marginBottom: '2rem',
@@ -366,7 +366,7 @@ export default function OrderTrackingPage() {
                 gap: '1.25rem'
               }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-main, #0A0A0A)', fontWeight: 700, marginBottom: '0.5rem' }}>
                     <Bike size={20} color="var(--brand-primary-700)" />
                     <span>Delivery partner</span>
                   </div>
@@ -375,8 +375,8 @@ export default function OrderTrackingPage() {
                   </p>
                 </div>
 
-                <div style={{ borderLeft: '1px solid #e2e8f0', paddingLeft: '1.25rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a', fontWeight: 700, marginBottom: '0.5rem' }}>
+                <div style={{ borderLeft: '1px solid var(--border-light, #e4e4e7)', paddingLeft: '1.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-main, #0A0A0A)', fontWeight: 700, marginBottom: '0.5rem' }}>
                     <MapPin size={20} color="var(--brand-primary-700)" />
                     <span>Delivery Destination</span>
                   </div>

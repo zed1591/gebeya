@@ -1462,7 +1462,7 @@ export default function Admin() {
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
                                   border: `1px solid ${activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
-                                  background: activePreset === 'clothing' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  background: activePreset === 'clothing' ? 'var(--brand-accent-50, #ECFDF5)' : 'var(--bg-card)',
                                   color: activePreset === 'clothing' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
@@ -1478,7 +1478,7 @@ export default function Admin() {
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
                                   border: `1px solid ${activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
-                                  background: activePreset === 'shoes' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  background: activePreset === 'shoes' ? 'var(--brand-accent-50, #ECFDF5)' : 'var(--bg-card)',
                                   color: activePreset === 'shoes' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
@@ -1494,7 +1494,7 @@ export default function Admin() {
                                   padding: '0.3rem 0.65rem',
                                   borderRadius: '6px',
                                   border: `1px solid ${activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-300)'}`,
-                                  background: activePreset === 'food' ? 'var(--brand-primary-50, #fef3c7)' : 'white',
+                                  background: activePreset === 'food' ? 'var(--brand-accent-50, #ECFDF5)' : 'var(--bg-card)',
                                   color: activePreset === 'food' ? 'var(--brand-primary, #111111)' : 'var(--gray-700)',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
@@ -1708,7 +1708,7 @@ export default function Admin() {
                       {/* Mode Toggle Tabs */}
                       <div style={{
                         display: 'flex',
-                        background: 'var(--gray-100, #f1f5f9)',
+                        background: 'var(--gray-100, #f4f4f5)',
                         borderRadius: '8px',
                         padding: '0.25rem',
                         marginBottom: '1rem'
@@ -1775,7 +1775,7 @@ export default function Admin() {
                           <div
                             onClick={() => productFileInputRef.current?.click()}
                             style={{
-                              border: '2px dashed var(--gray-300, #cbd5e1)',
+                              border: '2px dashed var(--gray-300, #d4d4d8)',
                               borderRadius: '10px',
                               padding: '1.75rem 1rem',
                               textAlign: 'center',
@@ -1783,8 +1783,8 @@ export default function Admin() {
                               background: 'var(--surface-secondary, #f9fafb)',
                               transition: 'border-color 0.2s'
                             }}
-                            onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-primary, #111111)')}
-                            onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--gray-300, #cbd5e1)')}
+                            onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-primary, #0A0A0A)')}
+                            onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--gray-300, #d4d4d8)')}
                           >
                             {uploadingProductImage ? (
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
@@ -1874,7 +1874,7 @@ export default function Admin() {
                           height: '220px',
                           borderRadius: '10px',
                           overflow: 'hidden',
-                          background: 'var(--gray-100, #f8fafc)',
+                          background: 'var(--gray-100, #f4f4f5)',
                           border: '1px solid var(--border-color, var(--gray-200))',
                           display: 'flex',
                           alignItems: 'center',
@@ -2194,7 +2194,7 @@ export default function Admin() {
             {editingCategory && (
               <div
                 onClick={() => setEditingCategory(null)}
-                style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1100 }}
+                style={{ position: 'fixed', inset: 0, background: 'rgba(10,10,10,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1100 }}
               >
                 <div
                   onClick={e => e.stopPropagation()}
@@ -2278,7 +2278,7 @@ export default function Admin() {
         {selectedCategory && (
           <div
             onClick={() => setSelectedCategory(null)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1000 }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(10,10,10,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1000 }}
           >
             <div
               onClick={(e) => e.stopPropagation()}

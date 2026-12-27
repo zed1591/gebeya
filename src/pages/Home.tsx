@@ -219,10 +219,10 @@ const SPOTLIGHT_STYLES: SpotlightStyle[] = [
 ]
 
 const FINISH_SWATCHES = [
-  { id: 'natural', label: 'NATURAL', color: '#E9E2D8', filter: 'none' },
-  { id: 'sand', label: 'WARM SAND', color: '#C99B6B', filter: 'sepia(0.14) saturate(1.08)' },
-  { id: 'walnut', label: 'WALNUT', color: '#7D5338', filter: 'contrast(1.06) brightness(0.95) saturate(1.04)' },
-  { id: 'espresso', label: 'ESPRESSO', color: '#2F251F', filter: 'contrast(1.1) brightness(0.86) saturate(0.92)' },
+  { id: 'natural', label: 'NATURAL', color: '#FFFFFF', filter: 'none' },
+  { id: 'light', label: 'SOFT', color: '#E5E7EB', filter: 'brightness(1.04) contrast(0.98)' },
+  { id: 'slate', label: 'SLATE', color: '#4B5563', filter: 'contrast(1.06) brightness(0.94)' },
+  { id: 'obsidian', label: 'DARK', color: '#0A0A0A', filter: 'contrast(1.1) brightness(0.86)' },
 ]
 
 const FAQ_ITEMS = [
