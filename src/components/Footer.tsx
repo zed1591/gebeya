@@ -1,61 +1,21 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, Mail, Phone, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../hooks/useLanguage'
-import { getCategoryPath, translateCategoryName } from '../lib/i18n'
-import { supabase } from '../lib/supabase'
 import LogoMark from './LogoMark'
 
-interface FooterCategory {
-  id: string
-  name: string
-}
-
 export default function Footer() {
-  const { t, language } = useLanguage()
-  const [categories, setCategories] = useState<FooterCategory[]>(() => {
-    try {
-      const cached = sessionStorage.getItem('gebeya_cached_categories')
-      return cached ? (JSON.parse(cached) as FooterCategory[]) : []
-    } catch {
-      return []
-    }
-  })
-
-  useEffect(() => {
-    if (categories.length > 0) return
-    let active = true
-    supabase
-      .from('categories')
-      .select('id, name')
-      .order('name', { ascending: true })
-      .limit(4)
-      .then(({ data }) => {
-        if (active && data && data.length > 0) {
-          setCategories(data)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [categories.length])
+  const { t } = useLanguage()
 
   const shopLinks = [
     { label: t('allProductsLink'), to: '/products' },
     { label: t('categories'), to: '/categories' },
-    ...categories.slice(0, 4).map(cat => ({
-      label: translateCategoryName(cat.name, language),
-      to: getCategoryPath(cat.name),
-    })),
     { label: t('bestsellers'), to: '/bestsellers' },
     { label: t('bundles'), to: '/bundles' },
   ]
   const makeMoneyLinks = [{ label: t('sellOnMudayHub'), to: '/become-vendor' }]
   const helpLinks = [
     { label: t('myAccount'), to: '/account' },
-    { label: t('yourOrders'), to: '/account?tab=orders' },
-    { label: t('shippingRatesPolicies'), to: '/contact' },
-    { label: t('returnsReplacements'), to: '/contact' },
+    { label: t('yourOrders'), to: '/order-tracking' },
     { label: t('helpCenter'), to: '/contact' },
   ]
 

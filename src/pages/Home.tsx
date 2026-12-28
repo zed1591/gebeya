@@ -98,40 +98,40 @@ const HERO_SCENES: HeroSceneDef[] = [
     labelEn: 'Tools & Industrial',
     labelAm: 'መሳሪያዎች እና ኢንዱስትሪ',
     labelOm: 'Meeshaalee Hojii',
-    image: '/images/hero-industrial-tools.jpg',
+    image: '/images/spotlight-industrial.jpg',
     headline: 'Industrial tools & supplies built to perform',
     subtitle:
-      'Workshop hand tools, manufacturing hardware, repair kits, and bulk commercial equipment for factories, builders, and independent businesses.',
+      'Precision assembly gear, workshop tools, hardware components, and bulk commercial equipment for factories, builders, and teams.',
     hotspots: [
       {
         id: 'tools-wrenches',
-        x: 53,
-        y: 44,
+        x: 62,
+        y: 52,
         hint: /tool|wrench|industrial|manufactur|hardware/i,
-        fallbackTitle: 'Industrial Hand Tool Set',
-        fallbackDesc: 'Hardened steel pliers, wrenches, and heavy-duty workshop essentials.',
+        fallbackTitle: 'Precision Assembly Tool Kit',
+        fallbackDesc: 'Hardened drivers, pliers, and workshop essentials built for daily service.',
         fallbackPrice: 4200,
         fallbackImage: '/images/product-tools.jpg',
       },
       {
         id: 'tools-components',
-        x: 66,
-        y: 59,
+        x: 80,
+        y: 60,
         hint: /component|circuit|electric|hardware|supply/i,
-        fallbackTitle: 'Precision Hardware & Parts',
-        fallbackDesc: 'Reliable industrial components for assembly, service, and maintenance.',
+        fallbackTitle: 'Industrial Control PCB Module',
+        fallbackDesc: 'Reliable electronic boards and parts for assembly, automation, and repair.',
         fallbackPrice: 3100,
         fallbackImage: '/images/hero-circuit-tech.webp',
       },
       {
         id: 'tools-bulk',
-        x: 42,
-        y: 67,
+        x: 46,
+        y: 36,
         hint: /bulk|wholesale|equipment|kit|craft/i,
         fallbackTitle: 'B2B Workshop Supplies',
         fallbackDesc: 'Bulk-ready tooling and consumables shipped from verified suppliers.',
         fallbackPrice: 9500,
-        fallbackImage: '/images/spotlight-industrial.jpg',
+        fallbackImage: '/images/hero-industrial-tools.jpg',
       },
     ],
   },
@@ -140,40 +140,40 @@ const HERO_SCENES: HeroSceneDef[] = [
     labelEn: 'Home & Lifestyle',
     labelAm: 'ቤት እና ኑሮ',
     labelOm: 'Mana fi Jireenya',
-    image: '/images/hero-living-marketplace.webp',
+    image: '/images/hero-decor-studio.webp',
     headline: 'Everything from essentials to artisan craft',
     subtitle:
-      'Explore modern furniture, leather goods, apparel, groceries, specialty coffee, and home decor alongside global retail categories.',
+      'Modern furniture, home decor, leather goods, apparel, specialty coffee, and everyday essentials across retail and wholesale.',
     hotspots: [
       {
-        id: 'living-bag',
-        x: 76,
-        y: 60,
-        hint: /leather|bag|backpack|messenger|wallet/i,
-        fallbackTitle: 'Handcrafted Leather Bag',
-        fallbackDesc: 'Full-grain unbranded leather crafted for daily work and travel.',
-        fallbackPrice: 4800,
-        fallbackImage: '/images/ethiopian-leather-bag.jpg',
+        id: 'living-sofa',
+        x: 42,
+        y: 62,
+        hint: /cushion|blanket|textile|cloth|decor/i,
+        fallbackTitle: 'Minimalist Living Textiles',
+        fallbackDesc: 'Soft neutral cushions, throws, and woven pieces for modern interiors.',
+        fallbackPrice: 3200,
+        fallbackImage: '/images/hero-living-marketplace.webp',
       },
       {
         id: 'living-ceramic',
-        x: 61,
-        y: 62,
+        x: 50,
+        y: 70,
         hint: /craft|clay|pot|mesob|bowl|ceramic|decor/i,
         fallbackTitle: 'Artisan Ceramic Vessels',
-        fallbackDesc: 'Warm matte stoneware pieces shaped in small studio batches.',
+        fallbackDesc: 'Matte stoneware pieces shaped in small studio batches.',
         fallbackPrice: 2200,
         fallbackImage: '/images/editorial-ceramics.jpg',
       },
       {
-        id: 'living-basket',
-        x: 45,
-        y: 71,
-        hint: /basket|decor|cushion|blanket|textile|cloth/i,
-        fallbackTitle: 'Woven Living Basket',
-        fallbackDesc: 'Natural fiber basket woven for effortless home organization.',
-        fallbackPrice: 1450,
-        fallbackImage: '/images/hero-decor-studio.webp',
+        id: 'living-chair',
+        x: 80,
+        y: 64,
+        hint: /chair|furniture|leather|bag|backpack/i,
+        fallbackTitle: 'Accent Seating & Leather Goods',
+        fallbackDesc: 'Full-grain leather craftsmanship and sculptural modern seating.',
+        fallbackPrice: 18500,
+        fallbackImage: '/images/ethiopian-leather-bag.jpg',
       },
     ],
   },
@@ -198,7 +198,7 @@ const SPOTLIGHT_STYLES: SpotlightStyle[] = [
   {
     id: 'tools',
     label: 'INDUSTRIAL',
-    image: '/images/spotlight-industrial.jpg',
+    image: '/images/hero-industrial-tools.jpg',
     hint: /tool|industrial|hardware|manufactur/i,
     leadTime: '2–5 DAYS',
   },
@@ -212,7 +212,7 @@ const SPOTLIGHT_STYLES: SpotlightStyle[] = [
   {
     id: 'living',
     label: 'HOME & LIVING',
-    image: '/images/hero-decor-studio.webp',
+    image: '/images/hero-living-marketplace.webp',
     hint: /decor|cushion|craft|coffee/i,
     leadTime: '2–4 DAYS',
   },
@@ -560,7 +560,7 @@ export default function Home() {
   return (
     <div className="ns-home">
       <SEO
-        title="MudayHub — Global Multi-Category Marketplace | Electronics, Tools, Home & More"
+        title="MudayHub — Retail & Wholesale Marketplace | Tech, Tools, Home & Craft"
         description="Shop electronics, industrial and manufacturing tools, home goods, fashion, groceries, and artisan products from verified retail and wholesale sellers on MudayHub."
         canonical="/"
       />
@@ -1009,11 +1009,10 @@ export default function Home() {
       <section className="ns-section ns-section--story">
         <div className="container">
           <Reveal>
-            <p className="ns-eyebrow">Global Multi-Category Marketplace</p>
+            <p className="ns-eyebrow">Retail &amp; Wholesale Marketplace</p>
             <p className="ns-story-lead">
-              MudayHub is built for retail and wholesale alike — connecting buyers and businesses
-              with electronics, manufacturing tools, industrial hardware, home essentials, fashion,
-              groceries, and handcrafted goods from verified suppliers worldwide.
+              One trusted destination for everyday essentials, industrial tools, and bulk supply
+              — sourced from verified local and global sellers.
             </p>
           </Reveal>
 
@@ -1021,8 +1020,8 @@ export default function Home() {
             <div className="ns-story-gallery">
               <div className="ns-story-photo-card">
                 <img
-                  src="/images/global-fulfillment.webp"
-                  alt="Multi-category fulfillment and wholesale logistics warehouse"
+                  src="/images/editorial-ceramics.jpg"
+                  alt="Curated monochrome stoneware ceramics"
                   className="ns-story-img"
                   loading="lazy"
                   decoding="async"
@@ -1030,8 +1029,8 @@ export default function Home() {
               </div>
               <div className="ns-story-photo-card ns-story-photo-card--alt">
                 <img
-                  src="/mudayhub-street-hero.webp"
-                  alt="MudayHub doorstep delivery courier"
+                  src="/images/hero-coffee-ritual.webp"
+                  alt="Matte black ceramic coffee vessel and woven tray"
                   className="ns-story-img"
                   loading="lazy"
                   decoding="async"

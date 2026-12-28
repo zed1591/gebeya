@@ -144,7 +144,7 @@ export const translations = {
     rating: 'Rating',
 
     // Footer
-    footerDesc: 'A modern multi-category digital marketplace connecting local and international sellers with buyers for everyday goods, tech, fashion, groceries, and crafts.',
+    footerDesc: 'Local and global goods, retail and wholesale.',
     support: 'Support',
     contactUs: 'Contact Us',
     shippingInfo: 'Shipping Info',
@@ -782,7 +782,7 @@ export const translations = {
     rating: 'ደረጃ',
 
     // Footer
-    footerDesc: 'የሀገር ውስጥ እና ዓለም አቀፍ ሻጮችን ከገዢዎች ጋር የሚያገናኝ ዘመናዊ ዲጂታል ገበያ።',
+    footerDesc: 'የሀገር ውስጥ እና ዓለም አቀፍ ምርቶች ለችርቻሮ እና ለጅምላ።',
     support: 'ድጋፍ',
     contactUs: 'አግኙን',
     shippingInfo: 'የመላኪያ መረጃ',
@@ -1051,7 +1051,7 @@ export const translations = {
     rating: 'Madda',
 
     // Footer
-    footerDesc: 'Gabaa dijitaalaa ammayyaa daldaltoota naannoo fi addunyaa bittoota waliin walqunnamsiisu.',
+    footerDesc: 'Meeshaalee naannoo fi addunyaa, gurgurtaa xixiqqaa fi jumlaa.',
     support: 'Deeggarsa',
     contactUs: 'Nu Quunnamaa',
     shippingInfo: 'Odeeffannoo Geessituu',
